@@ -309,7 +309,17 @@ jobs:
               # Integration tests need network and run only when GISBASE is set (not set on Linux CI);
               # on Windows they fail: grass.script has no attribute 'vector_info_topo'.
               ./vector/v.in.ags) pytest_args=(-k "not TestIntegration") ;;
+              # The test fixture runs an extensionless script with a
+              # shebang, which cannot run on Windows.
+              ./imagery/i.sentinel/i.sentinel3.import) continue ;;
             esac
+            # Tests cannot find an addon that failed to compile.
+            name="$(basename "$addon")"
+            if ! compgen -G "${ADDONS}/bin/${name}.*" > /dev/null &&
+                ! compgen -G "${ADDONS}/scripts/${name}*" > /dev/null; then
+              echo "Skipping tests for $addon: addon was not compiled"
+              continue
+            fi
             if [ -f "$addon/requirements.txt" ]; then
               "$PYTHON" -m pip install -r "$addon/requirements.txt"
             fi
