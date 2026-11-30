@@ -16,7 +16,7 @@
 #############################################################################
 
 """Data extraction, sampling-area preparation, outlier filtering and
-regularization, shared by t.rast.stl, t.rast.stl2ca and t.rast.breakpoint.
+regularization, shared by t.rast.stl, t.rast.stl.zonal and t.rast.breakpoint.
 
 np/pd are set by each driver script's lazy_import_py_modules() -- after
 GRASS parses the command line -- rather than imported here, so a plain

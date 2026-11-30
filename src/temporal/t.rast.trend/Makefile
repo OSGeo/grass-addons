@@ -4,7 +4,7 @@ PGM = t.rast.trend
 
 SUBDIRS = trendlib \
 	  t.rast.stl \
-	  t.rast.stl2ca \
+	  t.rast.stl.zonal \
 
 include $(MODULE_TOPDIR)/include/Make/Dir.make
 

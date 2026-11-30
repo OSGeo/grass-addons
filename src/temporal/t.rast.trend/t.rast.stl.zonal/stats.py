@@ -1,8 +1,8 @@
 ############################################################################
 #
-# MODULE:       t.rast.stl2ca (library)
+# MODULE:       t.rast.stl.zonal (library)
 # AUTHOR:       Paulo van Breugel
-# PURPOSE:      Per-category trend-statistics rows for t.rast.stl2ca's
+# PURPOSE:      Per-category trend-statistics rows for t.rast.stl.zonal's
 #               stats_output= CSV and interactive.py's HTML stats table.
 #
 # COPYRIGHT:    (c) 2026 Paulo van Breugel and the GRASS Development Team
@@ -12,9 +12,9 @@
 #
 #############################################################################
 
-"""Per-category trend-statistics rows for t.rast.stl2ca.
+"""Per-category trend-statistics rows for t.rast.stl.zonal.
 
-pd is set by t.rast.stl2ca.lazy_import_py_modules() -- after GRASS parses
+pd is set by t.rast.stl.zonal.lazy_import_py_modules() -- after GRASS parses
 the command line -- rather than imported here, so a plain module scan
 (--help, g.extension) never needs pandas installed.
 """
@@ -24,7 +24,7 @@ import grass.script as gs
 if not callable(globals().get("_")):
     from gettext import gettext as _
 
-# Set by t.rast.stl2ca.lazy_import_py_modules() before any function below runs.
+# Set by t.rast.stl.zonal.lazy_import_py_modules() before any function below runs.
 pd = None
 
 
@@ -60,7 +60,7 @@ def trend_stats_rows(categories):
 def write_trend_stats_csv(categories, csv_path):
     """Write trend_stats_rows(categories) to one combined CSV file.
 
-    t.rast.stl2ca.py does not expose the stats-in-legend plot option this
+    t.rast.stl.zonal.py does not expose the stats-in-legend plot option this
     addon used to have; this is its replacement, reporting the same
     Theil-Sen/Mann-Kendall numbers (already computed by fit_trend()
     regardless, whether or not a trend line is actually drawn) as a file

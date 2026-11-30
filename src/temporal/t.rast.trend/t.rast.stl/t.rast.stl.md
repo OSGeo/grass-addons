@@ -702,7 +702,7 @@ shared y-axis.
 
 ## SEE ALSO
 
-*[t.rast.trend](t.rast.trend.md), [t.rast.stl2ca](t.rast.stl2ca.md),
+*[t.rast.trend](t.rast.trend.md), [t.rast.stl.zonal](t.rast.stl.zonal.md),
 [t.rast.line](t.rast.line.md),
 [t.rast.what](t.rast.what.md),[t.rast.univar](t.rast.univar.md)*
 

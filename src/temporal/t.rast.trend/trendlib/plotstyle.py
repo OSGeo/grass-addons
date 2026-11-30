@@ -12,7 +12,7 @@
 #
 #############################################################################
 
-"""Plot helpers shared by t.rast.stl, t.rast.stl2ca and t.rast.breakpoint.
+"""Plot helpers shared by t.rast.stl, t.rast.stl.zonal and t.rast.breakpoint.
 
 pd/plt are set by each driver script's lazy_import_py_modules() -- after
 GRASS parses the command line -- rather than imported here, so a plain

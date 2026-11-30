@@ -3,7 +3,7 @@
 # MODULE:       t.rast.trend / trendlib (library)
 # AUTHOR:       Paulo van Breugel
 # PURPOSE:      STL decomposition and trend-regression helpers shared by
-#               t.rast.stl and t.rast.stl2ca: period/window inference,
+#               t.rast.stl and t.rast.stl.zonal: period/window inference,
 #               running statsmodels STL, the OLS/Theil-Sen/GAM trend fits
 #               and their reporting-unit conversion, and the CSV/vector
 #               output writers.
@@ -16,7 +16,7 @@
 #############################################################################
 
 """STL decomposition, trend regression and their output, shared by
-t.rast.stl and t.rast.stl2ca.
+t.rast.stl and t.rast.stl.zonal.
 
 np/pd/STL/linregress/theilslopes/kendalltau are set by each driver script's
 own lazy_import_py_modules() -- after GRASS parses the command line --

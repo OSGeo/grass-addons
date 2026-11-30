@@ -1,8 +1,8 @@
 ############################################################################
 #
-# MODULE:       t.rast.stl2ca (library)
+# MODULE:       t.rast.stl.zonal (library)
 # AUTHOR:       Paulo van Breugel
-# PURPOSE:      Plotting for t.rast.stl2ca: the multi-panel STL figure drawn
+# PURPOSE:      Plotting for t.rast.stl.zonal: the multi-panel STL figure drawn
 #               for every category of a classification, each in its own
 #               color.
 #
@@ -13,9 +13,9 @@
 #
 #############################################################################
 
-"""Plotting (Matplotlib) for t.rast.stl2ca.
+"""Plotting (Matplotlib) for t.rast.stl.zonal.
 
-np/mpl/plt are set by t.rast.stl2ca.lazy_import_py_modules() -- after GRASS
+np/mpl/plt are set by t.rast.stl.zonal.lazy_import_py_modules() -- after GRASS
 parses the command line -- rather than imported here, so a plain module scan
 (--help, g.extension) never needs numpy/matplotlib installed.
 """
@@ -27,7 +27,7 @@ import grass.script as gs
 if not callable(globals().get("_")):
     from gettext import gettext as _
 
-# Set by t.rast.stl2ca.lazy_import_py_modules() before any function below runs.
+# Set by t.rast.stl.zonal.lazy_import_py_modules() before any function below runs.
 np = None
 mpl = None
 plt = None

@@ -10,7 +10,7 @@ build_addon(
   ${PROJECT_NAME}
   ADDONS
     t.rast.stl
-    t.rast.stl2ca
+    t.rast.stl.zonal
   DOCFILES
     ${PROJECT_NAME}.html
     ${PROJECT_NAME}.md)

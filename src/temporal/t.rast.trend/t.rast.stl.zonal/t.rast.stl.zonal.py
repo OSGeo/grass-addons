@@ -2,7 +2,7 @@
 
 ############################################################################
 #
-# MODULE:       t.rast.stl2ca
+# MODULE:       t.rast.stl.zonal
 # AUTHOR:       Paulo van Breugel
 # PURPOSE:      Extracts the time series of every category of a
 #               classification (a CELL raster's own cell values, or a
@@ -492,12 +492,12 @@ if not callable(globals().get("_")):
 _lib_path = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "etc",
-    "t.rast.stl2ca",
+    "t.rast.stl.zonal",
 )
 if os.path.isdir(_lib_path):
     sys.path.insert(0, _lib_path)
 else:
-    set_path("t.rast.stl2ca")
+    set_path("t.rast.stl.zonal")
 set_path(modulename="t.rast.trend", dirname="trendlib", path="..")
 import plot  # noqa: E402
 import interactive  # noqa: E402

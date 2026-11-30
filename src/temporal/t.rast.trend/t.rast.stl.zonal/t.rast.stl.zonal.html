@@ -1,6 +1,6 @@
 <h2>DESCRIPTION</h2>
 
-t.rast.stl2ca extracts, for every <b>category</b> of a raster map or vector map,
+t.rast.stl.zonal extracts, for every <b>category</b> of a raster map or vector map,
 the time series of a space-time raster dataset (STRDS), as the mean, median or
 other statistic of the pixels in that category. It then carries out a <b>STL
 decomposition</b> (Seasonal-Trend decomposition using LOESS) on each category's
@@ -14,7 +14,7 @@ The categories can be defined by a categorical raster layer (<b>raster</b>), or
 a vector map's features grouped by an attribute column
 (<b>map</b>/<b>layer</b>/<b>column</b>). This can, for example, be a land-cover
 raster, or a vector of administrative units grouped by region name.
-t.rast.stl2ca complements <i><a href="t.rast.stl.md">t.rast.stl</a></i>, which
+t.rast.stl.zonal complements <i><a href="t.rast.stl.md">t.rast.stl</a></i>, which
 can instead compare two <i>datasets</i> sampled at one, manually chosen area.
 
 <p>

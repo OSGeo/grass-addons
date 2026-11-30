@@ -1,8 +1,8 @@
 ############################################################################
 #
-# MODULE:       t.rast.stl2ca (library)
+# MODULE:       t.rast.stl.zonal (library)
 # AUTHOR:       Paulo van Breugel
-# PURPOSE:      Interactive (Plotly) plotting for t.rast.stl2ca: the same
+# PURPOSE:      Interactive (Plotly) plotting for t.rast.stl.zonal: the same
 #               multi-panel STL figure as plot.py, exported as a
 #               self-contained HTML page with legend-click category
 #               highlighting, a hover crosshair synced across every panel,
@@ -15,9 +15,9 @@
 #
 #############################################################################
 
-"""Interactive (Plotly) plotting for t.rast.stl2ca.
+"""Interactive (Plotly) plotting for t.rast.stl.zonal.
 
-go/make_subplots are set by t.rast.stl2ca.lazy_import_plotly() -- called
+go/make_subplots are set by t.rast.stl.zonal.lazy_import_plotly() -- called
 only for the '-i' output mode -- rather than imported here, so a plain
 module scan (--help, g.extension) or an ordinary Matplotlib run never need
 Plotly installed.
@@ -37,7 +37,7 @@ from trendlib.trend import gs_step
 if not callable(globals().get("_")):
     from gettext import gettext as _
 
-# Set by t.rast.stl2ca.lazy_import_plotly() before plot_interactive() runs.
+# Set by t.rast.stl.zonal.lazy_import_plotly() before plot_interactive() runs.
 go = None
 make_subplots = None
 
@@ -281,34 +281,34 @@ def _stats_sidebar_html(categories):
 
     style = """
 <style>
-  .stl2ca-stats-table { border-collapse: collapse; font-size: 13px; }
-  .stl2ca-stats-table th, .stl2ca-stats-table td {
+  .stl-zonal-stats-table { border-collapse: collapse; font-size: 13px; }
+  .stl-zonal-stats-table th, .stl-zonal-stats-table td {
     border: 1px solid #ddd; padding: 4px 10px; text-align: right;
   }
-  .stl2ca-stats-table th { background: #f3f3f3; }
-  .stl2ca-stats-table td:first-child, .stl2ca-stats-table th:first-child {
+  .stl-zonal-stats-table th { background: #f3f3f3; }
+  .stl-zonal-stats-table td:first-child, .stl-zonal-stats-table th:first-child {
     text-align: left;
   }
-  #stl2ca-stats-toggle { display: none; }
-  .stl2ca-stats-tab {
+  #stl-zonal-stats-toggle { display: none; }
+  .stl-zonal-stats-tab {
     position: fixed; top: 12px; left: 12px; z-index: 1000;
     font-family: sans-serif; font-size: 13px; cursor: pointer;
     background: #fff; border: 1px solid #ccc; border-radius: 4px;
     padding: 6px 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
     user-select: none;
   }
-  .stl2ca-layout { display: flex; height: 100vh; }
-  .stl2ca-chart-area { flex: 1; min-width: 0; }
-  .stl2ca-stats-panel {
+  .stl-zonal-layout { display: flex; height: 100vh; }
+  .stl-zonal-chart-area { flex: 1; min-width: 0; }
+  .stl-zonal-stats-panel {
     width: 0; overflow: hidden; height: 100vh; box-sizing: border-box;
     background: #fff; box-shadow: -2px 0 10px rgba(0, 0, 0, 0.2);
     transition: width 0.25s ease; position: relative;
   }
-  #stl2ca-stats-toggle:checked ~ .stl2ca-layout .stl2ca-stats-panel {
+  #stl-zonal-stats-toggle:checked ~ .stl-zonal-layout .stl-zonal-stats-panel {
     width: 650px; max-width: 95vw;
   }
-  .stl2ca-stats-panel > div { padding: 50px 16px 16px; font-family: sans-serif; }
-  .stl2ca-stats-close {
+  .stl-zonal-stats-panel > div { padding: 50px 16px 16px; font-family: sans-serif; }
+  .stl-zonal-stats-close {
     position: absolute; top: 12px; right: 16px; cursor: pointer;
     font-size: 18px; color: #888;
   }
@@ -316,16 +316,16 @@ def _stats_sidebar_html(categories):
 """
     prefix = (
         style
-        + '<input type="checkbox" id="stl2ca-stats-toggle">'
-        + '<label for="stl2ca-stats-toggle" class="stl2ca-stats-tab">'
+        + '<input type="checkbox" id="stl-zonal-stats-toggle">'
+        + '<label for="stl-zonal-stats-toggle" class="stl-zonal-stats-tab">'
         + "Trend statistics</label>"
-        + '<div class="stl2ca-layout"><div class="stl2ca-chart-area">'
+        + '<div class="stl-zonal-layout"><div class="stl-zonal-chart-area">'
     )
     suffix = f"""
-</div><div class="stl2ca-stats-panel"><div>
-  <label for="stl2ca-stats-toggle" class="stl2ca-stats-close">&times;</label>
+</div><div class="stl-zonal-stats-panel"><div>
+  <label for="stl-zonal-stats-toggle" class="stl-zonal-stats-close">&times;</label>
   <div style="overflow-x: auto;">
-    <table class="stl2ca-stats-table">
+    <table class="stl-zonal-stats-table">
       <thead><tr>{header_cells}</tr></thead>
       <tbody>{"".join(body_rows)}</tbody>
     </table>

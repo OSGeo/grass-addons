@@ -21,9 +21,9 @@ A2.
 
 ![STL analysis output for an area.](t_rast_trend_02.png)
 
-### t.rast.stl2ca
+### t.rast.stl.zonal
 
-*t.rast.stl2ca* extracts, for every **category** of a raster map or vector map,
+*t.rast.stl.zonal* extracts, for every **category** of a raster map or vector map,
 the time series of a space-time raster dataset (STRDS), as the mean, median or
 other statistic of the pixels in that category. It then carries out a STL
 analysis on each category's series and draws every category together on one
@@ -56,13 +56,13 @@ project, funded by the Dutch Research Council (NWO) under award
 ## Notes
 
 Installing *t.rast.trend* installs both tools together with the shared
-*trendlib* they depend on. Installing *t.rast.stl* or *t.rast.stl2ca* on its own
-does not install *trendlib*, so install *t.rast.trend* first (or alongside) if
-installing either tool individually.
+*trendlib* they depend on. Installing *t.rast.stl* or *t.rast.stl.zonal* on its
+own does not install *trendlib*, so install *t.rast.trend* first (or alongside)
+if installing either tool individually.
 
 ## SEE ALSO
 
-*[t.rast.stl](t.rast.stl.md)*, *[t.rast.stl2ca](t.rast.stl2ca.md)*
+*[t.rast.stl](t.rast.stl.md)*, *[t.rast.stl.zonal](t.rast.stl.zonal.md)*
 
 ## AUTHOR
 

@@ -1,6 +1,6 @@
 MODULE_TOPDIR = ../..
 
-PGM = t.rast.stl2ca
+PGM = t.rast.stl.zonal
 
 ETCFILES = extract stats plot interactive
 

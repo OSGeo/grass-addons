@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(t.rast.stl2ca LANGUAGES NONE)
+project(t.rast.stl.zonal LANGUAGES NONE)
 
 include(build_addon)
 

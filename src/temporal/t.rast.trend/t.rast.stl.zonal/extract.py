@@ -1,8 +1,8 @@
 ############################################################################
 #
-# MODULE:       t.rast.stl2ca (library)
+# MODULE:       t.rast.stl.zonal (library)
 # AUTHOR:       Paulo van Breugel
-# PURPOSE:      Data-extraction helpers for t.rast.stl2ca: building the
+# PURPOSE:      Data-extraction helpers for t.rast.stl.zonal: building the
 #               per-category zones raster (from a CELL raster's own cell
 #               values, or from a vector attribute column) and parsing the
 #               t.rast.univar output into one series per category. Series
@@ -16,7 +16,7 @@
 #
 #############################################################################
 
-"""Data extraction and category-raster preparation for t.rast.stl2ca."""
+"""Data extraction and category-raster preparation for t.rast.stl.zonal."""
 
 import os
 
@@ -29,7 +29,7 @@ if not callable(globals().get("_")):
     from gettext import gettext as _
 
 # Temporary dirs/rasters created during extraction, removed by
-# t.rast.stl2ca.cleanup() at exit (imported there via 'from extract import').
+# t.rast.stl.zonal.cleanup() at exit (imported there via 'from extract import').
 # The user's own raster= input is never added here (see validate_category_raster()).
 clean_dirs = []
 clean_rasters = []
