@@ -56,7 +56,7 @@ jobs:
           persist-credentials: false
 
       - name: MSYS2 setup
-        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884 # v2.32.0
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         id: msys2
         with:
           path-type: inherit
@@ -90,7 +90,7 @@ jobs:
             zlib
 
       - name: Setup OSGeo4W environment
-        uses: echoix/setup-OSGeo4W@1e711832882e03603e9013181a87885b10af8a98 # v0.3.0
+        uses: echoix/setup-OSGeo4W@6ffb35b216b236a891a68eda2fc36368d42cd1a3 # v0.4.0
         id: osgeo4w
         with:
           package-dir: "D:/OSGeo4W_pkg"
@@ -289,7 +289,7 @@ jobs:
         shell: bash
     steps:
       - name: Download the addons built for each GRASS version
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: grass-addons-windows-*
           path: artifacts
