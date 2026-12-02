@@ -191,18 +191,9 @@ def main():
 
     # controls first creation of the output map before patching
     ng_output_exists = False
-    # append and do not build topology
-    vpatch_flags = "ab"
-
-    # 7.x requires topology to see z coordinate
-    # 7.1 v.patch has flags to use z even without topology
-    # see #2433 on Trac and r66822 in Subversion
-    build_before_patch = True
-    unused, gver_minor, unused = gs.version()["version"].split(".")
-    if int(gver_minor) >= 1:
-        build_before_patch = False
-        # do not expect topology and expect z
-        vpatch_flags += "nz"
+    # append and do not build topology,
+    # -n -z let v.patch use z without topology
+    vpatch_flags = "abnz"
 
     # Loop through scale domaines
     while l <= l_stop:
@@ -297,8 +288,6 @@ def main():
             # Set convergence level
             if nc > 0:
                 convergence = float(float(ng) / float(nc))
-                if build_before_patch:
-                    gs.run_command("v.build", map=temp_ng, stderr=nuldev)
                 # Patch non-ground points to non-ground output map
                 if ng_output_exists:
                     gs.run_command(
