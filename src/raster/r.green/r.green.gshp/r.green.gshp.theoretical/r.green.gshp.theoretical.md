@@ -21,9 +21,9 @@ features and the plant.
 geothermal energy by means of and empirical relationship proposed by
 Casasso et al. (2016) as:
 
-*P<sub>gshp</sub>=8\*(T<sub>0</sub> - T<sub>lim</sub>) λ L
+P<sub>gshp</sub>=8\*(T<sub>0</sub> - T<sub>lim</sub>) λ L
 t'<sub>c</sub>/(-0.619 t'<sub>c</sub> log(u'<sub>s</sub>)-0.455
-t'<sub>c</sub>-1.619+4 π R<sub>b</sub>)*  
+t'<sub>c</sub>-1.619+4 π R<sub>b</sub>)  
 
 where
 

@@ -42,7 +42,7 @@ losses**:
 - in the derivation channel  
 
 There are regular losses calculated thanks to Manning's formula:
-*Δh<sub>deriv</sub>=L\*(Q/(ks\*A\*Rh<sup>2/3</sup>))<sup>2</sup>*  
+Δh<sub>deriv</sub>=L\*(Q/(ks\*A\*Rh<sup>2/3</sup>))<sup>2</sup>  
 
 where Rh is the hydraulic radius (m),  
 A the cross sectional area of flow (m<sup>2</sup>),  
@@ -57,7 +57,7 @@ There are singular losses caused by the change of section in the
 forebay tank and the change of direction in the penstock (steep
 slope).  
 In any case, singular head losses are expressed like this:
-*Δh<sub>sing</sub>=K\*V<sup>2</sup>/(2g)*  
+Δh<sub>sing</sub>=K\*V<sup>2</sup>/(2g)  
 
 where V is the velocity (m/s),  
 g the gravity term (9,81 m/s<sup>2</sup>),  
@@ -78,7 +78,7 @@ V=4Q/(πD<sup>2</sup>) m/s
 - in the penstock  
 
 There are regular losses calculated thanks to this formula:
-*Δh<sub>pen</sub>=(f\*8\*L\*Q<sup>2</sup>)/(π<sup>2</sup>\*D<sup>5</sup>\*g)*  
+Δh<sub>pen</sub>=(f\*8\*L\*Q<sup>2</sup>)/(π<sup>2</sup>\*D<sup>5</sup>\*g)  
 
 where L is the penstock length (m),  
 D is the penstock diameter (m),  
@@ -132,7 +132,7 @@ transformer which can be chosen or they are respectively equal to 1,
   
 Finally, the corrected value of power which can be exploited is
 calculated.  
-It corresponds to *P=η\*ρ\*g\*Q\*Δh<sub>net</sub>*  
+It corresponds to P=η\*ρ\*g\*Q\*Δh<sub>net</sub>  
 
 where η is the global efficiency of the plant (turbine, shaft,
 alternator and transformer),  
