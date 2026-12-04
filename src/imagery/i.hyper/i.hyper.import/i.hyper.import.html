@@ -33,6 +33,12 @@
   </li>
   <li><b>EnMAP</b> – Environmental Mapping and Analysis Program (DLR / GFZ)</li>
   <li><b>Tanager</b> – Planet Labs hyperspectral mission</li>
+  <li>
+    <b>ENVI</b>
+    – any ENVI-labelled cube (<code>.bsq</code>, <code>.bil</code>,
+    <code>.bip</code>) described by a plain text <code>.hdr</code> header,
+    whatever the sensor
+  </li>
 </ul>
 
 <p>
@@ -68,6 +74,7 @@
   <tr><td>PRISMA L1</td><td>HDF-EOS5 VNIR and SWIR cubes</td><td>TOA radiance in <code>W/(m^2 sr um)</code></td></tr>
   <tr><td>PRISMA L2C/L2D</td><td>HDF-EOS5 VNIR and SWIR cubes</td><td>Surface reflectance, unitless</td></tr>
   <tr><td>Tanager BASIC/ORTHO</td><td>HDF5 SWATHS or GRIDS product</td><td>Surface reflectance when available, otherwise TOA radiance</td></tr>
+  <tr><td>Generic <code>envi</code></td><td>ENVI <code>.hdr</code> header with a <code>.bsq</code>, <code>.bil</code> or <code>.bip</code> cube</td><td>Values as stored in the file; the header <code>reflectance scale factor</code> is recorded, not applied</td></tr>
   <tr><td>Native <code>ihyper</code></td><td>Gzip-compressed native archive</td><td>Archived 3D raster and metadata unchanged</td></tr>
 </table>
 
@@ -95,6 +102,7 @@
   <tr><td>PRISMA L2D</td><td>Existing product grid is used directly</td><td>Project CRS must match the PRISMA product CRS</td></tr>
   <tr><td>Tanager BASIC</td><td>Per-pixel latitude/longitude is projected onto the <code>Planet_Ortho_Framing</code> grid using bilinear forward assignment</td><td>Project CRS must match the framing EPSG</td></tr>
   <tr><td>Tanager ORTHO</td><td>Existing product grid is used directly</td><td>Project CRS must match the product EPSG</td></tr>
+  <tr><td>Generic <code>envi</code></td><td>North-up grid declared by the header <code>map info</code> field is used directly</td><td>Project CRS must match the CRS declared in the header; XY project when the header has no <code>map info</code></td></tr>
 </table>
 
 <p>
@@ -112,6 +120,81 @@
   unvisited or nodata cells stay NULL.
 </p>
 
+<h3>Generic ENVI import (<code>product=envi</code>)</h3>
+
+<p>
+  <code>product=envi</code> imports any hyperspectral cube that comes with an
+  ENVI header, with no sensor-specific assumption. Either the <code>.hdr</code>
+  or the binary file may be given as <code>input</code>; the other one is found
+  next to it (the binary is expected as the header name without
+  <code>.hdr</code>, or with a <code>.bsq</code>, <code>.bil</code>,
+  <code>.bip</code>, <code>.img</code>, <code>.dat</code>, <code>.raw</code> or
+  <code>.bin</code> suffix).
+</p>
+
+<p>The header is the only source of information. These keys are read:</p>
+
+<table>
+  <tr><th>Header key</th><th>Use</th></tr>
+  <tr><td><code>samples</code>, <code>lines</code>, <code>bands</code></td><td>Cube dimensions; required</td></tr>
+  <tr><td><code>data type</code></td><td>Cell type (1, 2, 3, 4, 5, 12, 13, 14, 15; complex types are rejected)</td></tr>
+  <tr><td><code>interleave</code></td><td><code>BSQ</code>, <code>BIL</code> or <code>BIP</code></td></tr>
+  <tr><td><code>byte order</code></td><td>0 = little endian, 1 = big endian</td></tr>
+  <tr><td><code>header offset</code></td><td>Bytes skipped before the first cell</td></tr>
+  <tr><td><code>map info</code></td><td>North-up map grid (tie point, pixel size, UTM zone, datum)</td></tr>
+  <tr><td><code>coordinate system string</code></td><td>CRS of the output, reported as an EPSG code when it can be identified</td></tr>
+  <tr><td><code>wavelength</code>, <code>wavelength units</code></td><td>Band centres, converted to nanometres</td></tr>
+  <tr><td><code>fwhm</code></td><td>Band widths, converted to nanometres</td></tr>
+  <tr><td><code>bbl</code></td><td>Bad band list, written as band validity</td></tr>
+  <tr><td><code>band names</code>, <code>sensor type</code>, <code>description</code>, <code>acquisition time</code></td><td>Metadata only</td></tr>
+  <tr><td><code>reflectance scale factor</code></td><td>Recorded in the metadata, <b>not</b> applied</td></tr>
+  <tr><td><code>data ignore value</code>, <code>background</code></td><td>Candidate NULL values</td></tr>
+</table>
+
+<p>
+  Values are imported exactly as stored. When the header declares a
+  <code>reflectance scale factor</code>, the cube keeps the scaled integers and
+  the factor is written to
+  <code>extended_metadata.radiometry.scale_factor</code>; divide the cube by it
+  with <em>r3.mapcalc</em> if physical reflectance is needed.
+</p>
+
+<p>
+  The <code>data ignore value</code> of the header is set to NULL. Further
+  values, such as a PARGE/ATCOR <code>background</code> of -1, are set to NULL
+  only when they are listed in the <code>nodata</code> option, for example
+  <code>nodata=15000,-1</code>; <code>nodata=none</code> imports every value as
+  data. Each value after the first costs one extra pass over the cube.
+</p>
+
+<p>
+  A band-sequential cube with no header offset is streamed straight into the 3D
+  raster by <em>r3.in.bin</em>, so cubes far larger than the available memory
+  import without an intermediate copy. BIL, BIP and offset cubes are read band
+  by band through a memory-mapped view of the file. Note that the output 3D
+  raster is a float map: a 16-bit input cube needs twice its own size on disk.
+</p>
+
+<p>
+  Writing a large cube also needs a usable 3D tile cache. The RASTER3D library
+  fills a cube one <em>z</em> slice at a time while a tile spans several
+  depths, so a whole layer of tiles in <em>x</em> and <em>y</em> stays live;
+  the library defaults (<code>RASTER3D_DEFAULT_CACHE_SIZE</code> of 1000 tiles,
+  capped again by a <code>RASTER3D_MAX_CACHE_SIZE</code> of 16 MB) hold a
+  fraction of a percent of that layer on a large map, and every tile is then
+  compressed, evicted, re-read and decompressed once per tile row of every
+  slice. The module therefore sets both variables to one layer of tiles,
+  bounded by half of the available memory, and warns when a layer still does
+  not fit. Set either variable yourself to override it.
+</p>
+
+<p>
+  A rotated <code>map info</code> grid is rejected; resample such a product to a
+  north-up grid before importing it. A header without <code>map info</code>
+  describes a cube in sensor geometry, which can only be imported into an XY
+  project.
+</p>
+
 <h3>Band validity</h3>
 
 <p>
@@ -119,6 +202,8 @@
   cube. EnMAP uses wavelength metadata, expected channel lists, and available
   valid-pixel statistics. PRISMA applies its wavelength flags before import.
   Tanager removes bands without any finite pixels after nodata masking.
+  Generic ENVI import uses the header bad band list (<code>bbl</code>) when it
+  is present and keeps all bands otherwise.
 </p>
 
 <p>
@@ -288,6 +373,32 @@ i.hyper.import input=/data/Tanager.h5 \
 
 <div class="code">
   <pre>
+# Inspect a generic ENVI cube before import: CRS, extent and grid
+i.hyper.import -p input=/data/airborne_cube.hdr product=envi
+
+# Console output:
+SRID: EPSG:32631
+west: 500000.000000
+south: 4800000.000000
+east: 500300.000000
+north: 4800240.000000
+rows: 240
+cols: 300
+ewres: 1.000000
+nsres: 1.000000
+Layout: grid
+
+# Import the cube, with the ATCOR background value set to NULL as well
+i.hyper.import input=/data/airborne_cube.bsq \
+                product=envi \
+                output=airborne \
+                nodata=15000,-1 \
+                composites='rgb,swir_geology'
+</pre>
+</div>
+
+<div class="code">
+  <pre>
 # Restore a native hyperspectral archive into the current mapset
 i.hyper.import input=/data/hyperspectral_data.ihyper \
                 product=ihyper \
@@ -338,6 +449,12 @@ i.hyper.import input=/data/hyperspectral_data.ihyper \
     <b>GDAL command line tools</b>
     – <code>gdalwarp</code> is used for EnMAP L1B detector-image north-up
     preprocessing.
+  </li>
+  <li>
+    <b>GDAL Python bindings</b> (<code>osgeo.osr</code>) – Optional
+    identification of the EPSG code of an ENVI
+    <code>coordinate system string</code>; without them the CRS is derived from
+    the header <code>map info</code> field.
   </li>
   <li>
     <b>SciPy</b> – Optional local geometric-gap filling for Tanager BASIC
