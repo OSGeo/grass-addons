@@ -431,21 +431,37 @@ def main():
             )
 
         # Rasterize vector map with all-touched option
-        os.system(
-            "gdal_rasterize -l {} -at -tr {} {} \
-                  -te {} {} {} {} -ot Uint32 -a cat \
-                  {} {} -q".format(
-                patches,
-                start_reg["ewres"],
-                start_reg["nsres"],
-                start_reg["w"],
-                start_reg["s"],
-                start_reg["e"],
-                start_reg["n"],
-                pfile,
-                prast,
+        try:
+            p = subprocess.run(
+                [
+                    "gdal_rasterize",
+                    "-l",
+                    patches,
+                    "-at",
+                    "-tr",
+                    str(start_reg["ewres"]),
+                    str(start_reg["nsres"]),
+                    "-te",
+                    str(start_reg["w"]),
+                    str(start_reg["s"]),
+                    str(start_reg["e"]),
+                    str(start_reg["n"]),
+                    "-ot",
+                    "Uint32",
+                    "-a",
+                    "cat",
+                    pfile,
+                    prast,
+                    "-q",
+                ],
+                stderr=subprocess.PIPE,
+                text=True,
+                check=False,
             )
-        )
+        except FileNotFoundError:
+            gs.fatal(_("gdal_rasterize not found. Please install GDAL."))
+        if p.returncode != 0:
+            gs.fatal(_("gdal_rasterize failed: {}").format(p.stderr.strip()))
 
         if not ogr.GetDriverByName("GRASS"):
             # Remove vector temp-file
