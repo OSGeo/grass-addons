@@ -1,6 +1,6 @@
 ## DESCRIPTION
 
-*r.in.usgs* downloads and patches selected USGS datasets (NED, NAIP,
+*r.in.usgs* downloads and patches selected USGS datasets (NED,
 lidar) to the current GRASS computational region and coordinate
 reference system. Associated parameters are automatically passed to [The
 National Map Access
@@ -9,11 +9,7 @@ a local cache directory, then imported, and patched together.
 *r.in.usgs* supports the following datasets:
 
 - **ned**: National Elevation Dataset
-- **naip**: NAIP orthoimagery
 - **lidar**: Lidar Point Clouds (LPC)
-
-National Land Cover Dataset (NLCD) is no longer available through the
-API.
 
 ## NOTES
 
@@ -26,8 +22,6 @@ applies only to the 1 arc-second and 1/3 arc-second datasets; the
 1/9 arc-second dataset is not split this way, so all of its tiles are
 always used. When multiple tiles overlap, use the **i** flag to list them
 first and **title\_filter** to select a specific one.
-
-NAIP is available at 1 m resolution.
 
 Lidar data is available only for part of the US but there can be
 multiple spatially overlapping datasets from different years. All point
@@ -60,7 +54,7 @@ e.g., `/tmp` on Linux. The custom directory needs to exist before
 calling this module.
 
 By default, resampling method is chosen based on the nature of the
-dataset, bilinear for NED and nearest for NAIP. This can be changed with
+dataset, bilinear for NED. This can be changed with
 option **resampling\_method**.
 
 ## EXAMPLE
@@ -104,25 +98,14 @@ g.region n=224649 s=222000 w=633000 e=636000
 r.in.usgs product=ned ned_dataset=ned19sec output_name=ned_small
 ```
 
-For a different extent we download NAIP imagery and we use a custom
-cache directory (replace `/tmp` by an existing path suitable for your
-operating system and needs):
-
-```sh
-g.region n=224649 s=222000 w=636000 e=639000
-r.in.usgs product=naip output_directory=/tmp output_name=ortho
-```
-
 [![image-alt](r_in_usgs.png)](r_in_usgs.png)  
-*Figure: Downloaded NED (large and small extent), NAIP orthoimagery, and
-NLCD land cover (NLCD is not available since 2020 through the API)*
+*Figure: Downloaded NED (large and small extent)*
 
 ## REFERENCES
 
 *[TNM Access API
 Guide](https://viewer.nationalmap.gov/help/documents/TNMAccessAPIDocumentation/TNMAccessAPIDocumentation.pdf)  
-[National Elevation Dataset](https://nationalmap.gov/elevation.html)  
-[National Land Cover Dataset](https://www.mrlc.gov/)*
+[National Elevation Dataset](https://nationalmap.gov/elevation.html)*
 
 ## SEE ALSO
 
