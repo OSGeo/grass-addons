@@ -25,7 +25,6 @@
 # % keyword: raster
 # % keyword: USGS
 # % keyword: NED
-# % keyword: NAIP
 # % keyword: parallel
 # %end
 
@@ -36,8 +35,9 @@
 
 # %option
 # % key: product
+# % type: string
 # % required: yes
-# % options: ned,naip,lidar
+# % options: ned,lidar
 # % label: USGS data product
 # % description: Available USGS data products to query
 # %end
@@ -49,6 +49,7 @@
 
 # %option
 # % key: ned_dataset
+# % type: string
 # % required: no
 # % options: ned1sec, ned13sec, ned19sec
 # % answer: ned1sec
@@ -60,6 +61,7 @@
 
 # %option
 # % key: ned_release
+# % type: string
 # % required: no
 # % options: current,historical,all
 # % answer: current
@@ -316,40 +318,6 @@ def main():
             "interpolation": "bilinear",
             "url_split": "/",
         },
-        "nlcd": {
-            "product": "National Land Cover Database (NLCD)",
-            "dataset": {
-                "National Land Cover Database (NLCD) - 2001": (1.0 / 3600, 30, 100),
-                "National Land Cover Database (NLCD) - 2006": (1.0 / 3600, 30, 100),
-                "National Land Cover Database (NLCD) - 2011": (1.0 / 3600, 30, 100),
-            },
-            "subset": {
-                "Percent Developed Imperviousness",
-                "Percent Tree Canopy",
-                "Land Cover",
-            },
-            "extent": ["3 x 3 degree"],
-            "format": "GeoTIFF",
-            "extension": "tif",
-            "srs": "wgs84",
-            "srs_proj4": "+proj=longlat +ellps=GRS80 +datum=NAD83 +nodefs",
-            "interpolation": "nearest",
-            "url_split": "/",
-        },
-        "naip": {
-            "product": "USDA National Agriculture Imagery Program (NAIP)",
-            "dataset": {"Imagery - 1 meter (NAIP)": (1.0 / 3600 / 27, 1, 3)},
-            "subset": {},
-            "extent": [
-                "3.75 x 3.75 minute",
-            ],
-            "format": "JPEG2000",
-            "extension": "jp2",
-            "srs": "wgs84",
-            "srs_proj4": "+proj=longlat +ellps=GRS80 +datum=NAD83 +nodefs",
-            "interpolation": "nearest",
-            "url_split": "/",
-        },
         "lidar": {
             "product": "Lidar Point Cloud (LPC)",
             "dataset": {"Lidar Point Cloud (LPC)": (1.0 / 3600 / 9, 3, 10)},
@@ -376,8 +344,6 @@ def main():
     product_proj4 = nav_string["srs_proj4"]
     product_interpolation = nav_string["interpolation"]
     product_url_split = nav_string["url_split"]
-    product_extent = nav_string["extent"]
-    gui_subset = None
 
     # Parameter assignments for each dataset
     if gui_product == "ned":
@@ -411,27 +377,6 @@ def main():
                     " dataset; all available tiles will be used."
                 ).format(dataset=ned_api_name)
             )
-
-    if gui_product == "nlcd":
-        gui_dataset = options["nlcd_dataset"]
-        if options["nlcd_dataset"] == "nlcd2001":
-            gui_dataset = "National Land Cover Database (NLCD) - 2001"
-        if options["nlcd_dataset"] == "nlcd2006":
-            gui_dataset = "National Land Cover Database (NLCD) - 2006"
-        if options["nlcd_dataset"] == "nlcd2011":
-            gui_dataset = "National Land Cover Database (NLCD) - 2011"
-
-        if options["nlcd_subset"] == "landcover":
-            gui_subset = "Land Cover"
-        if options["nlcd_subset"] == "impervious":
-            gui_subset = "Percent Developed Imperviousness"
-        if options["nlcd_subset"] == "canopy":
-            gui_subset = "Percent Tree Canopy"
-        product_tag = gui_dataset
-
-    if gui_product == "naip":
-        gui_dataset = "Imagery - 1 meter (NAIP)"
-        product_tag = nav_string["product"]
 
     if gui_product == "lidar":
         gui_dataset = "Lidar Point Cloud (LPC)"
@@ -507,7 +452,6 @@ def main():
     gui_prod_str = str(product_tag)
     datasets = quote_plus(gui_prod_str)
     prod_format = quote_plus(product_format)
-    prod_extent = quote_plus(product_extent[0])
 
     # Create TNM API URL
     base_TNM = "https://tnmaccess.nationalmap.gov/api/v1/products?"
@@ -515,8 +459,6 @@ def main():
     bbox_TNM = "&bbox={0}".format(str_bbox)
     prod_format_TNM = "&prodFormats={0}".format(prod_format)
     TNM_API_URL = base_TNM + datasets_TNM + bbox_TNM + prod_format_TNM
-    if gui_product == "nlcd":
-        TNM_API_URL += "&prodExtents={0}".format(prod_extent)
     gs.verbose("TNM API Query URL:\t{0}".format(TNM_API_URL))
 
     # Query TNM API
@@ -637,38 +579,15 @@ def main():
                         tolerance=cache_size_tolerance,
                     )
                 )
-                # NLCD API query returns subsets that cannot be filtered before
-                # results are returned. gui_subset is used to filter results.
-                if not gui_subset:
-                    tiles_needed_count += 1
-                    down_list()
-                else:
-                    if gui_subset in TNM_file_title:
-                        tiles_needed_count += 1
-                        down_list()
-                    else:
-                        continue
-            else:
-                if not gui_subset:
-                    tiles_needed_count += 1
-                    exist_list()
-                    exist_dwnld_size += TNM_file_size if TNM_file_size else 0
-                else:
-                    if gui_subset in TNM_file_title:
-                        tiles_needed_count += 1
-                        exist_list()
-                        exist_dwnld_size += TNM_file_size if TNM_file_size else 0
-                    else:
-                        continue
-        else:
-            if not gui_subset:
                 tiles_needed_count += 1
                 down_list()
             else:
-                if gui_subset in TNM_file_title:
-                    tiles_needed_count += 1
-                    down_list()
-                    continue
+                tiles_needed_count += 1
+                exist_list()
+                exist_dwnld_size += TNM_file_size if TNM_file_size else 0
+        else:
+            tiles_needed_count += 1
+            down_list()
 
     # number of files to be downloaded
     file_download_count = len(dwnld_url)
@@ -715,15 +634,6 @@ def main():
     # Formatted return for 'i' flag
     if file_download_count <= 0:
         data_info = "USGS file(s) to download: NONE"
-        if gui_product == "nlcd":
-            if tile_API_count != file_download_count:
-                if tiles_needed_count == 0:
-                    nlcd_unavailable = (
-                        "NLCD {0} data unavailable for input parameters".format(
-                            gui_subset
-                        )
-                    )
-                    gs.fatal(nlcd_unavailable)
     else:
         data_info = (
             "USGS file(s) to download:",
@@ -926,8 +836,7 @@ def main():
             LT_file_name = os.path.basename(t)
             LT_layer_name = os.path.splitext(LT_file_name)[0]
             # we are removing the files if requested even if we don't use them
-            # do not remove by default with NAIP, there are no zip files
-            if gui_product != "naip" and not preserve_extracted_files:
+            if not preserve_extracted_files:
                 cleanup_list.append(t)
             # TODO: unlike the files, we don't compare date with input
             if not use_existing_imported_tiles:
@@ -1037,18 +946,7 @@ def main():
                 # set the resolution
                 if product_resolution:
                     gs.run_command("g.region", res=product_resolution, flags="a")
-                if gui_product == "naip":
-                    for i in ("1", "2", "3", "4"):
-                        patch_names_i = [name + "." + i for name in patch_names]
-                        output = gui_output_layer + "." + i
-                        gs.run_command(
-                            "r.patch",
-                            input=patch_names_i,
-                            output=output,
-                            **r_patch_kwargs,
-                        )
-                        gs.raster_history(output)
-                elif gui_product == "lidar":
+                if gui_product == "lidar":
                     gs.run_command(
                         "v.patch",
                         flags="nzb",
@@ -1077,13 +975,7 @@ def main():
                 gs.verbose(out_info)
                 # Remove files if not -k flag
                 if not preserve_imported_tiles:
-                    if gui_product == "naip":
-                        for i in ("1", "2", "3", "4"):
-                            patch_names_i = [name + "." + i for name in patch_names]
-                            gs.run_command(
-                                "g.remove", type="raster", name=patch_names_i, flags="f"
-                            )
-                    elif gui_product == "lidar":
+                    if gui_product == "lidar":
                         gs.run_command(
                             "g.remove",
                             type="vector",
@@ -1101,13 +993,7 @@ def main():
             ).format(completed_tiles_count, tiles_needed_count)
             gs.info(temp_down_count)
         elif len(patch_names) == 1:
-            if gui_product == "naip":
-                for i in ("1", "2", "3", "4"):
-                    gs.run_command(
-                        "g.rename",
-                        raster=(patch_names[0] + "." + i, gui_output_layer + "." + i),
-                    )
-            elif gui_product == "lidar":
+            if gui_product == "lidar":
                 if product_resolution:
                     gs.run_command("g.region", res=product_resolution, flags="a")
                 gs.run_command(
@@ -1133,20 +1019,6 @@ def main():
     # set appropriate color table
     if gui_product == "ned":
         gs.run_command("r.colors", map=gui_output_layer, color="elevation")
-
-    # composite NAIP
-    if gui_product == "naip":
-        gs.use_temp_region()
-        gs.run_command("g.region", raster=gui_output_layer + ".1")
-        gs.run_command(
-            "r.composite",
-            red=gui_output_layer + ".1",
-            green=gui_output_layer + ".2",
-            blue=gui_output_layer + ".3",
-            output=gui_output_layer,
-        )
-        gs.raster_history(gui_output_layer)
-        gs.del_temp_region()
 
 
 def cleanup():
