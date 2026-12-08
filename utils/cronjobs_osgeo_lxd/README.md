@@ -73,7 +73,10 @@ programmer's manual.
     `/var/www/code_and_data/addons/grassX/binaries/<platform>/X.Y.Z/`,
     where `g.extension` of GRASS 8.5.1 and newer downloads them from. The
     build logs are in the `logs` subdirectory and the versions used for the
-    build in `build-info.txt`. The platforms and GRASS versions come from the
+    build in `build-info.txt`. The list of addons (`modules.xml`, generated
+    by the build on Linux into `addons/grassX/`) is copied next to the
+    addons of each version, which is where `g.extension` reads it from on an
+    alternative addon server. The platforms and GRASS versions come from the
     names of the published files, so the job needs no change for a new GRASS
     version or platform. It only needs `python3`, `curl`, `sha256sum`,
     `unzip`, `rsync`, and `flock`, and no GitHub token. Only pre-releases
