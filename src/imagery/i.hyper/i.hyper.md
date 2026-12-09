@@ -47,6 +47,8 @@ Optional dependencies by module or format:
 - h5py: PRISMA and Tanager import, and HDF5 export
 - zarr: Zarr export
 - GDAL Python bindings (`osgeo.gdal`): GeoTIFF metadata writing in `i.hyper.export`
+- GDAL Python bindings (`osgeo.osr`): EPSG identification of generic ENVI
+  headers in `i.hyper.import product=envi`
 - GDAL command line tools (`gdalwarp`): EnMAP L1B import
 
 Additional GRASS addon:

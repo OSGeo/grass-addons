@@ -23,6 +23,8 @@ The module currently supports the following hyperspectral products:
   (ASI)
 - **EnMAP** -- Environmental Mapping and Analysis Program (DLR / GFZ)
 - **Tanager** -- Planet Labs hyperspectral mission
+- **ENVI** -- any ENVI-labelled cube (`.bsq`, `.bil`, `.bip`) described by
+  a plain text `.hdr` header, whatever the sensor
 
 During import, the appropriate product library from `i_hyper_lib` is
 automatically loaded (for example, `enmap`, `prisma`, or `tanager`).
@@ -51,6 +53,7 @@ further with the *i.hyper* suite of modules.
 | PRISMA L1 | HDF-EOS5 VNIR and SWIR cubes | TOA radiance in `W/(m^2 sr um)` |
 | PRISMA L2C/L2D | HDF-EOS5 VNIR and SWIR cubes | Surface reflectance, unitless |
 | Tanager BASIC/ORTHO | HDF5 SWATHS or GRIDS product | Surface reflectance when available, otherwise TOA radiance |
+| Generic `envi` | ENVI `.hdr` header with a `.bsq`, `.bil` or `.bip` cube | Values as stored in the file; the header `reflectance scale factor` is recorded, not applied |
 | Native `ihyper` | Gzip-compressed native archive | Archived 3D raster and metadata unchanged |
 
 PAN data are not imported from PRISMA products. Tanager bands are sorted
@@ -74,6 +77,7 @@ values are imported without radiometric rescaling.
 | PRISMA L2D | Existing product grid is used directly | Project CRS must match the PRISMA product CRS |
 | Tanager BASIC | Per-pixel latitude/longitude is projected onto the `Planet_Ortho_Framing` grid using bilinear forward assignment | Project CRS must match the framing EPSG |
 | Tanager ORTHO | Existing product grid is used directly | Project CRS must match the product EPSG |
+| Generic `envi` | North-up grid declared by the header `map info` field is used directly | Project CRS must match the CRS declared in the header; XY project when the header has no `map info` |
 
 Products in local/sensor geometry (EnMAP L1B) are supported only in an
 `XY` location (created with `grass -c XY`). Import into a map-projected
@@ -88,12 +92,73 @@ PRISMA nearest-cell assignment can leave unassigned cells as NULL. Tanager
 BASIC uses a limited local gap fill when SciPy is available; remaining
 unvisited or nodata cells stay NULL.
 
+### Generic ENVI import (`product=envi`)
+
+`product=envi` imports any hyperspectral cube that comes with an ENVI
+header, with no sensor-specific assumption. Either the `.hdr` or the
+binary file may be given as `input`; the other one is found next to it
+(the binary is expected as the header name without `.hdr`, or with a
+`.bsq`, `.bil`, `.bip`, `.img`, `.dat`, `.raw` or `.bin` suffix).
+
+The header is the only source of information. These keys are read:
+
+| Header key | Use |
+| --- | --- |
+| `samples`, `lines`, `bands` | Cube dimensions; required |
+| `data type` | Cell type (1, 2, 3, 4, 5, 12, 13, 14, 15; complex types are rejected) |
+| `interleave` | `BSQ`, `BIL` or `BIP` |
+| `byte order` | 0 = little endian, 1 = big endian |
+| `header offset` | Bytes skipped before the first cell |
+| `map info` | North-up map grid (tie point, pixel size, UTM zone, datum) |
+| `coordinate system string` | CRS of the output, reported as an EPSG code when it can be identified |
+| `wavelength`, `wavelength units` | Band centres, converted to nanometres |
+| `fwhm` | Band widths, converted to nanometres |
+| `bbl` | Bad band list, written as band validity |
+| `band names`, `sensor type`, `description`, `acquisition time` | Metadata only |
+| `reflectance scale factor` | Recorded in the metadata, **not** applied |
+| `data ignore value`, `background` | Candidate NULL values |
+
+Values are imported exactly as stored. When the header declares a
+`reflectance scale factor`, the cube keeps the scaled integers and the
+factor is written to `extended_metadata.radiometry.scale_factor`; divide
+the cube by it with *r3.mapcalc* if physical reflectance is needed.
+
+The `data ignore value` of the header is set to NULL. Further values,
+such as a PARGE/ATCOR `background` of -1, are set to NULL only when they
+are listed in the `nodata` option, for example `nodata=15000,-1`;
+`nodata=none` imports every value as data. Each value after the first
+costs one extra pass over the cube.
+
+A band-sequential cube with no header offset is streamed straight into
+the 3D raster by *r3.in.bin*, so cubes far larger than the available
+memory import without an intermediate copy. BIL, BIP and offset cubes are
+read band by band through a memory-mapped view of the file. Note that the
+output 3D raster is a float map: a 16-bit input cube needs twice its own
+size on disk.
+
+Writing a large cube also needs a usable 3D tile cache. The RASTER3D
+library fills a cube one *z* slice at a time while a tile spans several
+depths, so a whole layer of tiles in *x* and *y* stays live; the library
+defaults (`RASTER3D_DEFAULT_CACHE_SIZE` of 1000 tiles, capped again by a
+`RASTER3D_MAX_CACHE_SIZE` of 16 MB) hold a fraction of a percent of that
+layer on a large map, and every tile is then compressed, evicted, re-read
+and decompressed once per tile row of every slice. The module therefore
+sets both variables to one layer of tiles, bounded by half of the
+available memory, and warns when a layer still does not fit. Set either
+variable yourself to override it.
+
+A rotated `map info` grid is rejected; resample such a product to a
+north-up grid before importing it. A header without `map info` describes
+a cube in sensor geometry, which can only be imported into an XY project.
+
 ### Band validity
 
 Only bands retained by product-specific filtering are added to the output
 cube. EnMAP uses wavelength metadata, expected channel lists, and available
 valid-pixel statistics. PRISMA applies its wavelength flags before import.
 Tanager removes bands without any finite pixels after nodata masking.
+Generic ENVI import uses the header bad band list (`bbl`) when it is
+present and keeps all bands otherwise.
 
 The `-p` flag prints dataset spatial reference information together with
 *i.hyper.import* behavior and GRASS project requirements, then exits
@@ -223,6 +288,31 @@ height="600" border="0"}\
 
 ::: code
 
+    # Inspect a generic ENVI cube before import: CRS, extent and grid
+    i.hyper.import -p input=/data/airborne_cube.hdr product=envi
+
+    # Console output:
+    SRID: EPSG:32631
+    west: 500000.000000
+    south: 4800000.000000
+    east: 500300.000000
+    north: 4800240.000000
+    rows: 240
+    cols: 300
+    ewres: 1.000000
+    nsres: 1.000000
+    Layout: grid
+
+    # Import the cube, with the ATCOR background value set to NULL as well
+    i.hyper.import input=/data/airborne_cube.bsq \
+                   product=envi \
+                   output=airborne \
+                   nodata=15000,-1 \
+                   composites='rgb,swir_geology'
+:::
+
+::: code
+
     # Restore a native hyperspectral archive into the current mapset
     i.hyper.import input=/data/hyperspectral_data.ihyper \
                    product=ihyper \
@@ -257,6 +347,9 @@ Imagery,
   preprocessing.
 - **SciPy** -- Optional local geometric-gap filling for Tanager BASIC
   products.
+- **GDAL Python bindings** (`osgeo.osr`) -- Optional identification of the
+  EPSG code of an ENVI `coordinate system string`; without them the CRS is
+  derived from the header `map info` field.
 
 ## AUTHORS
 
