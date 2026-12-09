@@ -1,0 +1,96 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>v.mgwr</em> calibrates a Multiscale Geographically Weighted Regression
+(MGWR) or a standard Geographically Weighted Regression (GWR) model from the
+attribute table of a vector map and appends the local results to a new output
+vector map.</p>
+
+<p>The input vector map is copied to the <b>output</b> map. The fitted values
+(<b>mgwr_yhat</b>) and the residuals (<b>mgwr_resid</b>) are then written to
+the attribute table of the output map. The input map itself is never
+modified.</p>
+
+<h2>NOTES</h2>
+
+<p>The module requires the <a href="https://pypi.org/project/mgwr/">mgwr</a>
+Python package (together with <em>spglm</em>, <em>libpysal</em>,
+<em>pandas</em> and <em>numpy</em>), which is also used by the GRASS GIS
+Python environment.</p>
+
+<p>MGWR estimates one bandwidth per covariate, while GWR estimates a single
+bandwidth for all covariates. The bandwidth search is done by the
+<em>mgwr</em> package with an adaptive bisquare kernel, using AICc as the
+selection criterion.</p>
+
+<p>Coordinates are taken from the <b>xcoord</b> and <b>ycoord</b> attribute
+columns when both are given. Otherwise the centroids of the input features
+are computed with <em>v.to.db</em> in the output map.</p>
+
+<p>With the <b>-z</b> flag both the predictors and the dependent variable are
+standardized internally. Fitted values and residuals are converted back to
+the original units of the dependent variable before they are written to the
+attribute table, so the values in <b>mgwr_yhat</b> and <b>mgwr_resid</b> are
+always expressed in the units of the dependent variable.</p>
+
+<p>Fitted values are obtained from the results object as <em>res.mu</em>.
+The <em>MGWRResults.predictions</em> property of the <em>mgwr</em> package is
+not implemented and would raise <em>NotImplementedError</em>.</p>
+
+<h2>EXAMPLES</h2>
+
+<p>MGWR of the percentage of bachelor's degrees in the Georgia dataset,
+using the projected X and Y coordinates stored in the attribute table:</p>
+
+<div class="code"><pre>
+v.mgwr -z map=georgia_gwr_data@PERMANENT ycol=PctBach \
+    xcols=PctFB,PctBlack,PctRural xcoord=X ycoord=Y \
+    output=georgia_mgwr
+</pre></div>
+
+<p>The resulting map <em>georgia_mgwr</em> contains the original attributes
+plus the columns <em>mgwr_yhat</em> and <em>mgwr_resid</em>. The fitted values
+can be compared with the observed values:</p>
+
+<div class="code"><pre>
+v.db.select map=georgia_mgwr columns=PctBach,mgwr_yhat,mgwr_resid
+</pre></div>
+
+<p>Standard GWR instead of MGWR:</p>
+
+<div class="code"><pre>
+v.mgwr mode=gwr map=georgia_gwr_data@PERMANENT ycol=PctBach \
+    xcols=PctFB,PctBlack,PctRural xcoord=X ycoord=Y \
+    output=georgia_gwr
+</pre></div>
+
+<h2>REQUIREMENTS</h2>
+
+<ul>
+  <li><a href="https://pypi.org/project/mgwr/">mgwr</a> &gt;= 2.2</li>
+  <li><em>numpy</em>, <em>pandas</em>, <em>spglm</em>, <em>libpysal</em></li>
+</ul>
+
+<h2>REFERENCES</h2>
+
+<p>Fotheringham, A. S., Yu, H., Li, Z., and Oshan, T. (2017). Multiscale
+geographically weighted regression (MGWR). <em>Annals of the American
+Association of Geographers</em>, 107(6), 1247-1265.
+<a href="https://doi.org/10.1080/24694452.2017.1352480">doi:10.1080/24694452.2017.1352480</a></p>
+
+<p>Oshan, T. M., Li, Z., Kang, W., Wolf, L. J., and Fotheringham, A. S.
+(2019). mgwr: A Python implementation of multiscale geographically weighted
+regression for investigating process spatial heterogeneity and scale.
+<em>Journal of Open Source Software</em>, 4(40), 1399.
+<a href="https://doi.org/10.21105/joss.01399">doi:10.21105/joss.01399</a></p>
+
+<h2>SEE ALSO</h2>
+
+<em>
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.to.db.html">v.to.db</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.db.addcolumn.html">v.db.addcolumn</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/db.execute.html">db.execute</a>
+</em>
+
+<h2>AUTHOR</h2>
+
+<p>YY-qimian</p>
