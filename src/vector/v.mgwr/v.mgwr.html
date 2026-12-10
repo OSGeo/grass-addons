@@ -5,69 +5,106 @@
 attribute table of a vector map and appends the local results to a new output
 vector map.</p>
 
-<p>The input vector map is copied to the <b>output</b> map. The fitted values
-(<b>mgwr_yhat</b>) and the residuals (<b>mgwr_resid</b>) are then written to
-the attribute table of the output map. The input map itself is never
-modified.</p>
+<p>The input vector map is copied to the <b>output</b> map. Local fitted values
+(<b>mgwr_yhat</b>), residuals (<b>mgwr_resid</b>) and local coefficients are
+written to the attribute table of the output map. The input map itself is
+never modified.</p>
 
 <h2>NOTES</h2>
 
 <p>The module requires the <a href="https://pypi.org/project/mgwr/">mgwr</a>
-Python package (together with <em>spglm</em>, <em>libpysal</em>,
-<em>pandas</em> and <em>numpy</em>), which is also used by the GRASS GIS
-Python environment.</p>
+and <a href="https://pypi.org/project/pandas/">pandas</a> Python packages
+(the <em>mgwr</em> package also brings <em>spglm</em> and <em>libpysal</em>).
+Install them in the Python environment used by GRASS GIS:</p>
+
+<div class="code"><pre>
+python -m pip install mgwr pandas
+</pre></div>
+
+<p>An intercept is always added to the model, so the results include a
+coefficient for the intercept (shown as <tt>X0</tt> in the text summary) in
+addition to the coefficients of the independent variables. The adaptive
+bisquare bandwidth is expressed as a number of nearest neighbours. Because the
+bandwidth search starts at <tt>40 + 2 * (predictors + 1)</tt> neighbours, at
+least that many features are required; the module stops with an error when
+there are fewer.</p>
 
 <p>MGWR estimates one bandwidth per covariate, while GWR estimates a single
 bandwidth for all covariates. The bandwidth search is done by the
 <em>mgwr</em> package with an adaptive bisquare kernel, using AICc as the
 selection criterion.</p>
 
-<p>Coordinates are taken from the <b>xcoord</b> and <b>ycoord</b> attribute
-columns when both are given. Otherwise the centroids of the input features
-are computed with <em>v.to.db</em> in the output map.</p>
+<p>Coordinates are taken from the <b>x_column</b> and <b>y_column</b>
+attribute columns when both are given. Otherwise the coordinates of the feature
+centroids are read from <em>v.to.db -p</em>, which does not modify the
+attribute table. Features without a single centroid (for example multi-part
+polygons) are reported as missing. In a latitude-longitude project, spherical
+distances are used.</p>
 
 <p>With the <b>-z</b> flag both the predictors and the dependent variable are
-standardized internally. Fitted values and residuals are converted back to
-the original units of the dependent variable before they are written to the
-attribute table, so the values in <b>mgwr_yhat</b> and <b>mgwr_resid</b> are
-always expressed in the units of the dependent variable.</p>
+standardized internally. Fitted values and residuals are converted back to the
+original units of the dependent variable before they are written to the
+attribute table. The coefficients and their standard errors and t-values refer
+to the standardized variables, and the text summary (including RSS, AIC and
+AICc) is also reported in standardized units. Without <b>-z</b> all results are
+in the original units.</p>
 
-<p>Fitted values are obtained from the results object as <em>res.mu</em>.
-The <em>MGWRResults.predictions</em> property of the <em>mgwr</em> package is
-not implemented and would raise <em>NotImplementedError</em>.</p>
+<p>With the <b>-j</b> flag the text summary is replaced by a JSON object with
+the model diagnostics (bandwidths, RSS, AIC, AICc, BIC, R-squared and sigma),
+which can be parsed by scripts.</p>
+
+<p>The number of processing units used by the bandwidth search and the model
+fit is controlled by the <b>nprocs</b> option.</p>
 
 <h2>EXAMPLES</h2>
 
-<p>MGWR of the percentage of bachelor's degrees in the Georgia dataset,
-using the projected X and Y coordinates stored in the attribute table:</p>
+<p>MGWR of the percentage of bachelor's degrees in the Georgia dataset, using
+the projected X and Y coordinates stored in the attribute table:</p>
 
 <div class="code"><pre>
-v.mgwr -z map=georgia_gwr_data@PERMANENT ycol=PctBach \
-    xcols=PctFB,PctBlack,PctRural xcoord=X ycoord=Y \
-    output=georgia_mgwr
+v.mgwr -z input=georgia_gwr_data@PERMANENT \
+    dependent_column=PctBach \
+    independent_columns=PctFB,PctBlack,PctRural \
+    x_column=X y_column=Y output=georgia_mgwr
 </pre></div>
 
-<p>The resulting map <em>georgia_mgwr</em> contains the original attributes
-plus the columns <em>mgwr_yhat</em> and <em>mgwr_resid</em>. The fitted values
-can be compared with the observed values:</p>
+<p>The Georgia data are not part of the GRASS GIS sample datasets. They are
+distributed with the <em>libpysal</em> examples as
+<tt>libpysal.examples.load_example("Georgia")</tt> and can be imported with
+<em>v.in.ogr</em>.</p>
+
+<p>The output map contains the original attributes plus local fitted values,
+residuals and coefficients:</p>
 
 <div class="code"><pre>
-v.db.select map=georgia_mgwr columns=PctBach,mgwr_yhat,mgwr_resid
+v.db.select map=georgia_mgwr \
+    columns=PctBach,mgwr_yhat,mgwr_resid,coef_PctFB,coef_t_PctFB
 </pre></div>
 
 <p>Standard GWR instead of MGWR:</p>
 
 <div class="code"><pre>
-v.mgwr mode=gwr map=georgia_gwr_data@PERMANENT ycol=PctBach \
-    xcols=PctFB,PctBlack,PctRural xcoord=X ycoord=Y \
-    output=georgia_gwr
+v.mgwr -z input=georgia_gwr_data@PERMANENT \
+    dependent_column=PctBach \
+    independent_columns=PctFB,PctBlack,PctRural \
+    x_column=X y_column=Y output=georgia_gwr model=gwr
+</pre></div>
+
+<p>Print the diagnostics as JSON:</p>
+
+<div class="code"><pre>
+v.mgwr -j input=georgia_gwr_data@PERMANENT \
+    dependent_column=PctBach \
+    independent_columns=PctFB,PctBlack,PctRural \
+    x_column=X y_column=Y output=georgia_mgwr
 </pre></div>
 
 <h2>REQUIREMENTS</h2>
 
 <ul>
   <li><a href="https://pypi.org/project/mgwr/">mgwr</a> &gt;= 2.2</li>
-  <li><em>numpy</em>, <em>pandas</em>, <em>spglm</em>, <em>libpysal</em></li>
+  <li><a href="https://pypi.org/project/pandas/">pandas</a></li>
+  <li><em>numpy</em>, <em>spglm</em>, <em>libpysal</em></li>
 </ul>
 
 <h2>REFERENCES</h2>
@@ -93,4 +130,4 @@ regression for investigating process spatial heterogeneity and scale.
 
 <h2>AUTHOR</h2>
 
-<p>YY-qimian</p>
+<p>Yuhang Zhang</p>
