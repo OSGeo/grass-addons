@@ -45,12 +45,13 @@ to the standardized variables, and the text summary (including RSS, AIC and
 AICc) is also reported in standardized units. Without **-z** all results are in
 the original units.
 
-With the **-j** flag the text summary is replaced by a JSON object with the
-model diagnostics (bandwidths, RSS, AIC, AICc, BIC, R-squared and sigma), which
-can be parsed by scripts.
+With the **format=json** option the text summary is replaced by a JSON object
+with the model diagnostics (bandwidths, RSS, AIC, AICc, BIC, R-squared and
+sigma), which can be parsed by scripts.
 
 The number of processing units used by the bandwidth search and the model fit
-is controlled by the **nprocs** option.
+is controlled by the **nprocs** option. A value of 0 uses all available cores;
+negative values leave that many cores free.
 
 ## EXAMPLES
 
@@ -88,7 +89,7 @@ v.mgwr -z input=georgia_gwr_data@PERMANENT \
 Print the diagnostics as JSON:
 
 ```sh
-v.mgwr -j input=georgia_gwr_data@PERMANENT \
+v.mgwr format=json input=georgia_gwr_data@PERMANENT \
     dependent_column=PctBach \
     independent_columns=PctFB,PctBlack,PctRural \
     x_column=X y_column=Y output=georgia_mgwr

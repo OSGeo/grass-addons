@@ -64,14 +64,17 @@
 # % description: Prefix for coefficient, standard error and t-value columns
 # %end
 
-# %flag
-# % key: z
-# % description: Standardize the predictors and the dependent variable internally
+# %option
+# % key: format
+# % type: string
+# % options: plain,json
+# % answer: plain
+# % description: Output format for model diagnostics
 # %end
 
 # %flag
-# % key: j
-# % description: Print model diagnostics as JSON instead of the text summary
+# % key: z
+# % description: Standardize the predictors and the dependent variable internally
 # %end
 
 ############################################################################
@@ -144,7 +147,15 @@ def main():
     nprocs = int(options["nprocs"])
     prefix = options["coefficient_prefix"]
     std = bool(flags["z"])
-    json_output = bool(flags["j"])
+    json_output = options["format"] == "json"
+
+    if nprocs <= 0:
+        # 0 means all available cores, -N leaves N cores free
+        if hasattr(gs.utils, "resolve_nprocs"):
+            nprocs = gs.utils.resolve_nprocs(nprocs)
+        else:
+            # GRASS before 8.6
+            nprocs = max(1, (os.cpu_count() or 1) + nprocs)
 
     if len(xcols) < 2:
         gs.fatal("At least two independent variables are required.")
@@ -188,8 +199,7 @@ def main():
     )
     df = pd.read_csv(StringIO(query))
 
-    proj = gs.parse_command("g.proj", flags="g")
-    spherical = proj.get("proj") == "longlat"
+    spherical = gs.locn_is_latlong()
     if spherical:
         gs.message("Latitude-longitude project: using spherical distance.")
 
