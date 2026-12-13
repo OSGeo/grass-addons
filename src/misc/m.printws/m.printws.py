@@ -184,6 +184,7 @@ except ImportError:
 
 import atexit
 import re
+import subprocess
 import tempfile
 import grass.script as gs
 from grass.exceptions import CalledModuleError
@@ -982,14 +983,19 @@ def main():
 
         # Do not limit -map. It was: -limit map 720000000 before...
         # So we can grow on disk as long as it lasts
-        imcommand = (
-            "convert  -limit memory 720000000 -units PixelsPerInch -density "
-            + str(int(dpioption))
-            + " "
-        )
+        im_args = [
+            "convert",
+            "-limit",
+            "memory",
+            "720000000",
+            "-units",
+            "PixelsPerInch",
+            "-density",
+            str(int(dpioption)),
+        ]
 
         if os.name == "nt":
-            imcommand = "magick " + imcommand
+            im_args.insert(0, "magick")
 
         os.environ["GRASS_RENDER_FRAME"] = mapframe
 
@@ -1012,7 +1018,7 @@ def main():
                     )
                     os.environ["GRASS_RENDER_FILE"] = LASTFILE
                     LAYERCOUNT = LAYERCOUNT + 2
-                    imcommand = imcommand + " " + LASTFILE
+                    im_args.append(LASTFILE)
                     lastopacity = "1"
                 render(lay[1], lay[2], lay[3])
             else:
@@ -1031,13 +1037,18 @@ def main():
                 os.environ["GRASS_RENDER_FILE"] = LASTFILE
                 gs.verbose("LAY: " + str(lay))
                 render(lay[1], lay[2], lay[3])
-                imcommand = (
-                    imcommand
-                    + r" \( "
-                    + LASTFILE
-                    + " -channel a -evaluate multiply "
-                    + lay[0]
-                    + r" +channel \)"
+                im_args.extend(
+                    [
+                        "(",
+                        LASTFILE,
+                        "-channel",
+                        "a",
+                        "-evaluate",
+                        "multiply",
+                        lay[0],
+                        "+channel",
+                        ")",
+                    ]
                 )
 
         # setting resolution back to pre-script state since map rendering is
@@ -1114,29 +1125,21 @@ def main():
             displaypart = "_DISPLAY_" + str(displaycounter) + "_" + key
 
         pagedata = getpagedata(pageoption)
-        # params= ' -extent '+str(pagesizesindots['w'])+'x'+str(pagesizesindots['h'])+' -gravity center -compress jpeg -page '+pagedata['page']+' '+pagedata['parameters']+' -units PixelsPerInch -density '+str(dpioption)+'x'+str(dpioption)+' '
-        params = (
-            " -compress jpeg -quality 92 "
-            + pagedata["parameters"]
-            + " -units PixelsPerInch -density "
-            + str(int(dpioption))
-            + " "
+        output_file = output + displaypart + "." + extension
+        im_args.extend(["-layers", "flatten", "-compress", "jpeg", "-quality", "92"])
+        if pagedata["parameters"]:
+            im_args.extend(pagedata["parameters"].split())
+        im_args.extend(
+            [
+                "-units",
+                "PixelsPerInch",
+                "-density",
+                str(int(dpioption)),
+                output_file,
+            ]
         )
 
-        imcommand = (
-            imcommand
-            + " -layers flatten "
-            + params
-            + '"'
-            + output
-            + displaypart
-            + "."
-            + extension
-            + '"'
-        )
-
-        gs.verbose(_("printws: And the imagemagick command is... " + imcommand))
-        os.system(imcommand)
+        run_imagemagick(im_args, output_file)
 
     if not flags["d"]:
         gs.verbose(_("printws: Doing graceful cleanup..."))
@@ -1153,6 +1156,30 @@ def main():
     # - not necessary as we are using grass.use_temp_region() in the future
 
     return 0
+
+
+def run_imagemagick(im_args, output_file):
+    """Execute ImageMagick and fail if the command fails or produces no output."""
+    gs.verbose(_("printws: And the imagemagick command is... %s") % " ".join(im_args))
+    try:
+        result = subprocess.run(
+            im_args,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        gs.fatal(
+            _("ImageMagick executable not found while creating '%s'.") % output_file
+        )
+    if result.returncode != 0:
+        err_detail = result.stderr.strip() if result.stderr else _("unknown error")
+        gs.fatal(
+            _("ImageMagick command failed (exit code %d): %s")
+            % (result.returncode, err_detail)
+        )
+    if not os.path.exists(output_file):
+        gs.fatal(_("ImageMagick finished without creating '%s'.") % output_file)
 
 
 if __name__ == "__main__":
