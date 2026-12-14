@@ -29,8 +29,23 @@ import datetime
 import hashlib
 import os
 import shutil
+import stat
 import sys
 from pathlib import Path
+
+
+def remove_tree(path):
+    """Remove a directory also when it has read-only files
+
+    Git marks its object files read-only, which stops their removal on
+    Windows.
+    """
+
+    def remove_read_only(function, name, _):
+        os.chmod(name, stat.S_IWRITE)
+        function(name)
+
+    shutil.rmtree(path, onexc=remove_read_only)
 
 
 def main():
@@ -62,7 +77,7 @@ def main():
         )
     if error:
         for addon in addons:
-            shutil.rmtree(addon)
+            remove_tree(addon)
         sys.exit(f"::error::{error}")
 
     for addon in addons:
@@ -75,16 +90,17 @@ def main():
                 )
             )
         # Left there by the build of some addons.
-        shutil.rmtree(addon / "grass-addons", ignore_errors=True)
+        if (addon / "grass-addons").exists():
+            remove_tree(addon / "grass-addons")
         archive = Path(shutil.make_archive(str(addon), "zip", addon))
-        shutil.rmtree(addon)
+        remove_tree(addon)
         checksum = hashlib.md5(archive.read_bytes()).hexdigest()  # noqa: S324
         (directory / f"{addon.name}.md5sum").write_text(
             f"{checksum}  {archive.name}\n", encoding="utf-8"
         )
     # Keep the per-addon build logs as one archive next to the addons.
     shutil.make_archive(str(logs), "zip", directory, "logs")
-    shutil.rmtree(logs)
+    remove_tree(logs)
 
     now = datetime.datetime.now(datetime.timezone.utc)
     info += [
