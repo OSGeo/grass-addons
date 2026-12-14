@@ -16,103 +16,78 @@ Run in a GRASS session of the conda environment with the compiler set up:
 
     grass --tmp-project XY --exec python conda_addons_compile.py SRC DST
 
-SRC is the src directory of grass-addons. DST receives the parts of the
-result of the CI job for OSGeo4W which the publishing job and the server
-use: one ZIP file per addon with the tree g.extension unpacks into the
-addon directory, logs.zip with one log per addon and index.log, and
-build-info.txt. Only addons with a CMakeLists.txt are compiled.
-
-The exit code is 1 when no addon is compiled or more than MAX_FAILED
-(environment variable, default 50) fail. Then only the logs directory is
-left in DST, so that the addons of a broken build are not published.
+SRC is the src directory of grass-addons. DST receives what
+windows_addons_compile.sh makes for OSGeo4W: one directory per compiled
+addon with the tree g.extension unpacks into the addon directory, and logs
+with one log per addon and index.log. Only addons with a CMakeLists.txt
+are compiled.
 """
 
 import concurrent.futures
-import datetime
 import os
-import platform
 import shutil
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
-
-import grass.script as gs
-
-
-def run(command, log, cwd=None):
-    """Run command with its output appended to the log, return True on success"""
-    with open(log, "a", encoding="utf-8", errors="replace") as file:
-        file.write(f"$ {' '.join(str(item) for item in command)}\n")
-        file.flush()
-        process = subprocess.run(
-            command, cwd=cwd, stdout=file, stderr=subprocess.STDOUT, check=False
-        )
-    return process.returncode == 0
 
 
 def compile_addon(source, work, destination, cmake_options):
-    """Configure, build and install one addon, return (name, error or None)"""
+    """Configure, build and install one addon, return True on success"""
     name = source.name
-    log = destination / "logs" / f"{name}.log"
-    build = work / name / "build"
-    install = work / name / "install"
-    steps = {
-        "configure": [
+    install = destination / name
+    steps = [
+        [
             "cmake",
             "-G",
             "Ninja",
             "-S",
             source,
             "-B",
-            build,
+            work / name,
             f"-DCMAKE_INSTALL_PREFIX={install.as_posix()}",
             *cmake_options,
         ],
-        "build": ["cmake", "--build", build],
-        "install": ["cmake", "--install", build],
-    }
-    error = None
-    for step, command in steps.items():
-        if not run(command, log):
-            error = step
-            break
-    if not error:
-        files = sorted(path for path in install.rglob("*") if path.is_file())
-        if not files:
+        ["cmake", "--build", work / name],
+        ["cmake", "--install", work / name],
+    ]
+    with open(
+        destination / "logs" / f"{name}.log", "w", encoding="utf-8", errors="replace"
+    ) as log:
+        success = True
+        for command in steps:
+            log.write(f"$ {' '.join(str(item) for item in command)}\n")
+            log.flush()
+            if subprocess.run(
+                command, stdout=log, stderr=subprocess.STDOUT, check=False
+            ).returncode:
+                success = False
+                break
+        if success and not any(path.is_file() for path in install.rglob("*")):
             # g.extension would install an empty ZIP file as a success.
-            with open(log, "a", encoding="utf-8") as file:
-                file.write("No files were installed.\n")
-            error = "install"
-        else:
-            with zipfile.ZipFile(
-                destination / f"{name}.zip", "w", zipfile.ZIP_DEFLATED
-            ) as archive:
-                for path in files:
-                    archive.write(path, path.relative_to(install).as_posix())
+            log.write("No files were installed.\n")
+            success = False
     shutil.rmtree(work / name, ignore_errors=True)
-    return name, error
+    if not success:
+        # A failed addon is not packaged, so that g.extension fails to
+        # download it instead of installing an addon without its tools.
+        shutil.rmtree(install, ignore_errors=True)
+    return success
 
 
 def main():
     source = Path(sys.argv[1]).resolve()
     destination = Path(sys.argv[2]).resolve()
-    max_failed = int(os.environ.get("MAX_FAILED", "50"))
-    # The platform is the directory g.extension asks for with GRASS from
-    # conda, which is conda- and the name conda uses for the platform.
-    subdir = {"AMD64": "win-64", "ARM64": "win-arm64"}[platform.machine()]
-    work = destination / "work"
+    work = destination.parent / "addons-build"
     (destination / "logs").mkdir(parents=True)
 
     # Modeled on what g.extension passes to cmake for an addon.
     prefix = Path(os.environ["CONDA_PREFIX"], "Library")
     gisbase = Path(os.environ["GISBASE"])
-    python = Path(sys.executable).as_posix()
     cmake_options = [
         "-DCMAKE_BUILD_TYPE=Release",
         f"-DCMAKE_PREFIX_PATH={(prefix / 'lib' / 'cmake').as_posix()};{prefix.as_posix()}",
         f"-DCMAKE_MODULE_PATH={(gisbase / 'etc' / 'cmake').as_posix()}",
-        f"-DPython3_EXECUTABLE={python}",
+        f"-DPython3_EXECUTABLE={Path(sys.executable).as_posix()}",
         "-DSOURCE_URL=https://github.com/OSGeo/grass-addons/tree/grass8/src/",
     ]
 
@@ -131,36 +106,11 @@ def main():
         )
     shutil.rmtree(work, ignore_errors=True)
 
-    failed = [name for name, error in results if error]
+    # The format of the lines is the one of windows_addons_compile.sh.
     with open(destination / "logs" / "index.log", "w", encoding="utf-8") as index:
-        for name, error in results:
-            index.write(f"{name} {'FAILED at ' + error if error else 'SUCCESS'}\n")
-    built = len(results) - len(failed)
-    print(f"{built} addons compiled, {len(failed)} failed to compile")
-    for name, error in results:
-        if error:
-            print(f"  {name} (at {error})")
-
-    if not built or len(failed) > max_failed:
-        for path in destination.glob("*.zip"):
-            path.unlink()
-        if not built:
-            sys.exit("No addon was compiled")
-        sys.exit(
-            f"{len(failed)} addons failed to compile, at most {max_failed} are accepted"
-        )
-    shutil.make_archive(str(destination / "logs"), "zip", destination, "logs")
-    shutil.rmtree(destination / "logs")
-
-    version = gs.version()
-    now = datetime.datetime.now(datetime.timezone.utc)
-    (destination / "build-info.txt").write_text(
-        f"grass_version={version['version']}\n"
-        f"platform=conda-{subdir}\n"
-        f"addons_commit={os.environ.get('GITHUB_SHA', '')}\n"
-        f"build_date={now.strftime('%Y-%m-%dT%H:%M:%SZ')}\n",
-        encoding="utf-8",
-    )
+        for addon, success in zip(addons, results):
+            name = addon.relative_to(source).as_posix()
+            index.write(f"{name:<30}{'SUCCESS' if success else 'FAILED'}\n")
 
 
 if __name__ == "__main__":

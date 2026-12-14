@@ -200,57 +200,13 @@ jobs:
 
           grass-addons/.github/workflows/windows_addons_compile.sh $SRC_ADDONS $SRC_GRASS $DST_DIR 1
 
-          # A few addons do not compile on Windows, which is accepted. When
-          # many fail or none is compiled, the build is taken as broken and
-          # fails here, so that its addons are not published and the server
-          # keeps the ones from the previous build.
-          built=$(grep -c 'SUCCESS$' "$DST_DIR/logs/index.log" || true)
-          failed=$(grep -c 'FAILED$' "$DST_DIR/logs/index.log" || true)
-          echo "$built addons compiled, $failed failed to compile"
-          sed -n 's/^\(.*[^ ]\) *FAILED$/  \1/p' "$DST_DIR/logs/index.log"
-          error=""
-          if [ "$built" -eq 0 ]; then
-            error="No addon was compiled"
-          elif [ "$failed" -gt "$MAX_FAILED" ]; then
-            error="$failed addons failed to compile, at most $MAX_FAILED are accepted"
-          fi
-          if [ -n "$error" ]; then
-            echo "::error::$error"
-            # Only the logs are left for the artifact of the failed build.
-            find "$DST_DIR" -mindepth 1 -maxdepth 1 ! -name logs -exec rm -rf {} +
-            exit 1
-          fi
-
-          cd $DST_DIR
-          for d in `ls -d */`; do
-            mod=${d%%/}
-            if [ $mod == "logs" ] ; then
-              continue
-            fi
-            cd $mod
-            echo $mod
-            for f in `ls bin/*.bat 2> /dev/null` ; do
-              echo $f
-              sed "s/GISBASE/GRASS_ADDON_BASE/" $f > tmp
-              mv tmp $f
-            done
-            rm -rf grass-addons
-            zip -r ../$mod.zip *
-            cd ..
-            rm -rf $mod
-            md5sum $mod.zip > ${mod}.md5sum
-          done
-          # Keep the per-addon build logs as one archive next to the addons.
-          zip -r logs.zip logs
-          rm -rf logs
-          {
-            echo "grass_version=${GRASS_VERSION}"
-            echo "grass_ref=${GRASS_REF}"
-            echo "grass_commit=${GRASS_COMMIT}"
-            echo "arch=${arch}"
-            echo "addons_commit=${GITHUB_SHA}"
-            echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          } > build-info.txt
+          # Checks that the build is not broken and makes the ZIP files.
+          python3 grass-addons/.github/workflows/windows_addons_package.py \
+              "$DST_DIR" \
+              "grass_version=${GRASS_VERSION}" \
+              "grass_ref=${GRASS_REF}" \
+              "grass_commit=${GRASS_COMMIT}" \
+              "arch=${arch}"
 
       - name: Make GRASS Addons available
         if: ${{ always() }}
@@ -306,12 +262,24 @@ jobs:
 
       - name: Compile GRASS Addons
         shell: bash
-        env:
-          MAX_FAILED: "50"
         # The batch file sets up the conda environment with its compiler.
         run: >-
           cmd //C "grass-addons\\.github\\workflows\\conda_addons_compile.bat"
           grass grass-src grass-addons\\src addons
+
+      - name: Package GRASS Addons
+        shell: bash -el {0}
+        env:
+          MAX_FAILED: "50"
+        # The platform is the directory g.extension asks for with GRASS from
+        # conda, which is conda- and the name conda uses for the platform.
+        run: |
+          version="$(conda list --full-name grass --json |
+              python -c 'import json, sys; print(json.load(sys.stdin)[0]["version"])')"
+          python grass-addons/.github/workflows/windows_addons_package.py \
+              addons \
+              "grass_version=${version}" \
+              "platform=conda-$(conda config --show subdir | cut -d ' ' -f 2)"
 
       - name: Make GRASS Addons available
         if: ${{ always() }}
