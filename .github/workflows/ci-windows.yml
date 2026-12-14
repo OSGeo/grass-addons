@@ -249,6 +249,8 @@ jobs:
         with:
           miniforge-version: latest
           activate-environment: grass
+          # The packaging script needs Python 3.12 or newer.
+          python-version: "3.13"
           channels: conda-forge
           conda-remove-defaults: true
 
@@ -270,9 +272,10 @@ jobs:
       - name: Package GRASS Addons
         shell: bash -el {0}
         env:
+          # Fewer addons build with CMake and MSVC (39 failed in a test).
           MAX_FAILED: "50"
-        # The platform is the directory g.extension asks for with GRASS from
-        # conda, which is conda- and the name conda uses for the platform.
+        # g.extension looks for the addons of GRASS from conda in
+        # conda-<subdir>, for example conda-win-64.
         run: |
           version="$(conda list --full-name grass --json |
               python -c 'import json, sys; print(json.load(sys.stdin)[0]["version"])')"
@@ -298,7 +301,7 @@ jobs:
     # the server.
     #
     # The job runs also when one of the builds failed, so that the addons for
-    # the other GRASS version are still published.
+    # the other GRASS versions and platforms are still published.
     if: ${{ !cancelled() }}
     needs: [build, build-conda]
     runs-on: ubuntu-slim

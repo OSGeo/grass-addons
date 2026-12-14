@@ -21,7 +21,7 @@ NAME.zip with NAME.md5sum, the logs become logs.zip, and the KEY=VALUE
 pairs go to build-info.txt, which marks a complete build.
 
 The exit code is 1 when no addon is compiled or more than MAX_FAILED
-(environment variable, default 40) fail. Then only the logs directory is
+(environment variable) fail. Then only the logs directory is
 left, so that the addons of a broken build are not published.
 """
 
@@ -51,7 +51,7 @@ def remove_tree(path):
 def main():
     directory = Path(sys.argv[1])
     info = sys.argv[2:]
-    max_failed = int(os.environ.get("MAX_FAILED", "40"))
+    max_failed = int(os.environ["MAX_FAILED"])
     logs = directory / "logs"
     addons = sorted(
         path for path in directory.iterdir() if path.is_dir() and path != logs
@@ -78,7 +78,8 @@ def main():
     if error:
         for addon in addons:
             remove_tree(addon)
-        sys.exit(f"::error::{error}")
+        print(f"::error::{error}")
+        sys.exit(1)
 
     for addon in addons:
         # The batch files made by the Autotools build refer to GISBASE.
@@ -94,9 +95,11 @@ def main():
             remove_tree(addon / "grass-addons")
         archive = Path(shutil.make_archive(str(addon), "zip", addon))
         remove_tree(addon)
-        checksum = hashlib.md5(archive.read_bytes()).hexdigest()  # noqa: S324
+        checksum = hashlib.md5(archive.read_bytes(), usedforsecurity=False).hexdigest()
+        # The text files are written with LF line endings, also on Windows,
+        # because the publishing job reads build-info.txt on Linux.
         (directory / f"{addon.name}.md5sum").write_text(
-            f"{checksum}  {archive.name}\n", encoding="utf-8"
+            f"{checksum} *{archive.name}\n", encoding="utf-8", newline="\n"
         )
     # Keep the per-addon build logs as one archive next to the addons.
     shutil.make_archive(str(logs), "zip", directory, "logs")
@@ -107,7 +110,9 @@ def main():
         f"addons_commit={os.environ.get('GITHUB_SHA', '')}",
         f"build_date={now.strftime('%Y-%m-%dT%H:%M:%SZ')}",
     ]
-    (directory / "build-info.txt").write_text("\n".join(info) + "\n", encoding="utf-8")
+    (directory / "build-info.txt").write_text(
+        "\n".join(info) + "\n", encoding="utf-8", newline="\n"
+    )
 
 
 if __name__ == "__main__":
