@@ -228,22 +228,9 @@ jobs:
           - "8.6.0"
       fail-fast: false
     steps:
-      - name: Checkout addons
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: grass-addons
-          persist-credentials: false
-
-      # The headers for MSVC are not installed with GRASS.
-      - name: Checkout the MSVC headers of GRASS
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: OSGeo/grass
-          ref: ${{ matrix.grass-version }}
-          path: grass-src
-          sparse-checkout: msvc
-          persist-credentials: false
-
+      # The job is skipped, not failed, while the GRASS version is not on
+      # conda-forge yet, so that it starts building with the first run
+      # after the release.
       - name: Set up conda
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
         with:
@@ -254,7 +241,40 @@ jobs:
           channels: conda-forge
           conda-remove-defaults: true
 
+      - name: Check that GRASS is on conda-forge
+        id: available
+        shell: bash -el {0}
+        env:
+          GRASS_VERSION: ${{ matrix.grass-version }}
+        run: |
+          if conda search --override-channels -c conda-forge \
+              "grass=${GRASS_VERSION}" > /dev/null 2>&1; then
+            echo "found=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::notice::GRASS ${GRASS_VERSION} is not on conda-forge yet, the addons are not built"
+            echo "found=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Checkout addons
+        if: ${{ steps.available.outputs.found == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: grass-addons
+          persist-credentials: false
+
+      # The headers for MSVC are not installed with GRASS.
+      - name: Checkout the MSVC headers of GRASS
+        if: ${{ steps.available.outputs.found == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OSGeo/grass
+          ref: ${{ matrix.grass-version }}
+          path: grass-src
+          sparse-checkout: msvc
+          persist-credentials: false
+
       - name: Install GRASS and the build tools
+        if: ${{ steps.available.outputs.found == 'true' }}
         shell: bash -el {0}
         env:
           GRASS_VERSION: ${{ matrix.grass-version }}
@@ -263,6 +283,7 @@ jobs:
           conda list
 
       - name: Compile GRASS Addons
+        if: ${{ steps.available.outputs.found == 'true' }}
         shell: bash
         # The batch file sets up the conda environment with its compiler.
         run: >-
@@ -270,6 +291,7 @@ jobs:
           grass grass-src grass-addons\\src addons
 
       - name: Package GRASS Addons
+        if: ${{ steps.available.outputs.found == 'true' }}
         shell: bash -el {0}
         env:
           # Fewer addons build with CMake and MSVC (39 failed in a test).
@@ -285,7 +307,7 @@ jobs:
               "platform=conda-$(conda config --show subdir | cut -d ' ' -f 2)"
 
       - name: Make GRASS Addons available
-        if: ${{ always() }}
+        if: ${{ always() && steps.available.outputs.found == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: grass-addons-windows-conda-${{ matrix.grass-version }}
