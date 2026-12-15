@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# script to build GRASS GIS current binaries + addons from the `releasebranch_8_5` branch
+# script to build GRASS GIS current binaries + addons from the `releasebranch_8_6` branch
 # (c) 2002-2026, GPL 2+ Markus Neteler <neteler@osgeo.org>
 #
 # GRASS GIS github, https://github.com/OSGeo/grass
@@ -18,11 +18,11 @@
 # Preparations, on server (neteler@grasslxd:$):
 # - git clone the correct GRASS source code version into $HOME/src/
 # - install dependencies:
-#     cd $HOME/src/releasebranch_8_5/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
+#     cd $HOME/src/releasebranch_8_6/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - run this script
 # - one time only: cross-link code into web space on grasslxd server:
 #     cd /var/www/html/
-#     ln -s /var/www/code_and_data/grass85 .
+#     ln -s /var/www/code_and_data/grass86 .
 #     ln -s /var/www/code_and_data/grass-stable .
 #
 #################################
@@ -33,7 +33,7 @@ PATH=$MAINDIR/bin:/bin:/usr/bin:/usr/local/bin
 
 # https://github.com/OSGeo/grass/tags
 GMAJOR=8
-GMINOR=5
+GMINOR=6
 GPATCH="0dev"
 BRANCH=releasebranch_${GMAJOR}_${GMINOR}
 DOTVERSION=$GMAJOR.$GMINOR
@@ -262,7 +262,7 @@ rm -rf $TARGETHTMLDIRSTABLE
 rsync -a $TARGETHTMLDIR/ $TARGETHTMLDIRSTABLE/
 
 ############################################
-# SEO: inject canonical link into versioned manual pages (e.g, grass85/)
+# SEO: inject canonical link into versioned manual pages (e.g, grass86/)
 # - cd back into folder of versioned HTML manual pages
 # - run sed to replace an existing HTML header string in the upper part of the HTML file
 #   with itself + canonical link of stable version

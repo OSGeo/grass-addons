@@ -172,7 +172,7 @@ ln -s /home/root/src /root/src
 ln -s $MAINDIR/cronjobs /root/cronjobs
 
 # repo release branches: get a shallow clone into docker container
-for REPO in releasebranch_7_8 releasebranch_8_4 ; do
+for REPO in releasebranch_7_8 releasebranch_8_6 ; do
  git clone -b $REPO --single-branch --depth=1 \
      https://github.com/OSGeo/grass.git $REPO
 done
