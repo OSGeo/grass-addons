@@ -143,52 +143,6 @@ class TestRunImageMagick(unittest.TestCase):
 
             self.assertIn("without creating", mock_fatal.call_args[0][0])
 
-    def test_finalize_args_preserves_quoted_parameters_and_spaced_paths(self):
-        base_args = [
-            "convert",
-            "-limit",
-            "memory",
-            "720000000",
-            "(",
-            "/tmp/my dir/layer 1.bmp",
-            "-channel",
-            "a",
-            "-evaluate",
-            "multiply",
-            "0.5",
-            "+channel",
-            ")",
-        ]
-        output_file = "/tmp/my output/map sheet.pdf"
-        args = self.module.finalize_imagemagick_args(
-            base_args,
-            '-title "My Map Sheet" -gravity center',
-            150,
-            output_file,
-        )
-
-        self.assertEqual(
-            args,
-            [
-                *base_args,
-                "-layers",
-                "flatten",
-                "-compress",
-                "jpeg",
-                "-quality",
-                "92",
-                "-title",
-                "My Map Sheet",
-                "-gravity",
-                "center",
-                "-units",
-                "PixelsPerInch",
-                "-density",
-                "150",
-                output_file,
-            ],
-        )
-
     def test_windows_and_unix_prefix_semantics_with_spaced_paths(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             spaced_dir = os.path.join(tmpdir, "dir with spaces")
@@ -200,7 +154,6 @@ class TestRunImageMagick(unittest.TestCase):
             for prefix in (["convert"], ["magick", "convert"]):
                 im_args = self.module.finalize_imagemagick_args(
                     [*prefix, os.path.join(spaced_dir, "layer 1.bmp")],
-                    "",
                     300,
                     output_file,
                 )

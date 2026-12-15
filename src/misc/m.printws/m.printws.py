@@ -184,7 +184,6 @@ except ImportError:
 
 import atexit
 import re
-import shlex
 import subprocess
 import tempfile
 import grass.script as gs
@@ -1125,11 +1124,8 @@ def main():
         if len(displays) > 1:
             displaypart = "_DISPLAY_" + str(displaycounter) + "_" + key
 
-        pagedata = getpagedata(pageoption)
         output_file = output + displaypart + "." + extension
-        im_args = finalize_imagemagick_args(
-            im_args, pagedata["parameters"], dpioption, output_file
-        )
+        im_args = finalize_imagemagick_args(im_args, dpioption, output_file)
 
         run_imagemagick(im_args, output_file)
 
@@ -1150,12 +1146,10 @@ def main():
     return 0
 
 
-def finalize_imagemagick_args(im_args, page_parameters, dpi, output_file):
-    """Append final ImageMagick flattening, page, density, and output args."""
+def finalize_imagemagick_args(im_args, dpi, output_file):
+    """Append final ImageMagick flattening, density, and output args."""
     args = list(im_args)
     args.extend(["-layers", "flatten", "-compress", "jpeg", "-quality", "92"])
-    if page_parameters:
-        args.extend(shlex.split(page_parameters))
     args.extend(["-units", "PixelsPerInch", "-density", str(int(dpi)), output_file])
     return args
 
