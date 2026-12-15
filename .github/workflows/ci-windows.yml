@@ -26,12 +26,13 @@ jobs:
     name: Build for GRASS ${{ matrix.grass-ref }}
     runs-on: windows-2022
     strategy:
-      # Build against the GRASS versions users get from OSGeo4W: the tag of
-      # the released version for the grass package and main for the nightly
+      # Build against the GRASS versions users get from OSGeo4W: the tags of
+      # the released versions for the grass package and main for the nightly
       # grass-dev package. GRASS is compiled here with the same toolchain
       # and OSGeo4W libraries as those packages.
       matrix:
         grass-ref:
+          - "8.6.0"
           - "8.5.0"
           - main
       fail-fast: false
@@ -269,7 +270,7 @@ jobs:
     # the server.
     #
     # The job runs also when one of the builds failed, so that the addons for
-    # the other GRASS version are still published.
+    # the other GRASS versions are still published.
     if: ${{ !cancelled() }}
     needs: build
     runs-on: ubuntu-slim
