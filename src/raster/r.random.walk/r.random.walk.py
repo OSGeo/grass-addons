@@ -100,6 +100,8 @@ from grass.pygrass.gis.region import Region
 TMP_SMOOTH_RASTERS = []
 TMP_RASTERS = []
 PREFIX = "r_random_walk_temp_walk_"
+# Files r.series needs besides the input rasters (standard streams, output).
+RESERVED_FILES = 32
 
 
 def cleanup():
@@ -383,6 +385,39 @@ def get_chunks(lst, n):
         yield lst[i : i + n]
 
 
+def open_file_limit():
+    """Return the soft limit of open files or None when there is no limit."""
+    try:
+        import resource
+    except ImportError:
+        # The resource module is not available on Windows where the C runtime
+        # allows 512 open files by default.
+        return 512
+    soft_limit = resource.getrlimit(resource.RLIMIT_NOFILE)[0]
+    if soft_limit == resource.RLIM_INFINITY:
+        return None
+    return soft_limit
+
+
+def series_settings(num_rasters, processes, file_limit):
+    """
+    Finds r.series settings which stay within the open file limit.
+    :param int num_rasters: The number of rasters passed to r.series.
+    :param int processes: The requested number of threads.
+    :param int file_limit: The open file limit or None when there is no limit.
+    :return tuple(int, str): The number of threads and the flags for r.series.
+    """
+    if file_limit is None:
+        return processes, ""
+    # Each r.series thread keeps two files open for every input raster.
+    files_per_thread = 2 * num_rasters
+    available = file_limit - RESERVED_FILES
+    if files_per_thread > available:
+        # Do not keep the input rasters open.
+        return processes, "z"
+    return min(processes, available // files_per_thread), ""
+
+
 def main():
     start = time.time()
     output_raster = options["output"]
@@ -448,22 +483,26 @@ def main():
 
     gs.message(_("Averaging: {0} Rasters").format(len(TMP_SMOOTH_RASTERS)))
     if len(TMP_SMOOTH_RASTERS) > 0:
-        # 1024 is the soft limit for most operating systems for number of allowed open files
-        if len(TMP_SMOOTH_RASTERS) >= 1024:
-            gs.run_command(
-                "r.series",
-                input=TMP_SMOOTH_RASTERS,
-                output=output_raster,
-                method="average",
-                flags="z",
+        series_nprocs, series_flags = series_settings(
+            len(TMP_SMOOTH_RASTERS), processes, open_file_limit()
+        )
+        if series_flags:
+            gs.warning(
+                _(
+                    "The number of walkers exceeds the limit of open files, "
+                    "so averaging the walks will be slower. "
+                    "Lower nwalkers or raise the limit (e.g., ulimit -n) "
+                    "to avoid this."
+                )
             )
-        else:
-            gs.run_command(
-                "r.series",
-                input=TMP_SMOOTH_RASTERS,
-                output=output_raster,
-                method="average",
-            )
+        gs.run_command(
+            "r.series",
+            input=TMP_SMOOTH_RASTERS,
+            output=output_raster,
+            method="average",
+            nprocs=series_nprocs,
+            flags=series_flags,
+        )
 
     # cleanup()
     end = time.time()
