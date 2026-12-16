@@ -24,7 +24,7 @@
 # % type: string
 # % required: yes
 # % multiple: no
-# % options: prisma, enmap, tanager, emit, ihyper
+# % options: prisma, enmap, tanager, emit, envi, ihyper
 # % answer: prisma
 # % description: Define the hyperspectral product you want to import (lowercase).
 # % guisection: Input
@@ -50,6 +50,16 @@
 # % key: composites_custom
 # % type: string
 # % description: Wavelengths for custom composites
+# % guisection: Optional
+# %end
+
+# %option
+# % key: nodata
+# % type: string
+# % required: no
+# % multiple: yes
+# % label: Values to set to NULL (product=envi only)
+# % description: Comma-separated values; default is the ENVI header data ignore value, "none" keeps every value
 # % guisection: Optional
 # %end
 
@@ -90,6 +100,7 @@ PRODUCT_MODULE_MAP = {
     "prisma": "prisma",
     "tanager": "tanager",
     "emit": "emit",
+    "envi": "envi",
 }
 
 
@@ -318,6 +329,9 @@ def main(options, flags):
     if product == "enmap":
         import_hyper = import_by_product(product, options, flags)
         options["input"] = import_hyper._resolve_enmap_dir(options["input"])
+
+    if options.get("nodata") and product != "envi":
+        gs.warning("Option <nodata> is only used by product=envi; it is ignored.")
 
     if flags.get("p"):
         if product == "ihyper":

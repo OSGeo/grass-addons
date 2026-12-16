@@ -14,4 +14,5 @@ add_files_to_etc_dir(
     specresamp.py
     tanager_reader.py
     tanager.py
-    emit.py)
+    emit.py
+    envi.py)
