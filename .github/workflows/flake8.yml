@@ -20,6 +20,13 @@ env:
   PYTHON_VERSION: "3.14"
   # renovate: datasource=pypi depName=flake8
   FLAKE8_VERSION: "7.3.0"
+  # pipx 1.19.3 and later refuse to create venvs in the runner image's shared,
+  # world-writable PIPX_HOME (/opt/pipx). The pin is the same workaround as in
+  # the OSGeo/grass repository. The fix pipx suggests, which works with current
+  # pipx, is to set PIPX_HOME and PIPX_BIN_DIR to a private directory under
+  # RUNNER_TEMP: https://pipx.pypa.io/latest/how-to/troubleshoot.html#pipx-on-ci
+  # renovate: datasource=pypi depName=pipx
+  PIPX_VERSION: "1.19.2"
 
 jobs:
   flake8:
@@ -37,7 +44,7 @@ jobs:
 
       - name: Install
         run: |
-          python -m pip install --upgrade pip pipx
+          python -m pip install --upgrade pip "pipx==${{ env.PIPX_VERSION }}"
           pipx install flake8==${{ env.FLAKE8_VERSION }}
 
       - name: Run Flake8

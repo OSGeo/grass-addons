@@ -13,7 +13,8 @@
 #
 # to be run on grass.osgeo.org, in "neteler" or "grassbot" userspace
 # - executes gh_cli_download_artifact.sh
-# - unpacks the Documentation artifact both in grass85 and grass-devel dirs on the server
+# - unpacks the manual of the release branch into the grassXY and grass-stable dirs
+#   and the manual of main into the grassXY and grass-devel dirs on the server
 #
 # NOTE: one-time server-side setup (cannot be done from this job): the target
 # manuals directories themselves must be writable by every user running this
@@ -21,8 +22,8 @@
 #
 #########
 
-GRASSSTABLE=85
-GRASSSDEVEL=86
+GRASSSTABLE=86
+GRASSSDEVEL=87
 
 # per-user directory for artifact ZIPs and staging: the job runs as different
 # users (neteler, grassbot, ...) and a shared /tmp path lets one user's
@@ -87,7 +88,7 @@ STATUS=0
 # fetch artifact stable
 echo "## Processing grass${GRASSSTABLE} / grass-stable manual pages..."
 # unpack stable-version: due to the needed SEO meta canonical injection we keep it "duplicated"
-fetch_and_unpack releasebranch_8_5 \
+fetch_and_unpack releasebranch_8_6 \
   /var/www/code_and_data/grass${GRASSSTABLE}/manuals \
   /var/www/code_and_data/grass-stable/manuals || STATUS=1
 

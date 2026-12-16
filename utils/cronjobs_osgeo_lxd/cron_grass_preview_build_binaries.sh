@@ -23,7 +23,7 @@
 # - run this script
 # - one time only: cross-link code into web space on grasslxd server:
 #     cd /var/www/html/
-#     ln -s /var/www/code_and_data/grass86 .
+#     ln -s /var/www/code_and_data/grass87 .
 #     ln -s /var/www/code_and_data/grass-devel .
 #
 #################################
@@ -34,7 +34,7 @@ PATH=$MAINDIR/bin:/bin:/usr/bin:/usr/local/bin
 
 # https://github.com/OSGeo/grass/tags
 GMAJOR=8
-GMINOR=6
+GMINOR=7
 GPATCH="0dev"
 BRANCH=main
 DOTVERSION=$GMAJOR.$GMINOR
@@ -278,7 +278,7 @@ rm -rf $TARGETHTMLDIRDEVEL
 rsync -a $TARGETHTMLDIR/ $TARGETHTMLDIRDEVEL/
 
 ############################################
-# SEO: inject canonical link into versioned manual pages (e.g, grass86/)
+# SEO: inject canonical link into versioned manual pages (e.g, grass87/)
 # - cd back into folder of versioned HTML manual pages
 # - run sed to replace an existing HTML header string in the upper part of the HTML file
 #   with itself + canonical link of devel version
