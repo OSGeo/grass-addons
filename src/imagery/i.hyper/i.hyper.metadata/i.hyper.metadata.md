@@ -1,8 +1,3 @@
----
-name: i.hyper.metadata
-description: View and manage hyperspectral metadata for 3D raster maps
----
-
 ## DESCRIPTION
 
 *i.hyper.metadata* reads and manages metadata for hyperspectral 3D raster maps
@@ -96,49 +91,48 @@ Main options:
 
 API examples:
 
-::: code
+```sh
+# Full metadata as JSON
+i.hyper.metadata map=my_cube operation=full format=json
 
-    # Full metadata as JSON
-    i.hyper.metadata map=my_cube operation=full format=json
+# Resolved metadata for downstream modules
+i.hyper.metadata map=my_cube operation=resolved format=json
 
-    # Resolved metadata for downstream modules
-    i.hyper.metadata map=my_cube operation=resolved format=json
+# Resolved metadata for command-line consumers
+i.hyper.metadata map=my_cube operation=resolved format=kv
 
-    # Resolved metadata for command-line consumers
-    i.hyper.metadata map=my_cube operation=resolved format=kv
+# Bands as CSV in 700-900 nm
+i.hyper.metadata map=my_cube operation=bands wavelength_range=700-900 format=csv
 
-    # Bands as CSV in 700-900 nm
-    i.hyper.metadata map=my_cube operation=bands wavelength_range=700-900 format=csv
+# One extended branch
+i.hyper.metadata map=my_cube operation=extended extended_select=geometry
 
-    # One extended branch
-    i.hyper.metadata map=my_cube operation=extended extended_select=geometry
+# Multiple extended selectors
+i.hyper.metadata map=my_cube operation=extended \
+  extended_select=acquisition,geometry.sun_zenith_deg,atmosphere.aod_550
 
-    # Multiple extended selectors
-    i.hyper.metadata map=my_cube operation=extended \
-      extended_select=acquisition,geometry.sun_zenith_deg,atmosphere.aod_550
+# Initialize metadata on a target cube from another hypercube
+i.hyper.metadata map=my_output_cube operation=copy source_map=my_source_cube
 
-    # Initialize metadata on a target cube from another hypercube
-    i.hyper.metadata map=my_output_cube operation=copy source_map=my_source_cube
+# Replace existing target metadata and preserve the target's last local step
+i.hyper.metadata map=my_output_cube operation=copy source_map=my_source_cube --overwrite
 
-    # Replace existing target metadata and preserve the target's last local step
-    i.hyper.metadata map=my_output_cube operation=copy source_map=my_source_cube --overwrite
+# Derive output metadata with generic overrides
+i.hyper.metadata map=my_output_cube operation=derive \
+  source_map=my_input_cube command="my.module input=my_input_cube output=my_output_cube" \
+  overrides_file=metadata-overrides.json
 
-    # Derive output metadata with generic overrides
-    i.hyper.metadata map=my_output_cube operation=derive \
-      source_map=my_input_cube command="my.module input=my_input_cube output=my_output_cube" \
-      overrides_file=metadata-overrides.json
-
-    # Append processing history entry
-    i.hyper.metadata map=my_output_cube operation=add-history \
-      source_map=my_input_cube command="i.hyper.atcorr input=my_input_cube output=my_output_cube sza=35.2"
-:::
+# Append processing history entry
+i.hyper.metadata map=my_output_cube operation=add-history \
+  source_map=my_input_cube command="i.hyper.atcorr input=my_input_cube output=my_output_cube sza=35.2"
+```
 
 ### JSON metadata structure
 
 Imported datasets store full dataset description at top level.
 Derived datasets store mandatory provenance keys and only local overrides.
 
-::: code
+```json
 {
   "schema_version": "1.0",
   "dataset_id": "5bc6cb5c55b44993afeb78f2da5c8ccf",
@@ -158,7 +152,7 @@ Derived datasets store mandatory provenance keys and only local overrides.
     }
   }
 }
-:::
+```
 
 Derived dataset required top-level keys:
 
@@ -230,64 +224,56 @@ For key mapping and provenance rules, see:
 
 View metadata summary:
 
-::: code
-
-    i.hyper.metadata map=my_hyper_cube operation=summary format=text
-:::
+```sh
+i.hyper.metadata map=my_hyper_cube operation=summary format=text
+```
 
 Show bands in visible range:
 
-::: code
-
-    i.hyper.metadata map=my_hyper_cube operation=bands wavelength_range=400-700
-:::
+```sh
+i.hyper.metadata map=my_hyper_cube operation=bands wavelength_range=400-700
+```
 
 Show full recursive history with current map names:
 
-::: code
-
-    i.hyper.metadata map=my_hyper_cube operation=history resolve_names=yes
-:::
+```sh
+i.hyper.metadata map=my_hyper_cube operation=history resolve_names=yes
+```
 
 Show all extended metadata:
 
-::: code
-
-    i.hyper.metadata map=my_hyper_cube operation=extended extended_select=all
-:::
+```sh
+i.hyper.metadata map=my_hyper_cube operation=extended extended_select=all
+```
 
 Show one specific extended metadata key:
 
-::: code
-
-    i.hyper.metadata map=my_hyper_cube operation=extended \
-      extended_select=geometry.sun_zenith_deg
-:::
+```sh
+i.hyper.metadata map=my_hyper_cube operation=extended \
+  extended_select=geometry.sun_zenith_deg
+```
 
 Show selected branches and key paths at the same time:
 
-::: code
-
-    i.hyper.metadata map=my_hyper_cube operation=extended \
-      extended_select=acquisition,geometry.sun_zenith_deg,processing
-:::
+```sh
+i.hyper.metadata map=my_hyper_cube operation=extended \
+  extended_select=acquisition,geometry.sun_zenith_deg,processing
+```
 
 Copy metadata from another hypercube while preserving the current cube's last
 local processing step:
 
-::: code
-
-    i.hyper.metadata map=my_output_cube operation=copy source_map=my_source_cube
-:::
+```sh
+i.hyper.metadata map=my_output_cube operation=copy source_map=my_source_cube
+```
 
 Show ATCORR-ready metadata subset (geometry + atmosphere + timing):
 
-::: code
-
-    i.hyper.metadata map=my_hyper_cube operation=extended \
-      extended_select=acquisition.start_time_utc,acquisition.day_of_year,geometry.sun_zenith_deg,geometry.sun_azimuth_deg,geometry.view_zenith_deg,geometry.view_azimuth_deg,geometry.relative_azimuth_deg,atmosphere.aod_550,atmosphere.h2o_g_cm2,atmosphere.ozone_du \
-      format=json
-:::
+```sh
+i.hyper.metadata map=my_hyper_cube operation=extended \
+  extended_select=acquisition.start_time_utc,acquisition.day_of_year,geometry.sun_zenith_deg,geometry.sun_azimuth_deg,geometry.view_zenith_deg,geometry.view_azimuth_deg,geometry.relative_azimuth_deg,atmosphere.aod_550,atmosphere.h2o_g_cm2,atmosphere.ozone_du \
+  format=json
+```
 
 ## SEE ALSO
 
@@ -298,6 +284,6 @@ Show ATCORR-ready metadata subset (geometry + atmosphere + timing):
 
 ## AUTHORS
 
-GRASS Development Team
-Alen Mangafić and Tomaž Žagar, Geodetic Institute of Slovenia
+GRASS Development Team  
+Alen Mangafić and Tomaž Žagar, Geodetic Institute of Slovenia  
 Anna Petrášová, NCSU GeoForAll Lab
