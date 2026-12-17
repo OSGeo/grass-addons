@@ -18,7 +18,7 @@ publishes the addons compiled for Windows as pre-releases tagged
 windows-addons-<date>-<time>-<commit>. Each contains ZIP files with SHA256
 checksum files named grass-<version>-addons-windows-<platform>.zip, where
 the platform is the distribution and the CPU architecture the addons are
-compiled for, e.g. osgeo4w-x86_64.
+compiled for, e.g. osgeo4w-x86_64 or conda-win-64.
 
 For each platform and GRASS version, one line is printed with the platform,
 the version, the URL of the ZIP file and the URL of the checksum file,
@@ -42,11 +42,12 @@ API_URL = "https://api.github.com/repos/OSGeo/grass-addons/releases?per_page=30"
 TAG_PREFIX = "windows-addons-"
 # The account the CI creates the pre-releases and uploads the files with.
 CI_ACCOUNT = "github-actions[bot]"
-# The version (8.5.0, 8.6.0dev) and the platform (osgeo4w-x86_64) become
-# parts of a path on the server.
+# The version (8.5.0, 8.6.0dev) and the platform become
+# parts of a path on the server. The platform has two or more parts
+# (osgeo4w-x86_64, conda-win-64).
 BUNDLE = re.compile(
     r"grass-(?P<version>[0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z]*)"
-    r"-addons-windows-(?P<platform>[0-9a-z]+-[0-9a-z_]+)\.zip"
+    r"-addons-windows-(?P<platform>[0-9a-z]+(?:-[0-9a-z_]+)+)\.zip"
 )
 
 
