@@ -74,8 +74,7 @@ below.
 ## REQUIREMENTS
 
 - [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
-  (`osgeo`) for the **-p** and **-r** flags, for example, `conda install gdal`
-  in a conda environment
+  (`osgeo`; in a conda environment, install it with `conda install gdal`) for the **-p** or **-r** flag
 
 ## EXAMPLES
 

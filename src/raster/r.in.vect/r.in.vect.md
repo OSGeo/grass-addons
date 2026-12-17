@@ -61,6 +61,11 @@ polygon. For lines, this is similar to setting the **-d** flag in *v.to.rast*.
 For simple and small vector layers, it is probably faster to import the vector
 layer first and converting it to a raster in GRASS.
 
+## REQUIREMENTS
+
+- [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
+  (`osgeo`; in a conda environment, install it with `conda install gdal`)
+
 ## EXAMPLES
 
 The examples of *r.in.vect* use vector maps from the [North Carolina sample data
