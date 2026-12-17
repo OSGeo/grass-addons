@@ -16,8 +16,10 @@
 # - copies over generated manual pages to grass-devel/manuals/
 # - injects in versioned manual the "canonical" to point to "devel" manual (as seen in the Python manual pages)
 
-# Preparations, on server (neteler@grasslxd:$):
-# - git clone the correct GRASS source code version into $HOME/src/
+# Preparations, on server (neteler@grasslxd):
+# - git clone the correct GRASS source code version into $HOME/src/main/
+#     cd $HOME/src/
+#     git clone https://github.com/OSGeo/grass.git main
 # - install dependencies:
 #     cd $HOME/src/main/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - run this script

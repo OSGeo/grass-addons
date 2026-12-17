@@ -15,8 +15,11 @@
 # - copies over generated manual pages to grass-stable/manuals/
 # - injects in versioned manual the "canonical" to point to "stable" manual (as seen in the Python manual pages)
 
-# Preparations, on server (neteler@grasslxd:$):
-# - git clone the correct GRASS source code version into $HOME/src/
+# Preparations, on server (neteler@grasslxd):
+# - git clone the correct GRASS source code version into $HOME/src/releasebranch_8_6/
+#     cd $HOME/src/
+#     git clone https://github.com/OSGeo/grass.git releasebranch_8_6
+#     git checkout releasebranch_8_6
 # - install dependencies:
 #     cd $HOME/src/releasebranch_8_6/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - run this script

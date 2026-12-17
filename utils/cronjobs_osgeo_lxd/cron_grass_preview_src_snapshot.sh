@@ -10,10 +10,15 @@
 # - it updates locally the GRASS source code from github server
 # - packages the source code tarball
 #
-# To be executed on server (neteler@grasslxd:$)
+# To be executed on server (neteler@grasslxd)
 # - install dependencies:
 #   cd $HOME/src/main/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - run this script
+#
+# Preparations, on server (neteler@grasslxd):
+# - git clone the correct GRASS source code version into $HOME/src/main/
+#     cd $HOME/src/
+#     git clone https://github.com/OSGeo/grass.git main
 #
 ###################################################################
 # variables for src packaging environment (grass.osgeo.org specific)

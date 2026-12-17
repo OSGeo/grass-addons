@@ -16,8 +16,11 @@
 # - injects "G8.x is the new version" box into core and addon manual pages
 # - injects in versioned manual the "canonical" to point to "stable" manual (as seen in the Python manual pages)
 
-# Preparations, on server (neteler@grasslxd:$):
-# - git clone the correct GRASS source code version into $HOME/src/
+# Preparations, on server (neteler@grasslxd):
+# - git clone the correct GRASS source code version into $HOME/src/releasebranch_7_8/
+#     cd $HOME/src/
+#     git clone https://github.com/OSGeo/grass.git releasebranch_7_8
+#     git checkout releasebranch_7_8
 # - install dependencies:
 #     cd $HOME/src/releasebranch_7_8/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - install further dependencies:
