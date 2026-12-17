@@ -28,28 +28,28 @@ suite.
 
 The following preprocessing methods are supported:
 
-- **Savitzky--Golay (sav_gol)** -- Polynomial smoothing and derivative
+- **Savitzky–Golay (sav_gol)** – Polynomial smoothing and derivative
   computation to reduce spectral noise and enhance absorption features.
-- **Baseline correction (baseline)** -- Removes global trends or offsets
+- **Baseline correction (baseline)** – Removes global trends or offsets
   in reflectance curves.
-- **Continuum removal (cont_rem)** -- Normalizes spectra to their convex
+- **Continuum removal (cont_rem)** – Normalizes spectra to their convex
   hull to highlight relative absorption depths.
-- **Principal Component Analysis (pca)** -- Linear dimensionality
+- **Principal Component Analysis (pca)** – Linear dimensionality
   reduction using eigen decomposition of covariance.
-- **Kernel PCA (kpca)** -- Nonlinear dimensionality reduction using
+- **Kernel PCA (kpca)** – Nonlinear dimensionality reduction using
   kernel functions (RBF, polynomial, sigmoid).
-- **Nystroem approximation (nystroem)** -- Scalable approximation of
+- **Nystroem approximation (nystroem)** – Scalable approximation of
   Kernel PCA using a low-rank kernel mapping followed by PCA
   compression. Provides nonlinear feature extraction suitable for large
   hyperspectral cubes.
-- **Fast Independent Component Analysis (fastica)** -- Separates
+- **Fast Independent Component Analysis (fastica)** – Separates
   statistically independent spectral sources or mixtures.
-- **Truncated Singular Value Decomposition (tsvd)** -- Linear
+- **Truncated Singular Value Decomposition (tsvd)** – Linear
   dimensionality reduction preserving dominant singular vectors (useful
   for sparse data).
-- **Non-negative Matrix Factorization (nmf)** -- Decomposes spectra into
+- **Non-negative Matrix Factorization (nmf)** – Decomposes spectra into
   additive non-negative basis components.
-- **Sparse Principal Component Analysis (sparsepca)** -- PCA variant
+- **Sparse Principal Component Analysis (sparsepca)** – PCA variant
   enforcing sparsity on component loadings for interpretability.
 
 All dimensionality reduction methods are implemented using the
@@ -69,7 +69,7 @@ components can be controlled using the `dr_components` parameter.
 When dimensionality reduction is applied, output `hyper.json` stores DR
 parameters in top-level key `dimensionality_reduction`.
 
-**Chunked dimensionality reduction:**\
+**Chunked dimensionality reduction:**  
 Large hyperspectral datasets can be processed in smaller portions using
 the `dr_chunk_size` option. This enables dimensionality reduction on
 datasets exceeding system memory capacity. When `dr_chunk_size` is used
@@ -77,11 +77,11 @@ with kernel-based methods (e.g., **KPCA**), the algorithm operates as an
 *approximation* of the full kernel mapping, trading some precision for
 scalability.
 
-**Model export and reuse:**\
+**Model export and reuse:**  
 Trained dimensionality reduction models can be exported using the
 `dr_export` option. The exported model (in `.pkl` format) can be reused
-to transform other spectra---such as field or laboratory measurements
-from a spectroradiometer---into the same reduced feature space. This
+to transform other spectra—such as field or laboratory measurements
+from a spectroradiometer—into the same reduced feature space. This
 allows consistent feature alignment between image-derived data and point
 spectra, facilitating integrated machine learning and spectral modeling
 workflows.
@@ -91,79 +91,75 @@ or exported with *i.hyper.export* for further analysis.
 
 ## EXAMPLES
 
-::: code
+```sh
+# Example 1: Savitzky–Golay smoothing (basic denoising)
 
-    # Example 1: Savitzky–Golay smoothing (basic denoising)
+# Set the region
+g.region raster_3d=prisma
 
-    # Set the region
-    g.region raster_3d=prisma
+# Perform Savitzky–Golay smoothin with a window of 7 bands and polynomial order of 3
+i.hyper.preproc input=prisma output=prisma_savgol \
+                window_length=7 polyorder=3
 
-    # Perform Savitzky–Golay smoothin with a window of 7 bands and polynomial order of 3
-    i.hyper.preproc input=prisma output=prisma_savgol \
-                    window_length=7 polyorder=3
+# Console output:
+Savitzky–Golay
+Loading floating point  data with 4  bytes ...  (1254x1222x234)
+```
 
-    # Console output:
-    Savitzky–Golay
-    Loading floating point  data with 4  bytes ...  (1254x1222x234)
-:::
+```sh
+# Example 2: PCA transformation
 
-::: code
+# Set the region
+g.region raster_3d=enmap
 
-    # Example 2: PCA transformation
+# Performs PCA
+# Interpolates missing values in valid bands (linear with extrapolation)
+i.hyper.preproc input=enmap output=enmap_pca \
+                dr_method=pca dr_components=10 -q
 
-    # Set the region
-    g.region raster_3d=enmap
+# Console output:
+PCA
+Interpolating missing values across spectral bands...
+Loading floating point  data with 4  bytes ...  (1263x1127x10)
+```
 
-    # Performs PCA
-    # Interpolates missing values in valid bands (linear with extrapolation)
-    i.hyper.preproc input=enmap output=enmap_pca \
-                    dr_method=pca dr_components=10 -q
+```sh
+# Example 3.1: Combined preprocessing pipeline
 
-    # Console output:
-    PCA
-    Interpolating missing values across spectral bands...
-    Loading floating point  data with 4  bytes ...  (1263x1127x10)
-:::
+# Set the region
+g.region raster_3d=tanager
 
-::: code
+# Savitzky–Golay derivative + baseline correction + continuum removal + Nystroem
+# Interpolates missing values in valid bands (linear with extrapolation)
+# Processes the hyperspectral 3D map in chunks and exports the fitted Nystroem model
+i.hyper.preproc input=tanager output=tanager_ml \
+                polyorder=3 derivative_order=1 window_length=9 \
+                -b -c -q \
+                dr_method=nystroem dr_components=30 \
+                dr_chunk_size=5000 \
+                dr_export=/models/tanager_nystroem.pkl
 
-    # Example 3.1: Combined preprocessing pipeline
+# Console output:
+Savitzky–Golay → Baseline correction → Continuum removal → NYSTROEM
+Interpolating missing values across spectral bands...
+Loading floating point  data with 4  bytes ...  (869x804x426)
+```
 
-    # Set the region
-    g.region raster_3d=tanager
+```python
+# Example 3.2: Using the exported Nystroem model in Python
+import joblib, numpy as np
 
-    # Savitzky–Golay derivative + baseline correction + continuum removal + Nystroem
-    # Interpolates missing values in valid bands (linear with extrapolation)
-    # Processes the hyperspectral 3D map in chunks and exports the fitted Nystroem model
-    i.hyper.preproc input=tanager output=tanager_ml \
-                    polyorder=3 derivative_order=1 window_length=9 \
-                    -b -c -q \
-                    dr_method=nystroem dr_components=30 \
-                    dr_chunk_size=5000 \
-                    dr_export=/models/tanager_nystroem.pkl
+# Load exported Nystroem model (kernel map + PCA compressor)
+feature_map, pca_after = joblib.load("/models/tanager_nystroem.pkl")
 
-    # Console output:
-    Savitzky–Golay → Baseline correction → Continuum removal → NYSTROEM
-    Interpolating missing values across spectral bands...
-    Loading floating point  data with 4  bytes ...  (869x804x426)
-:::
+# Load new field spectra (rows = samples, cols = wavelengths
+# The spectra must use the same wavelength order and scaling as the hyperspectral 3D map)
+spectra = np.loadtxt("/data/field_spectra.txt")
 
-::: code
-
-    # Example 3.2: Using the exported Nystroem model in Python
-    import joblib, numpy as np
-
-    # Load exported Nystroem model (kernel map + PCA compressor)
-    feature_map, pca_after = joblib.load("/models/tanager_nystroem.pkl")
-
-    # Load new field spectra (rows = samples, cols = wavelengths
-    # The spectra must use the same wavelength order and scaling as the hyperspectral 3D map)
-    spectra = np.loadtxt("/data/field_spectra.txt")
-
-    # Apply the same nonlinear mapping and dimensionality reduction
-    Z = feature_map.transform(spectra)
-    spectra_reduced = pca_after.transform(Z)
-:::
+# Apply the same nonlinear mapping and dimensionality reduction
+Z = feature_map.transform(spectra)
+spectra_reduced = pca_after.transform(Z)
+```
 
 ## SEE ALSO
 
@@ -172,14 +168,14 @@ or exported with *i.hyper.export* for further analysis.
 [i.hyper.composite](i.hyper.composite.md),
 [i.hyper.export](i.hyper.export.md),
 [i.hyper.import](i.hyper.import.md),
-[r3.stats](https://grass.osgeo.org/grass-stable/manuals/r3.stats.html)
-[r3.stats](https://grass.osgeo.org/grass-stable/manuals/r3.univar.html)
+[r3.stats](https://grass.osgeo.org/grass-stable/manuals/r3.stats.html),
+[r3.univar](https://grass.osgeo.org/grass-stable/manuals/r3.univar.html)
 
 ## DEPENDENCIES
 
-- **NumPy** -- Core numerical operations and array manipulation.
-- **SciPy** -- Signal processing.
-- **scikit-learn** -- Machine learning algorithms for PCA, KPCA,
+- **NumPy** – Core numerical operations and array manipulation.
+- **SciPy** – Signal processing.
+- **scikit-learn** – Machine learning algorithms for PCA, KPCA,
   FastICA, NMF, SparsePCA, TruncatedSVD, and Nystroem.
 
 ## AUTHORS
