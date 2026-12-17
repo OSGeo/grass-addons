@@ -29,6 +29,10 @@ rice.
 If the external file is georeferenced externally (by a worldfile or an
 *.aux.xml* file), please use *-e* flag.
 
+## REQUIREMENTS
+
+See the dependencies of the [i.ann.maskrcnn](i.ann.maskrcnn.md) toolset.
+
 ## EXAMPLES
 
 ### Detect buildings and lakes and import them as areas

@@ -121,6 +121,12 @@ By using the **-j** flag the band metadata are additionally stored in
 JSON format (in the current mapset under `cell_misc`). These metadata
 JSON files are supported by *i.sentinel.mask*.
 
+## REQUIREMENTS
+
+- [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html) (`osgeo`)
+  for the **-p** and **-r** flags and for the **-c** flag with Level1C products,
+  for example, `conda install gdal` in a conda environment
+
 ## EXAMPLES
 
 ### List Sentinel bands

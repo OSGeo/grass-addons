@@ -35,7 +35,7 @@ Modules use Python3, so please install Python3 versions.
 - SciPy
 - Cython
 - scikit-image
-- OSGeo
+- [GDAL](https://gdal.org/en/stable/api/python/python_bindings.html) (`osgeo`)
 - TensorFlow \< 2.0
 - Keras
 - h5py
