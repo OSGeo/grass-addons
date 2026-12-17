@@ -64,8 +64,8 @@ layer first and converting it to a raster in GRASS.
 ## REQUIREMENTS
 
 - [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
-  (`osgeo`; in a conda environment, install it with `conda install gdal`
-  if it is missing)
+  (`osgeo`; if it is missing, install `python3-gdal` on Debian or Ubuntu,
+  or `gdal` in a conda environment)
 
 ## EXAMPLES
 

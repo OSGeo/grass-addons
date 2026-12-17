@@ -124,8 +124,8 @@ JSON files are supported by *i.sentinel.mask*.
 ## REQUIREMENTS
 
 - [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
-  (`osgeo`; in a conda environment, install it with `conda install gdal`
-  if it is missing)
+  (`osgeo`; if it is missing, install `python3-gdal` on Debian or Ubuntu,
+  or `gdal` in a conda environment)
   for the **-p** or **-r** flag
   and for the **-c** flag with Level1C products
 
