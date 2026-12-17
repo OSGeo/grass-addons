@@ -11,7 +11,7 @@ pip install pygbif [--user]
 
 The [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
 (`osgeo`) is required as well. In a conda environment, install it with
-`conda install gdal`.
+`conda install gdal` if it is missing.
 
 Through *pygbif*, the module allows to download data from the Global
 Biodiversity Information Facility ([GBIF](https://www.gbif.org)) using
