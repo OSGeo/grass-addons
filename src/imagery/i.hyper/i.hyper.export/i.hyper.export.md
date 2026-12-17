@@ -49,47 +49,45 @@ exported by default. HDF5 and Zarr exports write the cube in
 
 ## OPTIONS
 
-- `input` -- Input 3D raster map (required).
-- `output` -- Output file name (required). Example:
+- `input` – Input 3D raster map (required).
+- `output` – Output file name (required). Example:
   `output=prisma_3d.ihyper`.
-- `format` -- Export format: `ihyper` (default), `gtiff`, `h5`, or `zarr`.
-- `chunks` -- Chunk sizes in `band,row,col` order. The first value is
+- `format` – Export format: `ihyper` (default), `gtiff`, `h5`, or `zarr`.
+- `chunks` – Chunk sizes in `band,row,col` order. The first value is
   the spectral axis. This option is shown for all formats but used only
   for `h5` and `zarr`. Use `0,0,0` for automatic chunk sizes.
 
 ## EXAMPLES
 
-::: code
+```sh
+# Example 1: Export PRISMA 3D raster map to native .ihyper archive (default)
+i.hyper.export input=prisma@PERMANENT \
+               output=/data/prisma_3d.ihyper
+```
 
-    # Example 1: Export PRISMA 3D raster map to native .ihyper archive (default)
-    i.hyper.export input=prisma@PERMANENT \
-                   output=/data/prisma_3d.ihyper
-:::
+```sh
+# Export native hyperspectral archive
+i.hyper.export input=p2ld \
+               output=/data/hyperspectral_data.ihyper \
+               format=ihyper
 
-::: code
+# Export native hyperspectral archive and include existing composites
+i.hyper.export input=p2ld \
+               output=/data/hyperspectral_data.ihyper \
+               format=ihyper -c
 
-    # Export native hyperspectral archive
-    i.hyper.export input=p2ld \
-                   output=/data/hyperspectral_data.ihyper \
-                   format=ihyper
+# Export as HDF5 cube with explicit chunk sizes in band,row,col order
+i.hyper.export input=p2ld \
+               output=/data/hyperspectral_data.h5 \
+               format=h5 \
+               chunks=8,256,256
 
-    # Export native hyperspectral archive and include existing composites
-    i.hyper.export input=p2ld \
-                   output=/data/hyperspectral_data.ihyper \
-                   format=ihyper -c
-
-    # Export as HDF5 cube with explicit chunk sizes in band,row,col order
-    i.hyper.export input=p2ld \
-                   output=/data/hyperspectral_data.h5 \
-                   format=h5 \
-                   chunks=8,256,256
-
-    # Export as Zarr cube with automatic chunk sizes
-    i.hyper.export input=p2ld \
-                   output=/data/hyperspectral_data.zarr \
-                   format=zarr \
-                   chunks=0,0,0
-:::
+# Export as Zarr cube with automatic chunk sizes
+i.hyper.export input=p2ld \
+               output=/data/hyperspectral_data.zarr \
+               format=zarr \
+               chunks=0,0,0
+```
 
 ## OUTPUT
 
