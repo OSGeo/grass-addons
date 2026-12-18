@@ -242,7 +242,7 @@ def compute_metrics(probs, land_mean, eps):
     # Use sample standard deviation (ddof=1) when more than one site exists
     site_sd = float(np.std(valid_probabilities, ddof=1)) if site_count > 1 else 0.0
 
-    zero_hits = int(np.sum(valid_probabilities == 0.0))
+    zero_hits = int(np.sum(np.isclose(valid_probabilities, 0.0)))
     zero_pct = 100.0 * zero_hits / site_count
 
     floored_probabilities = np.maximum(valid_probabilities, eps)

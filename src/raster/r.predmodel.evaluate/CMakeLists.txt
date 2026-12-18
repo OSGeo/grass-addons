@@ -1,0 +1,10 @@
+project(r.predmodel.evaluate)
+
+include(build_addon)
+
+build_addon(
+  ${PROJECT_NAME}
+  SOURCES ${PROJECT_NAME}.py
+  DOCFILES
+    ${PROJECT_NAME}.html)
+

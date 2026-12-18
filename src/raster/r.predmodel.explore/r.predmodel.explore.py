@@ -426,19 +426,18 @@ def sample_landscape_histogram_data(raster_map, bins):
         if len(parts) < 2:
             continue
         range_str = parts[0].strip()
+        match = RANGE_PATTERN.match(range_str)
         try:
             count = int(parts[1])
-            match = RANGE_PATTERN.match(range_str)
             if match:
-                low_val = float(match.group(1))
-                high_val = float(match.group(2))
-                center = 0.5 * (low_val + high_val)
+                center = 0.5 * (float(match.group(1)) + float(match.group(2)))
             else:
                 center = float(range_str)
-            bin_centers.append(center)
-            bin_counts.append(count)
         except ValueError:
             continue
+        else:
+            bin_centers.append(center)
+            bin_counts.append(count)
     return np.array(bin_centers, dtype=float), np.array(bin_counts, dtype=float)
 
 
