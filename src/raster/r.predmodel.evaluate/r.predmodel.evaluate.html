@@ -1,0 +1,120 @@
+<h2>DESCRIPTION</h2>
+
+<em>r.predmodel.evaluate</em> both <b>constructs</b> and
+<b>validates/tests</b> weighted-boolean archaeological predictive models from a
+set of binary (0/1) predictor rasters produced by
+<em><a href="r.predmodel.binarize.html">r.predmodel.binarize</a></em>. It
+generates round-robin integer weight combinations up to <b>max_weight</b>,
+combines the binary predictors into floating-point probability surfaces via
+weighted averaging (<code>sum(w_i * bin_i) / float(sum(w_i))</code>), samples
+each candidate model at independent <b>test_sites</b> via <em>r.what</em>,
+computes goodness-of-fit and discrimination metrics (including Kvamme's gain),
+and ranks all candidate models.
+
+<h2>MODEL VERIFICATION, VALIDATION, AND TESTING</h2>
+
+<p>Following Ullah and Barton (2026), predictive modeling distinguishes three
+complementary checks:</p>
+
+<ul>
+  <li><b>Verification</b> confirms that the model is free of procedural errors
+      and that mathematical expressions match the intended logic (e.g., checking
+      generated <em>r.mapcalc</em> rules in <em>r.predmodel.binarize -p</em> and
+      ensuring floating-point division in weighted averages).</li>
+  <li><b>Validation</b> checks that model outputs behave as expected and
+      delineate plausible portions of the landscape. Comparing the
+      <b>test_sites</b> mean against the full landscape mean
+      (<b>land_mean</b>) assesses whether the model is discriminatory rather
+      than merely predicting most of the landscape as high probability.</li>
+  <li><b>Testing</b> quantifies predictive accuracy and error on an independent
+      sample of known site locations not used to build the model (e.g., a
+      reserved survey dataset or a 20% holdout partition created with
+      <em>v.kcv</em>).</li>
+</ul>
+
+<h2>NOTES</h2>
+
+<ul>
+  <li>By default, duplicate scaled weight combinations (for example,
+      <code>[2,2]</code> vs. <code>[1,1]</code>) are collapsed; pass <b>-s</b>
+      to retain them.</li>
+  <li>A small probability floor (<b>eps</b>, default <code>0.0001</code>) is
+      applied before calculating log-likelihood (<b>log_lik</b>) and geometric
+      mean (<b>geom_mean</b>) metrics to handle exact <code>0.0</code>
+      misses.</li>
+  <li>Results can be ranked by <code>geom_mean</code> (default),
+      <code>site_mean</code>, <code>site_sd</code>, <code>zero_hits</code>,
+      <code>zero_pct</code>, <code>land_mean</code>, <code>kvamme_gain</code>
+      (Kvamme, 1990), <code>log_lik</code>, or <code>weights</code>. Use
+      <b>-a</b> to sort ascending instead of descending.</li>
+  <li>Use <b>top_map</b> to save the first-ranked suitability raster (optionally
+      appending the weight suffix with <b>-w</b>), <b>output_prefix</b> to save
+      all generated suitability rasters, and <b>csv</b> to export the full
+      evaluation table.</li>
+</ul>
+
+<h2>EXAMPLES</h2>
+
+<p>The examples below use the Wadi Hasa sample dataset
+(<a href="https://doi.org/10.5281/zenodo.17162104">Ullah &amp; Barton, 2025</a>),
+packaged as <code>WadiHasa.zip</code> with the
+<code>Hasa_wgs84_UTMz36n</code> GRASS Location.</p>
+
+<p>Construct, weight, and validate candidate models up to weight 2, save the
+top-ranked raster with its weight suffix, and export results to CSV:</p>
+
+<div class="code"><pre>
+r.predmodel.evaluate --overwrite -w \
+    input=bin_dist_streams,bin_slope,bin_geomorphons \
+    test_sites=Roman_Towers_TESTING \
+    max_weight=2 \
+    sort_by=geom_mean \
+    top_map=hasa_best_model \
+    csv=~/predmodel_out/hasa_evaluate_results.csv
+</pre></div>
+
+<p>Rank models by Kvamme's gain and suppress terminal table printing:</p>
+
+<div class="code"><pre>
+r.predmodel.evaluate -wq \
+    input=bin_dist_streams,bin_slope,bin_geomorphons \
+    test_sites=Roman_Towers_TESTING \
+    max_weight=3 \
+    sort_by=kvamme_gain \
+    top_map=hasa_best_gain
+</pre></div>
+
+<h2>REFERENCES</h2>
+
+<ul>
+  <li>Kvamme, K. L. (1990). The fundamental principles and practice of
+      predictive archaeological modeling. In <em>Mathematics and Information
+      Science in Archaeology: A Flexible Framework</em> (Vol. 3, pp. 257–295).
+      Holos.</li>
+  <li>Stancic, Z., &amp; Kvamme, K. L. (1999). Settlement patterns modelling
+      through Boolean overlays of social and environmental variables. In J. A.
+      Barcelo, I. Briz, &amp; A. Vila (Eds.), <em>New Techniques for Old
+      Times</em> (pp. 231–238). Archaeopress.</li>
+  <li>Ullah, I. I. T., &amp; Barton, C. M. (2025). <em>Wadi Hasa Sample Dataset
+      - GRASS GIS Location (1.0)</em>. Zenodo.
+      <a href="https://doi.org/10.5281/zenodo.17162104">https://doi.org/10.5281/zenodo.17162104</a></li>
+  <li>Ullah, I. I. T., &amp; Barton, C. M. (2026). Chapter 27—Geomorphometry
+      for Archaeology. In H. I. Reuter, C. H. Grohmann, &amp; V. Lecours
+      (Eds.), <em>Geomorphometry: Concepts, Software, Applications</em> (2nd
+      ed., pp. 715–756). Elsevier.</li>
+</ul>
+
+<h2>SEE ALSO</h2>
+
+<em>
+<a href="r.predmodel.explore.html">r.predmodel.explore</a>,
+<a href="r.predmodel.binarize.html">r.predmodel.binarize</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/r.mapcalc.html">r.mapcalc</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/r.what.html">r.what</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.kcv.html">v.kcv</a>
+</em>
+
+<h2>AUTHOR</h2>
+
+Isaac Ullah, San Diego State University
+```[cite: 1, 30, 32, 34, 35, 36, 44, 45]
