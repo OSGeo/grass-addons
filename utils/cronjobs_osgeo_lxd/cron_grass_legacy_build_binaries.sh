@@ -19,8 +19,7 @@
 # Preparations, on server (neteler@grasslxd):
 # - git clone the correct GRASS source code version into $HOME/src/releasebranch_7_8/
 #     cd $HOME/src/
-#     git clone https://github.com/OSGeo/grass.git releasebranch_7_8
-#     git checkout releasebranch_7_8
+#     git clone -b releasebranch_7_8 https://github.com/OSGeo/grass.git releasebranch_7_8
 # - install dependencies:
 #     cd $HOME/src/releasebranch_7_8/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - install further dependencies:

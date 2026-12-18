@@ -18,7 +18,7 @@
 # Preparations, on server (neteler@grasslxd):
 # - git clone the correct GRASS source code version into $HOME/src/main/
 #     cd $HOME/src/
-#     git clone https://github.com/OSGeo/grass.git main
+#     git clone -b main https://github.com/OSGeo/grass.git main
 #
 ###################################################################
 # variables for src packaging environment (grass.osgeo.org specific)

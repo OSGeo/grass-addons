@@ -18,8 +18,7 @@
 # Preparations, on server (neteler@grasslxd):
 # - git clone the correct GRASS source code version into $HOME/src/releasebranch_8_6/
 #     cd $HOME/src/
-#     git clone https://github.com/OSGeo/grass.git releasebranch_8_6
-#     git checkout releasebranch_8_6
+#     git clone -b releasebranch_8_6 https://github.com/OSGeo/grass.git releasebranch_8_6
 # - install dependencies:
 #     cd $HOME/src/releasebranch_8_6/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - run this script
@@ -302,7 +301,7 @@ rm -rf lib/html/ lib/latex/
 echo "Finished GRASS $VERSION $ARCH compilation."
 echo "Written to: $TARGETDIR"
 echo "Copied HTML ${GVERSION} manual to https://grass.osgeo.org/grass${VERSION}/manuals/ (with canonical in metadata)"
-echo "Updated canonical metadata in manua pages"
+echo "Updated canonical metadata in manual pages"
 ## echo "Copied HTML ${GVERSION} progman to https://grass.osgeo.org/programming${GVERSION}"
 echo "Copied HTML stable manual (with canonical in metadata) to https://grass.osgeo.org/grass-stable/manuals/"
 

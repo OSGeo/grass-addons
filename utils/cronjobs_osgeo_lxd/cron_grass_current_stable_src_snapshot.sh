@@ -18,8 +18,7 @@
 # Preparations, on server (neteler@grasslxd):
 # - git clone the correct GRASS source code version into $HOME/src/releasebranch_8_6/
 #     cd $HOME/src/
-#     git clone https://github.com/OSGeo/grass.git releasebranch_8_6
-#     git checkout releasebranch_8_6
+#     git clone -b releasebranch_8_6 https://github.com/OSGeo/grass.git releasebranch_8_6
 #
 ###################################################################
 # variables for src packaging environment (grass.osgeo.org specific)
