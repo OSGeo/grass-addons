@@ -14,90 +14,90 @@
 #
 ############################################################################
 
-#%module
-#% description: Constructs, weights, and validates boolean predictive models against test point sites. sites.
-#% keyword: raster
-#% keyword: vector
-#% keyword: predictive modeling
-#% keyword: archaeology
-#% keyword: validation
-#%end
+# %module
+# % description: Constructs, weights, and validates boolean predictive models against test point sites.
+# % keyword: raster
+# % keyword: vector
+# % keyword: predictive modeling
+# % keyword: archaeology
+# % keyword: validation
+# %end
 
-#%option G_OPT_R_INPUTS
-#% key: input
-#% description: Comma-separated list of binary (0/1) input raster maps
-#% required: yes
-#%end
+# %option G_OPT_R_INPUTS
+# % key: input
+# % description: Comma-separated list of binary (0/1) input raster maps
+# % required: yes
+# %end
 
-#%option G_OPT_V_INPUT
-#% key: test_sites
-#% description: Vector points map of testing/validation sites
-#% required: yes
-#%end
+# %option G_OPT_V_INPUT
+# % key: test_sites
+# % description: Vector points map of testing/validation sites
+# % required: yes
+# %end
 
-#%option
-#% key: max_weight
-#% type: integer
-#% description: Maximum integer weight to test per input layer (e.g., 2 tests 1x and 2x weights)
-#% answer: 2
-#% required: yes
-#%end
+# %option
+# % key: max_weight
+# % type: integer
+# % description: Maximum integer weight to test per input layer (e.g., 2 tests 1x and 2x weights)
+# % answer: 2
+# % required: yes
+# %end
 
-#%option
-#% key: eps
-#% type: double
-#% description: Small probability floor applied before log/geometric mean to handle exact 0.0 misses
-#% answer: 0.0001
-#% required: no
-#%end
+# %option
+# % key: eps
+# % type: double
+# % description: Small probability floor applied before log/geometric mean to handle exact 0.0 misses
+# % answer: 0.0001
+# % required: no
+# %end
 
-#%option
-#% key: sort_by
-#% type: string
-#% description: Evaluation metric or column used to rank and sort the output table
-#% options: geom_mean,site_mean,site_sd,zero_hits,zero_pct,land_mean,kvamme_gain,log_lik,weights
-#% answer: geom_mean
-#% required: no
-#%end
+# %option
+# % key: sort_by
+# % type: string
+# % description: Evaluation metric or column used to rank and sort the output table
+# % options: geom_mean,site_mean,site_sd,zero_hits,zero_pct,land_mean,kvamme_gain,log_lik,weights
+# % answer: geom_mean
+# % required: no
+# %end
 
-#%option
-#% key: output_prefix
-#% type: string
-#% description: Optional prefix to save all generated suitability rasters (e.g., pred_model_)
-#% required: no
-#%end
+# %option
+# % key: output_prefix
+# % type: string
+# % description: Optional prefix to save all generated suitability rasters (e.g., pred_model_)
+# % required: no
+# %end
 
-#%option G_OPT_R_OUTPUT
-#% key: top_map
-#% description: Optional name to save the first-ranked suitability raster (per sort_by and -a)
-#% required: no
-#%end
+# %option G_OPT_R_OUTPUT
+# % key: top_map
+# % description: Optional name to save the first-ranked suitability raster (per sort_by and -a)
+# % required: no
+# %end
 
-#%option G_OPT_F_OUTPUT
-#% key: csv
-#% description: Optional file path to export the full validation results table as CSV
-#% required: no
-#%end
+# %option G_OPT_F_OUTPUT
+# % key: csv
+# % description: Optional file path to export the full validation results table as CSV
+# % required: no
+# %end
 
-#%flag
-#% key: a
-#% description: Sort results in ascending order instead of descending
-#%end
+# %flag
+# % key: a
+# % description: Sort results in ascending order instead of descending
+# %end
 
-#%flag
-#% key: w
-#% description: Append the weight combination suffix (e.g., _1_2_1_2) to the top_map name
-#%end
+# %flag
+# % key: w
+# % description: Append the weight combination suffix (e.g., _1_2_1_2) to the top_map name
+# %end
 
-#%flag
-#% key: q
-#% description: Suppress printing the human-readable results table to the terminal/output window
-#%end
+# %flag
+# % key: q
+# % description: Suppress printing the human-readable results table to the terminal/output window
+# %end
 
-#%flag
-#% key: s
-#% description: Keep duplicate scaled weight combinations (e.g., [2,2,2,2] vs. [1,1,1,1])
-#%end
+# %flag
+# % key: s
+# % description: Keep duplicate scaled weight combinations (e.g., [2,2,2,2] vs. [1,1,1,1])
+# %end
 
 import csv
 import itertools
@@ -105,7 +105,7 @@ import math
 from functools import reduce
 
 import numpy as np
-import grass.script as gscript
+import grass.script as gs
 
 
 def generate_weight_combos(n_layers, max_weight, deduplicate=True):
@@ -151,7 +151,7 @@ def get_test_site_coords(vector_map):
     Returns:
         List of 'east north' coordinate strings.
     """
-    ascii_output = gscript.read_command(
+    ascii_output = gs.read_command(
         "v.out.ascii",
         input=vector_map,
         type="point",
@@ -166,7 +166,7 @@ def get_test_site_coords(vector_map):
             coordinate_pairs.append(f"{columns[0]} {columns[1]}")
 
     if not coordinate_pairs:
-        gscript.fatal(f"No point features found in vector map <{vector_map}>.")
+        gs.fatal(f"No point features found in vector map <{vector_map}>.")
     return coordinate_pairs
 
 
@@ -184,12 +184,12 @@ def sample_raster_at_points(raster_map, coordinate_pairs):
         1-D numpy float array of sampled values (NaN for null cells).
     """
     stdin_payload = "\n".join(coordinate_pairs).encode("utf-8")
-    process = gscript.feed_command(
+    process = gs.feed_command(
         "r.what",
         map=raster_map,
         separator="comma",
         null_value="nan",
-        stdout=gscript.PIPE,
+        stdout=gs.PIPE,
         quiet=True,
     )
     stdout_data, _ = process.communicate(stdin_payload)
@@ -251,9 +251,7 @@ def compute_metrics(probs, land_mean, eps):
     geometric_mean = float(np.exp(np.mean(log_probabilities)))
 
     # Kvamme's Gain: 1 - (landscape mean / site arithmetic mean)
-    kvamme_gain = (
-        float(1.0 - (land_mean / site_mean)) if site_mean > 0 else np.nan
-    )
+    kvamme_gain = float(1.0 - (land_mean / site_mean)) if site_mean > 0 else np.nan
 
     return {
         "n_sites": site_count,
@@ -284,6 +282,7 @@ def sort_results(results, sort_by, ascending=False):
         New sorted list of result dictionaries.
     """
     if sort_by == "weights":
+
         def weight_sort_key(row):
             return tuple(int(w) for w in row["weights"].split(":"))
 
@@ -352,7 +351,7 @@ def write_results_csv(results, csv_path):
 
 def main():
     """Parse GRASS CLI/GUI arguments, run model iterations, and output results."""
-    options, flags = gscript.parser()
+    options, flags = gs.parser()
 
     input_rasters = [
         name.strip() for name in options["input"].split(",") if name.strip()
@@ -371,7 +370,7 @@ def main():
     deduplicate_weights = not flags["s"]
 
     if max_weight < 1:
-        gscript.fatal("The 'max_weight' option must be >= 1.")
+        gs.fatal("The 'max_weight' option must be >= 1.")
 
     site_coordinates = get_test_site_coords(test_sites_map)
     weight_combinations = generate_weight_combos(
@@ -381,12 +380,12 @@ def main():
     )
     total_models = len(weight_combinations)
 
-    gscript.message(
+    gs.message(
         f"Evaluating {total_models} weight combinations across "
         f"{len(input_rasters)} binary layers ({len(site_coordinates)} test sites)..."
     )
 
-    scratch_raster = f"tmp_predmodel_{gscript.tempname(8)}"
+    scratch_raster = f"tmp_predmodel_{gs.tempname(8)}"
     evaluation_results = []
 
     try:
@@ -399,16 +398,12 @@ def main():
             mapcalc_expression = build_mapcalc_expression(
                 model_raster, input_rasters, weights
             )
-            gscript.mapcalc(mapcalc_expression, overwrite=True, quiet=True)
+            gs.mapcalc(mapcalc_expression, overwrite=True, quiet=True)
 
-            univar_stats = gscript.parse_command(
-                "r.univar", map=model_raster, flags="g"
-            )
+            univar_stats = gs.parse_command("r.univar", map=model_raster, flags="g")
             landscape_mean = float(univar_stats["mean"])
 
-            site_probabilities = sample_raster_at_points(
-                model_raster, site_coordinates
-            )
+            site_probabilities = sample_raster_at_points(model_raster, site_coordinates)
             metrics = compute_metrics(
                 probs=site_probabilities,
                 land_mean=landscape_mean,
@@ -423,7 +418,7 @@ def main():
                     **metrics,
                 }
             )
-            gscript.percent(model_id, total_models, 1)
+            gs.percent(model_id, total_models, 1)
 
         evaluation_results = sort_results(
             evaluation_results, sort_by=sort_by, ascending=sort_ascending
@@ -443,8 +438,8 @@ def main():
             top_expression = build_mapcalc_expression(
                 final_output_name, input_rasters, top_weights
             )
-            gscript.mapcalc(top_expression, overwrite=True, quiet=True)
-            gscript.message(
+            gs.mapcalc(top_expression, overwrite=True, quiet=True)
+            gs.message(
                 f"Saved top-ranked model (weights {top_row['weights']}, "
                 f"sorted by {sort_by}) to <{final_output_name}>."
             )
@@ -452,7 +447,7 @@ def main():
     finally:
         # Remove the temporary scratch raster when running in matrix-only mode
         if not output_prefix:
-            gscript.run_command(
+            gs.run_command(
                 "g.remove", type="raster", name=scratch_raster, flags="f", quiet=True
             )
 
@@ -461,9 +456,8 @@ def main():
 
     if csv_output_path:
         write_results_csv(evaluation_results, csv_output_path)
-        gscript.message(f"Full results table written to {csv_output_path}")
+        gs.message(f"Full results table written to {csv_output_path}")
 
 
 if __name__ == "__main__":
     main()
-

@@ -15,86 +15,86 @@
 #
 ############################################################################
 
-#%module
-#% description: Creates binary (0/1) suitability raster(s) from explicit numeric thresholds or category IDs.
-#% keyword: raster
-#% keyword: predictive modeling
-#% keyword: archaeology
-#% keyword: boolean
-#%end
+# %module
+# % description: Creates binary (0/1) suitability raster(s) from explicit numeric thresholds or category IDs.
+# % keyword: raster
+# % keyword: predictive modeling
+# % keyword: archaeology
+# % keyword: boolean
+# %end
 
-#%option G_OPT_R_INPUT
-#% key: input
-#% description: Input continuous or categorical landscape raster map
-#% required: no
-#% guisection: Input/Output
-#%end
+# %option G_OPT_R_INPUT
+# % key: input
+# % description: Input continuous or categorical landscape raster map
+# % required: no
+# % guisection: Input/Output
+# %end
 
-#%option G_OPT_R_OUTPUT
-#% key: output
-#% description: Name for output binary (0/1) suitability raster map
-#% required: no
-#% guisection: Input/Output
-#%end
+# %option G_OPT_R_OUTPUT
+# % key: output
+# % description: Name for output binary (0/1) suitability raster map
+# % required: no
+# % guisection: Input/Output
+# %end
 
-#%option
-#% key: rule
-#% type: string
-#% description: Rule defining favorable (1) cells
-#% options: below,above,between,outside,categories
-#% answer: below
-#% required: no
-#% guisection: Threshold Rules
-#%end
+# %option
+# % key: rule
+# % type: string
+# % description: Rule defining favorable (1) cells
+# % options: below,above,between,outside,categories
+# % answer: below
+# % required: no
+# % guisection: Threshold Rules
+# %end
 
-#%option
-#% key: lower
-#% type: double
-#% description: Lower numeric threshold (used for 'above', 'between', and 'outside')
-#% required: no
-#% guisection: Threshold Rules
-#%end
+# %option
+# % key: lower
+# % type: double
+# % description: Lower numeric threshold (used for 'above', 'between', and 'outside')
+# % required: no
+# % guisection: Threshold Rules
+# %end
 
-#%option
-#% key: upper
-#% type: double
-#% description: Upper numeric threshold (used for 'below', 'between', and 'outside')
-#% required: no
-#% guisection: Threshold Rules
-#%end
+# %option
+# % key: upper
+# % type: double
+# % description: Upper numeric threshold (used for 'below', 'between', and 'outside')
+# % required: no
+# % guisection: Threshold Rules
+# %end
 
-#%option
-#% key: cats
-#% type: string
-#% description: Integer category IDs/ranges to code as 1 (e.g., 2,3 or 1-3,5 or 'all' for all non-null cells)
-#% required: no
-#% guisection: Threshold Rules
-#%end
+# %option
+# % key: cats
+# % type: string
+# % description: Integer category IDs/ranges to code as 1 (e.g., 2,3 or 1-3,5 or 'all' for all non-null cells)
+# % required: no
+# % guisection: Threshold Rules
+# %end
 
-#%option G_OPT_F_INPUT
-#% key: rules_file
-#% description: Optional CSV/text rules file for batch creation (columns: input,output,rule,lower,upper,cats)
-#% required: no
-#% guisection: Batch
-#%end
+# %option G_OPT_F_INPUT
+# % key: rules_file
+# % description: Optional CSV/text rules file for batch creation (columns: input,output,rule,lower,upper,cats)
+# % required: no
+# % guisection: Batch
+# %end
 
-#%flag
-#% key: p
-#% description: Dry run: print generated r.mapcalc expression(s) without creating output raster(s)
-#%end
+# %flag
+# % key: p
+# % description: Dry run: print generated r.mapcalc expression(s) without creating output raster(s)
+# %end
 
-#%rules
-#% required: input,rules_file
-#% exclusive: input,rules_file
-#% requires: input,output
-#% requires: output,input
-#%end
+# %rules
+# % required: input,rules_file
+# % exclusive: input,rules_file
+# % requires: input,output
+# % requires: output,input
+# %end
 
 import csv
 import os
 import re
 
-import grass.script as gscript
+import grass.script as gs
 
 VALID_RULES = ("below", "above", "between", "outside", "categories")
 INT_RANGE_PATTERN = re.compile(r"^\s*(-?\d+)\s*-\s*(-?\d+)\s*$")
@@ -152,7 +152,9 @@ def parse_category_spec(cats_str):
     return sorted(category_ids)
 
 
-def build_mapcalc_expression(input_map, output_map, rule, lower=None, upper=None, cats=None):
+def build_mapcalc_expression(
+    input_map, output_map, rule, lower=None, upper=None, cats=None
+):
     """Validate rule parameters and construct the r.mapcalc expression string.
 
     Args:
@@ -168,21 +170,19 @@ def build_mapcalc_expression(input_map, output_map, rule, lower=None, upper=None
     """
     rule_clean = rule.strip().lower()
     if rule_clean not in VALID_RULES:
-        gscript.fatal(
+        gs.fatal(
             f"Invalid rule '{rule}' for <{input_map}>. Must be one of: {', '.join(VALID_RULES)}."
         )
 
     def _to_float(val, label):
         if val is None or str(val).strip() == "":
-            gscript.fatal(
+            gs.fatal(
                 f"Rule '{rule_clean}' for <{input_map}> requires '{label}' to be specified."
             )
         try:
             return float(val)
         except ValueError:
-            gscript.fatal(
-                f"Invalid numeric value '{val}' for '{label}' on <{input_map}>."
-            )
+            gs.fatal(f"Invalid numeric value '{val}' for '{label}' on <{input_map}>.")
 
     if rule_clean == "below":
         upper_val = _to_float(upper, "upper")
@@ -194,7 +194,7 @@ def build_mapcalc_expression(input_map, output_map, rule, lower=None, upper=None
         lower_val = _to_float(lower, "lower")
         upper_val = _to_float(upper, "upper")
         if lower_val > upper_val:
-            gscript.fatal(
+            gs.fatal(
                 f"For rule 'between' on <{input_map}>, lower ({lower_val}) cannot exceed upper ({upper_val})."
             )
         condition = f"{input_map} >= {lower_val} && {input_map} <= {upper_val}"
@@ -202,27 +202,25 @@ def build_mapcalc_expression(input_map, output_map, rule, lower=None, upper=None
         lower_val = _to_float(lower, "lower")
         upper_val = _to_float(upper, "upper")
         if lower_val > upper_val:
-            gscript.fatal(
+            gs.fatal(
                 f"For rule 'outside' on <{input_map}>, lower ({lower_val}) cannot exceed upper ({upper_val})."
             )
         condition = f"{input_map} <= {lower_val} || {input_map} >= {upper_val}"
     else:  # categories
         if cats is None or str(cats).strip() == "":
-            gscript.fatal(
+            gs.fatal(
                 f"Rule 'categories' for <{input_map}> requires 'cats' (e.g., 2,3 or 1-3,5 or 'all')."
             )
         try:
             parsed_cats = parse_category_spec(str(cats))
         except ValueError as err:
-            gscript.fatal(f"Error parsing 'cats' for <{input_map}>: {err}")
+            gs.fatal(f"Error parsing 'cats' for <{input_map}>: {err}")
 
         if parsed_cats == "all":
             expression = f"{output_map} = if(isnull({input_map}), null(), 1)"
             return expression, rule_clean
 
-        condition = " || ".join(
-            f"{input_map} == {cat_id}" for cat_id in parsed_cats
-        )
+        condition = " || ".join(f"{input_map} == {cat_id}" for cat_id in parsed_cats)
 
     expression = f"{output_map} = if({condition}, 1, 0)"
     return expression, rule_clean
@@ -242,7 +240,7 @@ def load_rules_file(rules_path):
         List of dicts with keys: input, output, rule, lower, upper, cats.
     """
     if not os.path.isfile(rules_path):
-        gscript.fatal(f"Rules file not found: {rules_path}")
+        gs.fatal(f"Rules file not found: {rules_path}")
 
     jobs = []
     with open(rules_path, "r", encoding="utf-8") as handle:
@@ -253,7 +251,7 @@ def load_rules_file(rules_path):
         ]
 
     if not filtered_lines:
-        gscript.fatal(f"No rule entries found in <{rules_path}>.")
+        gs.fatal(f"No rule entries found in <{rules_path}>.")
 
     reader = csv.reader(filtered_lines)
     for row_idx, row in enumerate(reader, start=1):
@@ -266,7 +264,7 @@ def load_rules_file(rules_path):
             continue
 
         if not input_map or not output_map or not rule:
-            gscript.fatal(
+            gs.fatal(
                 f"Malformed line {row_idx} in <{rules_path}>: "
                 "'input', 'output', and 'rule' are required."
             )
@@ -283,7 +281,7 @@ def load_rules_file(rules_path):
         )
 
     if not jobs:
-        gscript.fatal(f"No valid rule entries found in <{rules_path}>.")
+        gs.fatal(f"No valid rule entries found in <{rules_path}>.")
 
     return jobs
 
@@ -292,12 +290,12 @@ def check_raster_overwrite(output_names):
     """Ensure none of the planned output rasters exist unless --overwrite is set."""
     existing = []
     for name in output_names:
-        found = gscript.find_file(name=name, element="cell")
+        found = gs.find_file(name=name, element="cell")
         if found and found.get("name"):
             existing.append(name)
 
-    if existing and not gscript.overwrite():
-        gscript.fatal(
+    if existing and not gs.overwrite():
+        gs.fatal(
             f"Output raster(s) already exist: {', '.join(existing)}. "
             "Use --overwrite to overwrite them."
         )
@@ -305,7 +303,7 @@ def check_raster_overwrite(output_names):
 
 def main():
     """Parse GRASS arguments, validate rules, and execute or preview r.mapcalc."""
-    options, flags = gscript.parser()
+    options, flags = gs.parser()
 
     rules_file = options["rules_file"]
     dry_run = flags["p"]
@@ -341,19 +339,18 @@ def main():
         check_raster_overwrite([item[0] for item in prepared])
 
     for output_map, rule_clean, expr in prepared:
-        gscript.message(f"Rule: {rule_clean}")
-        gscript.message(f"r.mapcalc expression: {expr}")
+        gs.message(f"Rule: {rule_clean}")
+        gs.message(f"r.mapcalc expression: {expr}")
         if dry_run:
             continue
 
-        gscript.mapcalc(expr, overwrite=gscript.overwrite(), quiet=True)
-        gscript.raster_history(output_map)
-        gscript.message(f"Created binary raster <{output_map}>.")
+        gs.mapcalc(expr, overwrite=gs.overwrite(), quiet=True)
+        gs.raster_history(output_map)
+        gs.message(f"Created binary raster <{output_map}>.")
 
     if dry_run:
-        gscript.message("Dry run (-p) enabled: no output raster(s) created.")
+        gs.message("Dry run (-p) enabled: no output raster(s) created.")
 
 
 if __name__ == "__main__":
     main()
-

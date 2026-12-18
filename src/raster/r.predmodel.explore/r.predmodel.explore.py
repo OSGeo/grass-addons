@@ -15,77 +15,77 @@
 #
 ############################################################################
 
-#%module
-#% description: Compares landscape-wide and training-site distributions for continuous and categorical rasters.
-#% keyword: raster
-#% keyword: vector
-#% keyword: predictive modeling
-#% keyword: archaeology
-#% keyword: statistics
-#%end
+# %module
+# % description: Compares landscape-wide and training-site distributions for continuous and categorical rasters.
+# % keyword: raster
+# % keyword: vector
+# % keyword: predictive modeling
+# % keyword: archaeology
+# % keyword: statistics
+# %end
 
-#%option G_OPT_R_INPUTS
-#% key: continuous
-#% description: Comma-separated list of continuous landscape raster maps (e.g., slope,aspect,streamdist)
-#% required: no
-#%end
+# %option G_OPT_R_INPUTS
+# % key: continuous
+# % description: Comma-separated list of continuous landscape raster maps (e.g., slope,aspect,streamdist)
+# % required: no
+# %end
 
-#%option G_OPT_R_INPUTS
-#% key: categorical
-#% description: Comma-separated list of categorical/integer raster maps (e.g., geomorphons,landcover)
-#% required: no
-#%end
+# %option G_OPT_R_INPUTS
+# % key: categorical
+# % description: Comma-separated list of categorical/integer raster maps (e.g., geomorphons,landcover)
+# % required: no
+# %end
 
-#%option G_OPT_V_INPUT
-#% key: training_sites
-#% description: Optional vector points map of training sites for side-by-side comparison
-#% required: no
-#%end
+# %option G_OPT_V_INPUT
+# % key: training_sites
+# % description: Optional vector points map of training sites for side-by-side comparison
+# % required: no
+# %end
 
-#%option G_OPT_M_DIR
-#% key: output_dir
-#% description: Optional directory to save summary CSV tables and histogram/bar chart PNGs
-#% required: no
-#%end
+# %option G_OPT_M_DIR
+# % key: output_dir
+# % description: Optional directory to save summary CSV tables and histogram/bar chart PNGs
+# % required: no
+# %end
 
-#%option
-#% key: prefix
-#% type: string
-#% description: Optional filename prefix for output CSVs and PNGs (e.g., 'scenario1_' for multiple runs in one folder)
-#% required: no
-#%end
+# %option
+# % key: prefix
+# % type: string
+# % description: Optional filename prefix for output CSVs and PNGs (e.g., 'scenario1_' for multiple runs in one folder)
+# % required: no
+# %end
 
-#%option
-#% key: bins
-#% type: integer
-#% description: Number of histogram bins for continuous raster plots
-#% answer: 25
-#% required: no
-#%end
+# %option
+# % key: bins
+# % type: integer
+# % description: Number of histogram bins for continuous raster plots
+# % answer: 25
+# % required: no
+# %end
 
-#%flag
-#% key: i
-#% description: Use bilinear interpolation across the 4 nearest cells for continuous rasters (re-weights over non-null neighbors)
-#%end
+# %flag
+# % key: i
+# % description: Use bilinear interpolation across the 4 nearest cells for continuous rasters (re-weights over non-null neighbors)
+# %end
 
-#%flag
-#% key: q
-#% description: Suppress printing human-readable summary tables to the terminal/output window
-#%end
+# %flag
+# % key: q
+# % description: Suppress printing human-readable summary tables to the terminal/output window
+# %end
 
-#%flag
-#% key: p
-#% description: Skip generating PNG plots when output_dir is specified (CSV tables only)
-#%end
+# %flag
+# % key: p
+# % description: Skip generating PNG plots when output_dir is specified (CSV tables only)
+# %end
 
-#%flag
-#% key: c
-#% description: Combine all plots into a single composite subplot PNG (summary_composite.png) instead of individual files
-#%end
+# %flag
+# % key: c
+# % description: Combine all plots into a single composite subplot PNG (summary_composite.png) instead of individual files
+# %end
 
-#%rules
-#% required: continuous,categorical
-#%end
+# %rules
+# % required: continuous,categorical
+# %end
 
 import csv
 import math
@@ -94,7 +94,7 @@ import re
 from collections import Counter
 
 import numpy as np
-import grass.script as gscript
+import grass.script as gs
 
 RANGE_PATTERN = re.compile(
     r"^\s*([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*-\s*([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*$"
@@ -104,14 +104,14 @@ RANGE_PATTERN = re.compile(
 def _import_pyplot():
     """Lazily import matplotlib.pyplot with a clear error if unavailable."""
     try:
-        import matplotlib
+        import matplotlib as mpl
 
-        matplotlib.use("Agg")
+        mpl.use("Agg")
         import matplotlib.pyplot as plt
 
         return plt
     except ImportError:
-        gscript.fatal(
+        gs.fatal(
             "matplotlib is required for PNG plotting. "
             "Install python3-matplotlib or re-run with -p to export CSV only."
         )
@@ -127,9 +127,9 @@ def parse_raster_list(option_value):
 def check_output_overwrite(output_paths):
     """Verify no output files already exist unless --overwrite is set."""
     existing = [path for path in output_paths if os.path.exists(path)]
-    if existing and not gscript.overwrite():
+    if existing and not gs.overwrite():
         file_list = ", ".join(os.path.basename(p) for p in existing)
-        gscript.fatal(
+        gs.fatal(
             f"Output file(s) already exist: {file_list}. "
             "Use --overwrite to overwrite, or specify a different 'prefix' or 'output_dir'."
         )
@@ -147,7 +147,7 @@ def get_training_site_coords(vector_map):
     Returns:
         List of 'east north' coordinate strings.
     """
-    ascii_output = gscript.read_command(
+    ascii_output = gs.read_command(
         "v.out.ascii",
         input=vector_map,
         type="point",
@@ -162,7 +162,7 @@ def get_training_site_coords(vector_map):
             coordinate_pairs.append(f"{columns[0]} {columns[1]}")
 
     if not coordinate_pairs:
-        gscript.fatal(f"No point features found in vector map <{vector_map}>.")
+        gs.fatal(f"No point features found in vector map <{vector_map}>.")
     return coordinate_pairs
 
 
@@ -177,12 +177,12 @@ def sample_raster_at_points(raster_map, coordinate_pairs):
         1-D numpy float array of sampled values (NaN for null cells).
     """
     stdin_payload = "\n".join(coordinate_pairs).encode("utf-8")
-    process = gscript.feed_command(
+    process = gs.feed_command(
         "r.what",
         map=raster_map,
         separator="comma",
         null_value="nan",
-        stdout=gscript.PIPE,
+        stdout=gs.PIPE,
         quiet=True,
     )
     stdout_data, _ = process.communicate(stdin_payload)
@@ -215,7 +215,7 @@ def sample_raster_bilinear(raster_map, coordinate_pairs):
     Returns:
         1-D numpy float array of interpolated values (NaN if all 4 neighbors are null).
     """
-    region = gscript.region()
+    region = gs.region()
     west = float(region["w"])
     north = float(region["n"])
     ewres = float(region["ewres"])
@@ -273,7 +273,9 @@ def sample_raster_bilinear(raster_map, coordinate_pairs):
         valid_mask = ~np.isnan(vals)
         valid_weight_sum = np.sum(w_arr[valid_mask])
         if valid_weight_sum > 0.0:
-            interpolated[idx] = np.sum(vals[valid_mask] * w_arr[valid_mask]) / valid_weight_sum
+            interpolated[idx] = (
+                np.sum(vals[valid_mask] * w_arr[valid_mask]) / valid_weight_sum
+            )
 
     return interpolated
 
@@ -316,9 +318,7 @@ def compute_array_stats(values):
 
 def get_continuous_landscape_stats(raster_map):
     """Fetch full-landscape summary statistics via r.univar -eg."""
-    univar = gscript.parse_command(
-        "r.univar", map=raster_map, flags="eg", quiet=True
-    )
+    univar = gs.parse_command("r.univar", map=raster_map, flags="eg", quiet=True)
     return {
         "n": int(univar.get("n", 0)),
         "mean": float(univar.get("mean", np.nan)),
@@ -372,9 +372,7 @@ def compute_categorical_comparison(landscape_counts, site_values=None):
         if site_values is not None:
             site_count = site_counter.get(category_id, 0)
             site_pct = 100.0 * site_count / total_sites if total_sites > 0 else 0.0
-            selection_ratio = (
-                site_pct / land_pct if land_pct > 0 else np.nan
-            )
+            selection_ratio = site_pct / land_pct if land_pct > 0 else np.nan
             row.update(
                 {
                     "site_count": site_count,
@@ -389,7 +387,7 @@ def compute_categorical_comparison(landscape_counts, site_values=None):
 
 def get_categorical_landscape_counts(raster_map):
     """Count non-null integer category cells across the computational region."""
-    stats_output = gscript.read_command(
+    stats_output = gs.read_command(
         "r.stats",
         input=raster_map,
         flags="cn",
@@ -413,7 +411,7 @@ def sample_landscape_histogram_data(raster_map, bins):
     Uses regex matching to safely parse negative-to-negative, negative-to-positive,
     positive-to-positive, and scientific-notation range strings.
     """
-    stats_output = gscript.read_command(
+    stats_output = gs.read_command(
         "r.stats",
         input=raster_map,
         flags="cn",
@@ -525,7 +523,9 @@ def write_categorical_csv(all_categorical_rows, output_path, has_sites):
         writer.writerows(all_categorical_rows)
 
 
-def plot_continuous_on_axes(ax, raster_name, land_centers, land_counts, site_values, bins):
+def plot_continuous_on_axes(
+    ax, raster_name, land_centers, land_counts, site_values, bins
+):
     """Draw normalized continuous histogram onto a matplotlib Axes using shared bin edges."""
     bin_edges = None
     if len(land_counts) > 0 and np.sum(land_counts) > 0:
@@ -612,12 +612,16 @@ def plot_categorical_on_axes(ax, raster_name, category_rows, has_sites):
     ax.legend()
 
 
-def save_continuous_plot(raster_name, land_centers, land_counts, site_values, bins, output_path):
+def save_continuous_plot(
+    raster_name, land_centers, land_counts, site_values, bins, output_path
+):
     """Save an individual normalized density histogram PNG."""
     plt = _import_pyplot()
 
     fig, ax = plt.subplots(figsize=(8, 4.5))
-    plot_continuous_on_axes(ax, raster_name, land_centers, land_counts, site_values, bins)
+    plot_continuous_on_axes(
+        ax, raster_name, land_centers, land_counts, site_values, bins
+    )
     fig.tight_layout()
     fig.savefig(output_path, dpi=150)
     plt.close(fig)
@@ -680,7 +684,7 @@ def save_composite_plot(plot_specs, output_path):
 
 def main():
     """Parse GRASS CLI/GUI arguments, compute summaries, and export tables/plots."""
-    options, flags = gscript.parser()
+    options, flags = gs.parser()
 
     continuous_rasters = parse_raster_list(options["continuous"])
     categorical_rasters = parse_raster_list(options["categorical"])
@@ -695,9 +699,7 @@ def main():
     composite_plots = flags["c"]
 
     if not continuous_rasters and not categorical_rasters:
-        gscript.fatal(
-            "Provide at least one raster via 'continuous=' or 'categorical='."
-        )
+        gs.fatal("Provide at least one raster via 'continuous=' or 'categorical='.")
 
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
@@ -733,9 +735,7 @@ def main():
         check_output_overwrite(planned_outputs)
 
     site_coordinates = (
-        get_training_site_coords(training_sites_map)
-        if training_sites_map
-        else None
+        get_training_site_coords(training_sites_map) if training_sites_map else None
     )
     has_sites = site_coordinates is not None
 
@@ -801,9 +801,7 @@ def main():
             if has_sites
             else None
         )
-        category_rows = compute_categorical_comparison(
-            landscape_counts, site_values
-        )
+        category_rows = compute_categorical_comparison(landscape_counts, site_values)
 
         for row in category_rows:
             all_categorical_rows.append({"raster": safe_name, **row})
@@ -825,9 +823,7 @@ def main():
                 plot_path = os.path.join(
                     output_dir, f"{output_prefix}{safe_name}_categories.png"
                 )
-                save_categorical_plot(
-                    safe_name, category_rows, has_sites, plot_path
-                )
+                save_categorical_plot(safe_name, category_rows, has_sites, plot_path)
 
     if output_dir:
         if not skip_plots and composite_plots and composite_specs:
@@ -835,22 +831,21 @@ def main():
                 output_dir, f"{output_prefix}summary_composite.png"
             )
             save_composite_plot(composite_specs, composite_path)
-            gscript.message(f"Composite plot written to {composite_path}")
+            gs.message(f"Composite plot written to {composite_path}")
 
         if all_continuous_rows:
             cont_csv = os.path.join(
                 output_dir, f"{output_prefix}continuous_summary.csv"
             )
             write_continuous_csv(all_continuous_rows, cont_csv)
-            gscript.message(f"Continuous summary written to {cont_csv}")
+            gs.message(f"Continuous summary written to {cont_csv}")
         if all_categorical_rows:
             cat_csv = os.path.join(
                 output_dir, f"{output_prefix}categorical_summary.csv"
             )
             write_categorical_csv(all_categorical_rows, cat_csv, has_sites)
-            gscript.message(f"Categorical summary written to {cat_csv}")
+            gs.message(f"Categorical summary written to {cat_csv}")
 
 
 if __name__ == "__main__":
     main()
-
