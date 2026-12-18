@@ -7,4 +7,3 @@ build_addon(
   SOURCES ${PROJECT_NAME}.py
   DOCFILES
     ${PROJECT_NAME}.html)
-
