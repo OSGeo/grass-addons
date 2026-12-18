@@ -71,6 +71,13 @@ module for details), the output register file is extended by a third
 column containing the band reference information, see the examples
 below.
 
+## REQUIREMENTS
+
+- [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
+  (`osgeo`; if it is missing, install `python3-gdal` on Debian or Ubuntu,
+  or `gdal` in a conda environment)
+  for the **-p** or **-r** flag
+
 ## EXAMPLES
 
 ### List Landsat bands to import

@@ -67,6 +67,12 @@ specified, also output suitable for further processing in
 - a directed connection file, and
 - an undirected connection file
 
+## REQUIREMENTS
+
+- [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
+  (`osgeo`; if it is missing, install `python3-gdal` on Debian or Ubuntu,
+  or `gdal` in a conda environment)
+
 ## EXAMPLES
 
 The following example is based on the North Carolina dataset\!

@@ -5,6 +5,12 @@ given Well-Know Text (WKT) projection string stored in a file. The user
 can also print the EPSG code of the current location. The conversion
 from a given EPSG code to WKT and proj4 is supported.
 
+## REQUIREMENTS
+
+- [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
+  (`osgeo`; if it is missing, install `python3-gdal` on Debian or Ubuntu,
+  or `gdal` in a conda environment)
+
 ## EXAMPLE
 
 ```sh
