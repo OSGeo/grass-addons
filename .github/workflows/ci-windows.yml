@@ -26,12 +26,13 @@ jobs:
     name: Build for GRASS ${{ matrix.grass-ref }}
     runs-on: windows-2022
     strategy:
-      # Build against the GRASS versions users get from OSGeo4W: the tag of
-      # the released version for the grass package and main for the nightly
+      # Build against the GRASS versions users get from OSGeo4W: the tags of
+      # the released versions for the grass package and main for the nightly
       # grass-dev package. GRASS is compiled here with the same toolchain
       # and OSGeo4W libraries as those packages.
       matrix:
         grass-ref:
+          - "8.6.0"
           - "8.5.0"
           - main
       fail-fast: false
@@ -84,7 +85,6 @@ jobs:
             libtre
             libwinpthread-git
             openblas
-            pcre
             pkgconf
             toolchain
             zlib
@@ -200,57 +200,13 @@ jobs:
 
           grass-addons/.github/workflows/windows_addons_compile.sh $SRC_ADDONS $SRC_GRASS $DST_DIR 1
 
-          # A few addons do not compile on Windows, which is accepted. When
-          # many fail or none is compiled, the build is taken as broken and
-          # fails here, so that its addons are not published and the server
-          # keeps the ones from the previous build.
-          built=$(grep -c 'SUCCESS$' "$DST_DIR/logs/index.log" || true)
-          failed=$(grep -c 'FAILED$' "$DST_DIR/logs/index.log" || true)
-          echo "$built addons compiled, $failed failed to compile"
-          sed -n 's/^\(.*[^ ]\) *FAILED$/  \1/p' "$DST_DIR/logs/index.log"
-          error=""
-          if [ "$built" -eq 0 ]; then
-            error="No addon was compiled"
-          elif [ "$failed" -gt "$MAX_FAILED" ]; then
-            error="$failed addons failed to compile, at most $MAX_FAILED are accepted"
-          fi
-          if [ -n "$error" ]; then
-            echo "::error::$error"
-            # Only the logs are left for the artifact of the failed build.
-            find "$DST_DIR" -mindepth 1 -maxdepth 1 ! -name logs -exec rm -rf {} +
-            exit 1
-          fi
-
-          cd $DST_DIR
-          for d in `ls -d */`; do
-            mod=${d%%/}
-            if [ $mod == "logs" ] ; then
-              continue
-            fi
-            cd $mod
-            echo $mod
-            for f in `ls bin/*.bat 2> /dev/null` ; do
-              echo $f
-              sed "s/GISBASE/GRASS_ADDON_BASE/" $f > tmp
-              mv tmp $f
-            done
-            rm -rf grass-addons
-            zip -r ../$mod.zip *
-            cd ..
-            rm -rf $mod
-            md5sum $mod.zip > ${mod}.md5sum
-          done
-          # Keep the per-addon build logs as one archive next to the addons.
-          zip -r logs.zip logs
-          rm -rf logs
-          {
-            echo "grass_version=${GRASS_VERSION}"
-            echo "grass_ref=${GRASS_REF}"
-            echo "grass_commit=${GRASS_COMMIT}"
-            echo "arch=${arch}"
-            echo "addons_commit=${GITHUB_SHA}"
-            echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          } > build-info.txt
+          # Checks that the build is not broken and makes the ZIP files.
+          python3 grass-addons/.github/workflows/windows_addons_package.py \
+              "$DST_DIR" \
+              "grass_version=${GRASS_VERSION}" \
+              "grass_ref=${GRASS_REF}" \
+              "grass_commit=${GRASS_COMMIT}" \
+              "arch=${arch}"
 
       - name: Make GRASS Addons available
         if: ${{ always() }}
@@ -260,18 +216,116 @@ jobs:
           path: addons
           retention-days: 3
 
+  build-conda:
+    name: Build for GRASS ${{ matrix.grass-version }} from conda
+    runs-on: windows-2022
+    strategy:
+      # Build against the GRASS packages users get from conda-forge. They
+      # are built with MSVC and CMake against the conda libraries, so the
+      # addons compiled for OSGeo4W do not work with them.
+      matrix:
+        grass-version:
+          - "8.6.0"
+      fail-fast: false
+    steps:
+      # The job is skipped, not failed, while the GRASS version is not on
+      # conda-forge yet, so that it starts building with the first run
+      # after the release.
+      - name: Set up conda
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        with:
+          miniforge-version: latest
+          activate-environment: grass
+          # The packaging script needs Python 3.12 or newer.
+          python-version: "3.13"
+          channels: conda-forge
+          conda-remove-defaults: true
+
+      - name: Check that GRASS is on conda-forge
+        id: available
+        shell: bash -el {0}
+        env:
+          GRASS_VERSION: ${{ matrix.grass-version }}
+        run: |
+          if conda search --override-channels -c conda-forge \
+              "grass=${GRASS_VERSION}" > /dev/null 2>&1; then
+            echo "found=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::notice::GRASS ${GRASS_VERSION} is not on conda-forge yet, the addons are not built"
+            echo "found=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Checkout addons
+        if: ${{ steps.available.outputs.found == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: grass-addons
+          persist-credentials: false
+
+      # The headers for MSVC are not installed with GRASS.
+      - name: Checkout the MSVC headers of GRASS
+        if: ${{ steps.available.outputs.found == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OSGeo/grass
+          ref: ${{ matrix.grass-version }}
+          path: grass-src
+          sparse-checkout: msvc
+          persist-credentials: false
+
+      - name: Install GRASS and the build tools
+        if: ${{ steps.available.outputs.found == 'true' }}
+        shell: bash -el {0}
+        env:
+          GRASS_VERSION: ${{ matrix.grass-version }}
+        run: |
+          conda install -y -q "grass=${GRASS_VERSION}" cmake ninja git c-compiler cxx-compiler
+          conda list
+
+      - name: Compile GRASS Addons
+        if: ${{ steps.available.outputs.found == 'true' }}
+        shell: bash
+        # The batch file sets up the conda environment with its compiler.
+        run: >-
+          cmd //C "grass-addons\\.github\\workflows\\conda_addons_compile.bat"
+          grass grass-src grass-addons\\src addons
+
+      - name: Package GRASS Addons
+        if: ${{ steps.available.outputs.found == 'true' }}
+        shell: bash -el {0}
+        env:
+          # Fewer addons build with CMake and MSVC (39 failed in a test).
+          MAX_FAILED: "50"
+        # g.extension looks for the addons of GRASS from conda in
+        # conda-<subdir>, for example conda-win-64.
+        run: |
+          version="$(conda list --full-name grass --json |
+              python -c 'import json, sys; print(json.load(sys.stdin)[0]["version"])')"
+          python grass-addons/.github/workflows/windows_addons_package.py \
+              addons \
+              "grass_version=${version}" \
+              "platform=conda-$(conda config --show subdir | cut -d ' ' -f 2)"
+
+      - name: Make GRASS Addons available
+        if: ${{ always() && steps.available.outputs.found == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grass-addons-windows-conda-${{ matrix.grass-version }}
+          path: addons
+          retention-days: 3
+
   publish:
     name: Bundle addons and publish pre-release
-    # The addons are published as one ZIP file per GRASS version on a
-    # pre-release created for each nightly build. A cronjob on
+    # The addons are published as one ZIP file per GRASS version and
+    # platform on a pre-release created for each nightly build. A cronjob on
     # grass.osgeo.org downloads the newest ZIP files and unpacks them to
     # where g.extension on Windows looks for them, so no token is needed on
     # the server.
     #
     # The job runs also when one of the builds failed, so that the addons for
-    # the other GRASS version are still published.
+    # the other GRASS versions and platforms are still published.
     if: ${{ !cancelled() }}
-    needs: build
+    needs: [build, build-conda]
     runs-on: ubuntu-slim
     permissions:
       contents: write
@@ -294,7 +348,7 @@ jobs:
           pattern: grass-addons-windows-*
           path: artifacts
 
-      - name: Bundle the addons by GRASS version
+      - name: Bundle the addons by GRASS version and platform
         id: bundle
         run: |
           shopt -s nullglob
@@ -304,12 +358,19 @@ jobs:
             # build-info.txt is written at the very end of a build, so an
             # artifact without it comes from a build which failed.
             version=""
+            platform=""
             arch=""
             if [[ -f "${dir}build-info.txt" ]]; then
               version="$(sed -n 's/^grass_version=//p' "${dir}build-info.txt")"
+              # The builds for conda name their platform. The others give
+              # the CPU architecture and are for OSGeo4W.
+              platform="$(sed -n 's/^platform=//p' "${dir}build-info.txt")"
               arch="$(sed -n 's/^arch=//p' "${dir}build-info.txt")"
+              if [[ -z "${platform}" && -n "${arch}" ]]; then
+                platform="osgeo4w-${arch}"
+              fi
             fi
-            if [[ -z "${version}" || -z "${arch}" ]]; then
+            if [[ -z "${version}" || -z "${platform}" ]]; then
               echo "::warning::Skipping the incomplete build in ${dir}"
               continue
             fi
@@ -318,7 +379,7 @@ jobs:
             # and carries the distribution and the CPU architecture the
             # addons are compiled for, so that bundles for other, incompatible
             # builds of the same GRASS version can be added later.
-            bundle="grass-${version}-addons-windows-osgeo4w-${arch}.zip"
+            bundle="grass-${version}-addons-windows-${platform}.zip"
             (cd "${dir}" && zip -q -r -0 "${bundles}/${bundle}" .)
             (cd "${bundles}" && sha256sum "${bundle}" > "${bundle}.sha256")
           done
@@ -327,7 +388,7 @@ jobs:
 
       # The tag is unique for each build. The server takes the newest
       # pre-release with this tag prefix which contains the ZIP file for
-      # the given GRASS version.
+      # the given GRASS version and platform.
       - name: Create the pre-release
         if: ${{ env.PUBLISH == 'true' && steps.bundle.outputs.count != '0' }}
         env:
@@ -339,7 +400,7 @@ jobs:
           {
             echo "Automated build of GRASS addons for Windows from ${short_sha}."
             echo "Each ZIP file contains all addons compiled for one GRASS"
-            echo "version. To install addons, use g.extension in GRASS."
+            echo "version and platform. To install addons, use g.extension in GRASS."
             for bundle in bundles/*.zip; do
               echo
               echo "$(basename "${bundle}"):"
