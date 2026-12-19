@@ -17,6 +17,45 @@
 #
 #############################################################################
 
+# -----------------------------------------------------------------------------
+# REFERENCES <-> CODE MAP
+#
+# This module combines published ideas with module-specific engineering
+# choices. To make the review traceable, each published idea is linked below to
+# the reference that motivates it, and every threshold that is NOT prescribed
+# by a publication is marked "MODULE CHOICE" together with its rationale.
+#
+# [1] Oksanen, J. and Sarjakoski, T. (2005): Error propagation of DEM-based
+#     surface derivatives. Computers & Geosciences 31, 1015-1027.
+#     doi:10.1016/j.cageo.2005.02.014
+#     Role: DEM error model. Oksanen & Sarjakoski treat DEM error as a spatially
+#     autocorrelated random field and propagate it to terrain derivatives by
+#     Monte Carlo simulation (their work on autocorrelated elevation errors and
+#     Monte Carlo error propagation; cf. their refs. Haining 1983, Openshaw
+#     1991). In this module:
+#       - correlated_noise(): Gaussian autocorrelation of the error field
+#       - main() Monte Carlo loop: repeated draws -> occurrence probability p
+#     Not from the paper: the Gaussian kernel form and the numeric values of
+#     sigma / correlation_length are MODULE CHOICE implementations of that idea.
+#
+# [2] Lindsay, J.B. (2015): Efficient hybrid breaching-filling sink removal
+#     methods for flow path enforcement in digital elevation models.
+#     Hydrological Processes 30(6), 846-857. doi:10.1002/hyp.10648
+#     (published online 2015, printed in the 2016 issue)
+#     Role: stream-extraction setting. Lindsay shows that DEM sinks and their
+#     removal (breaching/filling) govern the continuity of extracted flow paths,
+#     i.e. flow-path extraction is sensitive to DEM conditioning. This motivates
+#     perturbing the DEM before routing and reporting how often a channel
+#     appears: flow_receivers(), flow_accumulation(), and the p / entropy maps.
+#     Not from the paper: this module does NOT implement Lindsay's breaching-
+#     filling algorithm; it assumes an already-conditioned input DEM and
+#     quantifies network sensitivity to elevation and threshold uncertainty.
+#
+# All other numbers below (probability class breaks, threshold jitter, the
+# stability-window rules, priority classes, neighbourhood sizes) are MODULE
+# CHOICE heuristics: user-adjustable and not taken from references [1] or [2].
+# -----------------------------------------------------------------------------
+
 # %module
 # % description: Assesses the reliability of extracted stream networks under DEM elevation and flow-accumulation threshold uncertainty
 # % keyword: raster
@@ -262,6 +301,12 @@ def correlated_noise(shape, sigma, correlation_length, rng):
     Equivalent to DEM + sigma * Gaussian(correlation length l): white Gaussian
     noise is convolved with a separable Gaussian kernel and rescaled so the
     resulting field has exactly the requested standard deviation.
+
+    Reference [1] (Oksanen & Sarjakoski 2005, doi:10.1016/j.cageo.2005.02.014)
+    motivates modelling DEM error as a spatially autocorrelated field rather
+    than independent per-cell noise. The Gaussian kernel used here is a MODULE
+    CHOICE approximation of that autocorrelation (a separable Gaussian is easy
+    to evaluate with numpy alone); the paper does not prescribe a kernel shape.
     """
     white = rng.standard_normal(shape)
     if correlation_length <= 0:
@@ -304,6 +349,12 @@ def flow_receivers(dem, method="D8"):
     or -1 when unused. weights[i, j] is the fraction of flow sent there.
     D8 sends 100 percent to the steepest descent neighbour; MFD splits flow
     among all lower neighbours proportional to (slope ** 1.1).
+
+    The steepest-descent flow routing follows the standard D8 / MFD family that
+    underlies the flow-path extraction discussed in reference [2] (Lindsay
+    2015, doi:10.1002/hyp.10648). The MFD exponent 1.1 is a MODULE CHOICE
+    (the Tarboton-style default), not a value taken from [2]; it is fixed here
+    and is not exposed as an option.
     """
     rows, cols = dem.shape
     n = rows * cols
@@ -479,6 +530,13 @@ def stability_window(thresholds, densities, min_points=3, floor_fraction=0.3):
     network density by about 0.2 percent.  Every point of the window must
     also stay above ``floor_fraction`` of the maximum density, otherwise the
     flat tail where the network has almost vanished would always win.
+
+    MODULE CHOICE (not from references [1] or [2]): the elasticity-based
+    stability window is introduced by this module as a way to operationalise
+    threshold uncertainty. The constants ``min_points=3`` (minimum window
+    length) and ``floor_fraction=0.3`` (density floor as a fraction of the
+    maximum, which excludes the near-empty tail) are heuristic defaults chosen
+    for stable behaviour; they are not prescribed by either reference.
     """
     log_thr = np.log(thresholds)
     d = np.asarray(densities, dtype=np.float64)
@@ -575,7 +633,9 @@ def vectorize(prefix, p_map, core_map, corridor_map, strahler_map, res, keep):
 
     # swing width: full width (map units) of the transition band around a
     # segment = 2 x the largest distance-to-core among corridor cells within
-    # a 7x7 neighbourhood of the segment
+    # a 7x7 neighbourhood of the segment. MODULE CHOICE: the factor 2 (full
+    # width from a half-width distance) and the 7x7 neighbourhood are fixed
+    # defaults chosen for a stable local estimate; neither comes from [1]/[2].
     _run("r.grow.distance", flags="m", input=core_null, distance=dist_core, quiet=True)
     _run(
         "r.mapcalc",
@@ -629,6 +689,10 @@ def vectorize(prefix, p_map, core_map, corridor_map, strahler_map, res, keep):
     if tablename:
         cond = []
         if "p_mean" in colnames:
+            # MODULE CHOICE: priority classes low/medium/high use the same
+            # 0.95 / 0.50 cuts as the p_core / p_corridor class breaks above,
+            # kept consistent so the vector labels match the raster classes.
+            # They are not prescribed by references [1] or [2].
             cond.append(
                 "CASE WHEN p_mean >= 0.95 THEN 'low' WHEN p_mean >= 0.5 "
                 "THEN 'medium' ELSE 'high' END"
@@ -738,6 +802,12 @@ def main():
         err = correlated_noise(dem.shape, sigma, clen, rng)
         err[~valid] = 0.0
         perturbed = dem + err
+        # MODULE CHOICE: the flow-accumulation threshold is jittered with a
+        # log-normal draw (thr_i = thr0 * exp(N(0, thr_sigma))). The log-normal
+        # form keeps thresholds positive and its spread is user-controlled via
+        # threshold_uncertainty (default 0.25 ~ +/-25 percent). This is the
+        # module's way to express threshold uncertainty; neither reference [1]
+        # nor [2] prescribes this distribution or its parameter.
         if thr_sigma > 0:
             thr_i = thr0 * math.exp(rng.normal(0.0, thr_sigma))
         else:
@@ -753,6 +823,11 @@ def main():
     p = count / n_sim
 
     # ---- Step 3: probability, entropy and threshold stability ----
+    # p is the Monte Carlo occurrence frequency from Step 1+2: it estimates
+    # P(cell is a channel) under the error model of reference [1].
+    # H is Shannon entropy of that Bernoulli outcome (1 = maximally uncertain
+    # at p=0.5, 0 = certain); this is a standard information-theoretic measure
+    # computed from p, not a quantity imported from [1] or [2].
     H = np.zeros_like(p)
     interior = (p > 0) & (p < 1)
     H[interior] = -p[interior] * np.log2(p[interior]) - (1 - p[interior]) * np.log2(
@@ -761,6 +836,14 @@ def main():
     densities = threshold_scan(accumulations, thresholds, int(valid.sum()))
     window = stability_window(thresholds, densities)
 
+    # MODULE CHOICE: probability class breaks p_core / p_corridor / p_ghost
+    # (defaults 0.95 / 0.50 / 0.10) are user-adjustable classification
+    # thresholds, not values from references [1] or [2]. With n_sim=30,
+    # p_core=0.95 means a cell is a channel in >=29 of 30 simulations.
+    # The ghost test additionally uses a local topographic position index
+    # (TPI = elevation - mean elevation in a radius-tpi_radius window); both
+    # tpi_radius and ghost_tpi are MODULE CHOICE defaults for identifying
+    # valley bottoms that rarely carry a simulated channel.
     core = (p >= p_core) & valid
     corridor = (p >= p_corridor) & (p < p_core) & valid
     ghost_candidate = (p <= p_ghost) & valid
