@@ -83,6 +83,36 @@ programmer's manual.
     and files created by the CI (`github-actions[bot]`) are used; a
     pre-release created by hand is ignored. To roll back a bad build, delete
     its pre-release and this job deploys the previous one on its next run.
+- GRASS release source code at <https://grass.osgeo.org/grassXY/source/>:
+  - `fetch_release_source.sh`
+  - `grass_release_assets.py` - called from `fetch_release_source.sh`
+  - The release workflow of the [grass](https://github.com/OSGeo/grass)
+    repository attaches the source code tarball with its MD5 and SHA256
+    checksum files and the ChangeLog to the
+    [GitHub release](https://github.com/OSGeo/grass/releases) of each tag.
+    For each published release (`X.Y.Z` or `X.Y.ZRCn`), this job puts into
+    `/var/www/code_and_data/grassXY/source/` the files which the release
+    procedure (`doc/howto_release.md` in the grass repository, "Upload to
+    OSGeo servers") used to upload by hand: `grass-VERSION.tar.gz` with
+    `.tar.gz.md5` and `.tar.gz.sha256`, `grass-VERSION.md5sum`,
+    `ChangeLog_VERSION.gz`, and `AUTHORS`, `COPYING`, `INSTALL.md`,
+    `REQUIREMENTS.md`, and `CONTRIBUTING.md` taken from the tarball. For
+    final releases (not RCs), `grass-X.Y-latest.tar.gz` and
+    `grass-X.Y-latest.md5sum` link to the newest final release of the
+    series. The tarball is verified with both checksum files before anything
+    is written. A release whose tarball is already in the directory is left
+    as it is, so the published files never change and most runs do nothing.
+    Only releases published on or after the cut-off date in
+    `grass_release_assets.py` are considered (8.6.0 and older were uploaded
+    by hand). It only needs `python3`, `curl`, `sha256sum`, `md5sum`, `tar`,
+    and `flock`, and no GitHub token. Only releases and files created by the
+    CI (`github-actions[bot]`) are used.
+  - The release procedure uploads the same files to `download.osgeo.org`
+    (`osgeo7-download`, `/osgeo/download/grass/grassXY/source/`), which has
+    the same layout, so the job can run there with
+    `TARGET_ROOT=/osgeo/download/grass`. Whether a cron job can run on that
+    server, and as which user, is not known yet; until then, these files
+    are still uploaded there by hand.
 - GRASS GIS programmer's manual:
   - within `cron_grass_XXX_build_binaries.sh`
 - compilation addons:
