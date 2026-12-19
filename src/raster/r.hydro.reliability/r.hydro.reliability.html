@@ -68,6 +68,36 @@ statistics, dual-propagation diagnostics and full run metadata (seed, command,
 GRASS version, region, runtime).</li>
 </ol>
 
+<h3>PARAMETER AND REFERENCE PROVENANCE</h3>
+
+<p>The published references motivate the <em>ideas</em> below, but the numeric
+thresholds are engineering choices of this module and are exposed as options
+so users can adapt them:</p>
+
+<ul>
+<li><b>Reference [1] (Oksanen &amp; Sarjakoski 2005)</b> motivates treating DEM
+error as a spatially autocorrelated field and propagating it by Monte Carlo
+simulation. This underpins the correlated error field and the occurrence
+probability <tt>p</tt>. The Gaussian kernel form, <tt>sigma</tt> and
+<tt>correlation_length</tt> are module choices, not values from the paper.</li>
+
+<li><b>Reference [2] (Lindsay 2015)</b> motivates the sensitivity of extracted
+flow paths to DEM conditioning; it does not prescribe the routing algorithm or
+any threshold here. This module assumes an already-conditioned DEM and
+quantifies network sensitivity instead of implementing breaching/filling.</li>
+
+<li><b>Module choices (not from [1] or [2], all user-adjustable):</b>
+<tt>threshold_uncertainty=0.25</tt> (log-normal relative spread); the
+stability-window constants (minimum window 3 points, density floor 30 % of the
+maximum); the probability class breaks
+<tt>p_core=0.95 / p_corridor=0.5 / p_ghost=0.1</tt> (with the default 30
+simulations, 0.95 means a cell is a channel in at least 29 of 30 runs); the
+priority cuts (0.95 / 0.5, kept identical to the raster class breaks); the TPI
+window <tt>tpi_radius</tt> and <tt>ghost_tpi</tt>; and the swing-width factors
+(half-to-full-width factor 2, 7&times;7 neighbourhood). These defaults were
+chosen for stable behaviour on typical DEMs and can be changed via options.</li>
+</ul>
+
 <h2>NOTES</h2>
 
 <p>The computational region is temporarily set to the input DEM and restored
