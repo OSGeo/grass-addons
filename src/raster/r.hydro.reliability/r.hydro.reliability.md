@@ -104,8 +104,10 @@ r.hydro.reliability dem=elevation prefix=demo simulations=10 \
 
 * Oksanen, J. and Sarjakoski, T. (2005): Error propagation of DEM-based
   surface derivatives. *Computers & Geosciences* 31, 1015-1027.
-* Lindsay, J.B. (2016): The practice of DEM generalisation and the
-  implications for hydrological analysis. *Hydrological Processes*.
+  doi:10.1016/j.cageo.2005.02.014
+* Lindsay, J.B. (2016): Efficient hybrid breaching-filling sink removal
+  methods for flow path enforcement in digital elevation models.
+  *Hydrological Processes* 30(6), 846-857. doi:10.1002/hyp.10648
 * GRASS GIS manual: *r.watershed*, *r.stream.extract*, *r.thin*,
   *r.to.vect*, *v.rast.stats*.
 
