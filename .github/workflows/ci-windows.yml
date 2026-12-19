@@ -32,8 +32,6 @@ jobs:
       # and OSGeo4W libraries as those packages.
       matrix:
         grass-ref:
-          - "8.6.0"
-          - "8.5.0"
           - main
       fail-fast: false
     steps:
@@ -63,7 +61,7 @@ jobs:
           path-type: inherit
           location: D:\
           update: true
-          msystem: MINGW64
+          msystem: UCRT64
           install: >-
             bison
             diffutils
@@ -127,12 +125,6 @@ jobs:
         # .github/workflows/build_osgeo4w.sh) to avoid the UNITTEST additions
         # which would end up in the package.
         run: |
-          # The 8.5.0 tag predates the move of the cairo headers to
-          # include/cairo in OSGeo4W (fixed on main in OSGeo/grass#7507).
-          # Apply the same one-line change as the OSGeo4W grass package
-          # recipe does; it is a no-op on newer sources.
-          sed -i 's#\(--with-cairo-includes=${OSGEO4W_ROOT_MSYS}/include\) #\1/cairo #' \
-              mswindows/osgeo4w/build_osgeo4w.sh
           export OSGEO4W_ROOT_MSYS=/c/OSGeo4W
           export SRC=$(pwd)
           mswindows/osgeo4w/build_osgeo4w.sh
@@ -145,7 +137,7 @@ jobs:
         # builds (except for the MSVC .lib files which need Visual Studio and
         # are not part of the standalone installer).
         run: |
-          export PATH=/c/OSGeo4W/bin:/usr/bin:/mingw64/bin
+          export PATH=/c/OSGeo4W/bin:/usr/bin:/ucrt64/bin
           export PYTHONHOME=/c/OSGeo4W/apps/Python312
           # Recreate etc/fontcap in the dist tree; build_osgeo4w.sh removes it
           # but make install requires it and cannot rebuild it itself.
@@ -165,8 +157,8 @@ jobs:
           cp mswindows/osgeo4w/config.h.vc ${prefix}/include/grass
           mv ${prefix}/etc/grass.py ${prefix}/etc/grass${ver}.py
           cp -uv $(find ${prefix} -iname "*.dll" -o -iname "*.exe" \
-              | PATH=${prefix}/lib:/c/OSGeo4W/bin:/mingw64/bin:/usr/bin xargs ldd \
-              | sed -ne 's#^.* => \(/mingw64/bin/.*\) (.*)$#\1#p' \
+              | PATH=${prefix}/lib:/c/OSGeo4W/bin:/ucrt64/bin:/usr/bin xargs ldd \
+              | sed -ne 's#^.* => \(/ucrt64/bin/.*\) (.*)$#\1#p' \
               | sort -u) ${prefix}/bin
           cp scripts/windows_launch.bat scripts/windows_sh_launch.bat ${prefix}/scripts/
           # Linking an executable needs the manifest templates and the icon
@@ -195,7 +187,7 @@ jobs:
             exit 1
           fi
 
-          export PATH=/c/OSGeo4W/bin:/usr/bin:/mingw64/bin
+          export PATH=/c/OSGeo4W/bin:/usr/bin:/ucrt64/bin
           export PYTHONHOME=/c/OSGeo4W/apps/Python312
 
           grass-addons/.github/workflows/windows_addons_compile.sh $SRC_ADDONS $SRC_GRASS $DST_DIR 1
