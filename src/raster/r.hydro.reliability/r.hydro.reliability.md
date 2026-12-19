@@ -56,6 +56,31 @@ of the module:
    dual-propagation diagnostics and full run metadata (seed, command, GRASS
    version, region, runtime).
 
+### Parameter and reference provenance
+
+The published references motivate the *ideas* below, but the numeric thresholds
+are engineering choices of this module and are exposed as options so users can
+adapt them:
+
+- **Reference [1] (Oksanen & Sarjakoski 2005)** motivates treating DEM error as
+  a spatially autocorrelated field and propagating it by Monte Carlo simulation.
+  This underpins the correlated error field and the occurrence probability `p`.
+  The Gaussian kernel form, `sigma` and `correlation_length` are module choices,
+  not values from the paper.
+- **Reference [2] (Lindsay 2015)** motivates the sensitivity of extracted flow
+  paths to DEM conditioning; it does not prescribe the routing algorithm or any
+  threshold here. This module assumes an already-conditioned DEM and quantifies
+  network sensitivity instead of implementing breaching/filling.
+- **Module choices (not from [1] or [2], all user-adjustable):**
+  `threshold_uncertainty=0.25` (log-normal relative spread); the stability-window
+  constants (minimum window 3 points, density floor 30 % of the maximum); the
+  probability class breaks `p_core=0.95 / p_corridor=0.5 / p_ghost=0.1` (with the
+  default 30 simulations, 0.95 means a cell is a channel in at least 29 of 30
+  runs); the priority cuts (0.95 / 0.5, kept identical to the raster class
+  breaks); the TPI window `tpi_radius` and `ghost_tpi`; and the swing-width
+  factors (half-to-full-width factor 2, 7x7 neighbourhood). These defaults were
+  chosen for stable behaviour on typical DEMs and can be changed via options.
+
 ## NOTES
 
 The computational region is temporarily set to the input DEM and restored at
