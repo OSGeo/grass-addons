@@ -183,10 +183,12 @@ NULL_VALUE = -99999.0
 def _(text):
     """Use GRASS gettext when available, otherwise return the source string."""
     import builtins
+
     func = getattr(builtins, "_", None)
     if callable(func) and func is not _:
         return func(text)
     return text
+
 
 # ---------------------------------------------------------------------------
 # Small helpers
@@ -220,8 +222,11 @@ def _write_raster(mapname, arr, title, integer=False):
         data[~np.isfinite(data)] = NULL_VALUE
         a[:] = data
     rc = a.write(
-        mapname=mapname, title=title, null=NULL_VALUE,
-        overwrite=gs.overwrite(), quiet=True,
+        mapname=mapname,
+        title=title,
+        null=NULL_VALUE,
+        overwrite=gs.overwrite(),
+        quiet=True,
     )
     if rc != 0:
         gs.fatal(_("Unable to write raster map <%s>") % mapname)
@@ -244,10 +249,10 @@ def _conv1d(arr, kernel, axis):
     out = np.zeros_like(arr, dtype=np.float64)
     if axis == 0:
         for i, w in enumerate(kernel):
-            out += w * padded[i:i + arr.shape[0], :]
+            out += w * padded[i : i + arr.shape[0], :]
     else:
         for i, w in enumerate(kernel):
-            out += w * padded[:, i:i + arr.shape[1]]
+            out += w * padded[:, i : i + arr.shape[1]]
     return out
 
 
@@ -316,18 +321,26 @@ def flow_receivers(dem, method="D8"):
     for dy, dx, distance in zip(
         (-1, -1, -1, 0, 0, 1, 1, 1),
         (-1, 0, 1, -1, 1, -1, 0, 1),
-        (math.sqrt(2.0), 1.0, math.sqrt(2.0), 1.0, 1.0,
-         math.sqrt(2.0), 1.0, math.sqrt(2.0)),
+        (
+            math.sqrt(2.0),
+            1.0,
+            math.sqrt(2.0),
+            1.0,
+            1.0,
+            math.sqrt(2.0),
+            1.0,
+            math.sqrt(2.0),
+        ),
     ):
-        neigh = dem_p[1 + dy:1 + dy + rows, 1 + dx:1 + dx + cols]
-        ridx = idx_p[1 + dy:1 + dy + rows, 1 + dx:1 + dx + cols]
+        neigh = dem_p[1 + dy : 1 + dy + rows, 1 + dx : 1 + dx + cols]
+        ridx = idx_p[1 + dy : 1 + dy + rows, 1 + dx : 1 + dx + cols]
         drop = (dem - neigh) / distance
         drop = np.where(np.isfinite(drop) & (drop > 0), drop, 0.0)
         drops.append(drop.ravel())
         recs.append(np.where(drop > 0, ridx, -1).astype(np.int32).ravel())
 
-    drops = np.stack(drops, axis=1)       # (n, 8)
-    recs = np.stack(recs, axis=1)         # (n, 8)
+    drops = np.stack(drops, axis=1)  # (n, 8)
+    recs = np.stack(recs, axis=1)  # (n, 8)
     valid = recs >= 0
 
     if method == "D8":
@@ -362,8 +375,8 @@ def flow_accumulation(dem, method="D8"):
 
     frontier = np.nonzero((indegree == 0) & (acc > 0))[0]
     while frontier.size:
-        r = rec[frontier]           # (k, 8)
-        w = wgt[frontier]           # (k, 8)
+        r = rec[frontier]  # (k, 8)
+        w = wgt[frontier]  # (k, 8)
         mask = r >= 0
         if np.any(mask):
             rr = r[mask]
@@ -444,11 +457,17 @@ def threshold_scan(simulations_acc, thresholds, n_valid=None):
     densities = []
     for thr in thresholds:
         if n_valid:
-            densities.append(float(np.mean([(a >= thr).sum() / float(n_valid)
-                                            for a in simulations_acc])))
+            densities.append(
+                float(
+                    np.mean(
+                        [(a >= thr).sum() / float(n_valid) for a in simulations_acc]
+                    )
+                )
+            )
         else:
-            densities.append(float(np.mean([(a >= thr).sum() / a.size
-                                            for a in simulations_acc])))
+            densities.append(
+                float(np.mean([(a >= thr).sum() / a.size for a in simulations_acc]))
+            )
     return np.asarray(densities, dtype=np.float64)
 
 
@@ -470,22 +489,22 @@ def stability_window(thresholds, densities, min_points=3, floor_fraction=0.3):
     best = None
     for size in range(k, len(thresholds) + 1):
         for start in range(0, len(thresholds) - size + 1):
-            seg = d[start:start + size]
+            seg = d[start : start + size]
             if seg.min() < floor:
                 continue
-            score = float(elas[start:start + size].mean())
+            score = float(elas[start : start + size].mean())
             if best is None or score < best[0]:
                 best = (score, start, start + size - 1)
     if best is None:  # fallback: unconstrained window
         for size in range(k, len(thresholds) + 1):
             for start in range(0, len(thresholds) - size + 1):
-                score = float(elas[start:start + size].mean())
+                score = float(elas[start : start + size].mean())
                 if best is None or score < best[0]:
                     best = (score, start, start + size - 1)
     if best is None:
         return {}
     _, lo, hi = best
-    seg = d[lo:hi + 1]
+    seg = d[lo : hi + 1]
     return {
         "threshold_min": float(thresholds[lo]),
         "threshold_max": float(thresholds[hi]),
@@ -545,23 +564,51 @@ def vectorize(prefix, p_map, core_map, corridor_map, strahler_map, res, keep):
     out["streams"] = streams
 
     # p statistics per segment (mean and minimum)
-    _run("v.rast.stats", map=streams, raster=p_map,
-         column_prefix="p", method="average,minimum", quiet=True)
+    _run(
+        "v.rast.stats",
+        map=streams,
+        raster=p_map,
+        column_prefix="p",
+        method="average,minimum",
+        quiet=True,
+    )
 
     # swing width: full width (map units) of the transition band around a
     # segment = 2 x the largest distance-to-core among corridor cells within
     # a 7x7 neighbourhood of the segment
     _run("r.grow.distance", flags="m", input=core_null, distance=dist_core, quiet=True)
-    _run("r.mapcalc", expression="%s = if(%s == 1, 2.0 * %s, null())"
-         % (swing_raw, corridor_map, dist_core), quiet=True)
-    _run("r.neighbors", input=swing_raw, output=swing_nbr, method="maximum",
-         size=7, quiet=True)
-    _run("v.rast.stats", map=streams, raster=swing_nbr,
-         column_prefix="swing", method="maximum", quiet=True)
+    _run(
+        "r.mapcalc",
+        expression="%s = if(%s == 1, 2.0 * %s, null())"
+        % (swing_raw, corridor_map, dist_core),
+        quiet=True,
+    )
+    _run(
+        "r.neighbors",
+        input=swing_raw,
+        output=swing_nbr,
+        method="maximum",
+        size=7,
+        quiet=True,
+    )
+    _run(
+        "v.rast.stats",
+        map=streams,
+        raster=swing_nbr,
+        column_prefix="swing",
+        method="maximum",
+        quiet=True,
+    )
 
     # Strahler order per segment (maximum order along the segment)
-    _run("v.rast.stats", map=streams, raster=strahler_map,
-         column_prefix="ord", method="maximum", quiet=True)
+    _run(
+        "v.rast.stats",
+        map=streams,
+        raster=strahler_map,
+        column_prefix="ord",
+        method="maximum",
+        quiet=True,
+    )
 
     colnames = list(gs.vector_columns(streams).keys())
     rename = {
@@ -582,21 +629,29 @@ def vectorize(prefix, p_map, core_map, corridor_map, strahler_map, res, keep):
     if tablename:
         cond = []
         if "p_mean" in colnames:
-            cond.append("CASE WHEN p_mean >= 0.95 THEN 'low' WHEN p_mean >= 0.5 "
-                        "THEN 'medium' ELSE 'high' END")
+            cond.append(
+                "CASE WHEN p_mean >= 0.95 THEN 'low' WHEN p_mean >= 0.5 "
+                "THEN 'medium' ELSE 'high' END"
+            )
         sql = "UPDATE %s SET priority = %s;" % (
-            tablename, cond[0] if cond else "'unknown'")
+            tablename,
+            cond[0] if cond else "'unknown'",
+        )
         gs.write_command("db.execute", input="-", stdin=sql)
     out["fields"] = ["p_mean", "p_min", "swing_width", "strahler", "priority"]
 
-    _run("r.to.vect", input=corridor_null, output=corridor_vect,
-         type="area", quiet=True)
+    _run(
+        "r.to.vect", input=corridor_null, output=corridor_vect, type="area", quiet=True
+    )
     out["corridor"] = corridor_vect
     if not keep:
-        gs.run_command("g.remove", type="raster",
-                       name=(core_null, thin, dist_core, swing_raw, swing_nbr,
-                             corridor_null),
-                       flags="f", quiet=True)
+        gs.run_command(
+            "g.remove",
+            type="raster",
+            name=(core_null, thin, dist_core, swing_raw, swing_nbr, corridor_null),
+            flags="f",
+            quiet=True,
+        )
     return out
 
 
@@ -637,9 +692,12 @@ def main():
     skip_vect = bool(flags["s"])
 
     for name, value, low in (
-        ("simulations", n_sim, 1), ("threshold", thr0, 1),
-        ("threshold_steps", n_steps, 3), ("sigma", sigma, 0),
-        ("correlation_length", clen, 0), ("threshold_uncertainty", thr_sigma, 0),
+        ("simulations", n_sim, 1),
+        ("threshold", thr0, 1),
+        ("threshold_steps", n_steps, 3),
+        ("sigma", sigma, 0),
+        ("correlation_length", clen, 0),
+        ("threshold_uncertainty", thr_sigma, 0),
         ("tpi_radius", tpi_radius, 1),
     ):
         if value < low:
@@ -746,8 +804,15 @@ def main():
     vectors = {}
     if not skip_vect:
         _message(_("Vectorizing core network and swing corridor..."))
-        vectors = vectorize(prefix, out_maps["p"], out_maps["core"],
-                            out_maps["corridor"], out_maps["strahler"], res, keep)
+        vectors = vectorize(
+            prefix,
+            out_maps["p"],
+            out_maps["core"],
+            out_maps["corridor"],
+            out_maps["strahler"],
+            res,
+            keep,
+        )
     if not keep:
         cleanup_maps([], keep)
 
@@ -768,28 +833,41 @@ def main():
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "grass_version": version,
         "region": {
-            "rows": int(region["rows"]), "cols": int(region["cols"]),
-            "n": float(region["n"]), "s": float(region["s"]),
-            "e": float(region["e"]), "w": float(region["w"]),
-            "nsres": float(region["nsres"]), "ewres": float(region["ewres"]),
+            "rows": int(region["rows"]),
+            "cols": int(region["cols"]),
+            "n": float(region["n"]),
+            "s": float(region["s"]),
+            "e": float(region["e"]),
+            "w": float(region["w"]),
+            "nsres": float(region["nsres"]),
+            "ewres": float(region["ewres"]),
         },
         "parameters": {
-            "dem": dem_name, "prefix": prefix, "simulations": n_sim,
-            "sigma": sigma, "correlation_length": clen,
-            "threshold": thr0, "threshold_uncertainty": thr_sigma,
-            "threshold_min": thr_min, "threshold_max": thr_max,
-            "threshold_steps": n_steps, "method": method,
-            "p_core": p_core, "p_corridor": p_corridor, "p_ghost": p_ghost,
-            "tpi_radius": tpi_radius, "ghost_tpi": ghost_tpi, "seed": seed,
+            "dem": dem_name,
+            "prefix": prefix,
+            "simulations": n_sim,
+            "sigma": sigma,
+            "correlation_length": clen,
+            "threshold": thr0,
+            "threshold_uncertainty": thr_sigma,
+            "threshold_min": thr_min,
+            "threshold_max": thr_max,
+            "threshold_steps": n_steps,
+            "method": method,
+            "p_core": p_core,
+            "p_corridor": p_corridor,
+            "p_ghost": p_ghost,
+            "tpi_radius": tpi_radius,
+            "ghost_tpi": ghost_tpi,
+            "seed": seed,
         },
         "reproducibility": {
             "seed": seed,
             "numpy_version": np.__version__,
             "command": "r.hydro.reliability dem=%s prefix=%s simulations=%d sigma=%g "
-                       "correlation_length=%g threshold=%g threshold_uncertainty=%g "
-                       "method=%s seed=%d" % (
-                           dem_name, prefix, n_sim, sigma, clen, thr0,
-                           thr_sigma, method, seed),
+            "correlation_length=%g threshold=%g threshold_uncertainty=%g "
+            "method=%s seed=%d"
+            % (dem_name, prefix, n_sim, sigma, clen, thr0, thr_sigma, method, seed),
         },
         "dual_propagation": {
             "dem_error_std_requested": sigma,
@@ -799,10 +877,13 @@ def main():
             "threshold_min": float(np.min(drawn_thresholds)),
             "threshold_max": float(np.max(drawn_thresholds)),
         },
-        "threshold_stability": dict(window, curve=[
-            {"threshold": float(t), "density": float(d)}
-            for t, d in zip(thresholds, densities)
-        ]),
+        "threshold_stability": dict(
+            window,
+            curve=[
+                {"threshold": float(t), "density": float(d)}
+                for t, d in zip(thresholds, densities)
+            ],
+        ),
         "statistics": {
             "valid_cells": int(valid.sum()),
             "p_mean": float(p[valid].mean()),
@@ -821,9 +902,15 @@ def main():
     with open(report_path, "w", encoding="utf-8") as fp:
         json.dump(report, fp, ensure_ascii=False, indent=2)
     _message(_("Report written to <%s>") % report_path)
-    _message(_("Stability window: threshold %.1f - %.1f (%d of %d scan points)") % (
-        window.get("threshold_min", thr0), window.get("threshold_max", thr0),
-        window.get("n_thresholds", 0), n_steps))
+    _message(
+        _("Stability window: threshold %.1f - %.1f (%d of %d scan points)")
+        % (
+            window.get("threshold_min", thr0),
+            window.get("threshold_max", thr0),
+            window.get("n_thresholds", 0),
+            n_steps,
+        )
+    )
     _message(_("Done in %.1f s") % (time.time() - start))
     gs.del_temp_region()
     return 0
