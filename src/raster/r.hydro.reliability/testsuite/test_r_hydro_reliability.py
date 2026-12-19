@@ -28,10 +28,20 @@ class TestHydroReliability(TestCase):
     def tearDownClass(cls):
         cls.del_temp_region()
         rasters = [cls.dem] + [
-            cls.prefix + s for s in (
-                "_p", "_H", "_core", "_corridor", "_ghost", "_strahler",
-                "_core_thin", "_core_null", "_corridor_null", "_dist_core",
-                "_swing_raw", "_swing_nbr",
+            cls.prefix + s
+            for s in (
+                "_p",
+                "_H",
+                "_core",
+                "_corridor",
+                "_ghost",
+                "_strahler",
+                "_core_thin",
+                "_core_null",
+                "_corridor_null",
+                "_dist_core",
+                "_swing_raw",
+                "_swing_nbr",
             )
         ]
         vectors = [cls.prefix + "_streams", cls.prefix + "_corridor_vect"]
@@ -40,10 +50,17 @@ class TestHydroReliability(TestCase):
 
     def test_outputs_exist(self):
         self.assertModule(
-            "r.hydro.reliability", dem=self.dem, prefix=self.prefix,
-            simulations=4, sigma=1.0, correlation_length=2,
-            threshold=50, threshold_uncertainty=0.2,
-            threshold_steps=8, seed=7, overwrite=True,
+            "r.hydro.reliability",
+            dem=self.dem,
+            prefix=self.prefix,
+            simulations=4,
+            sigma=1.0,
+            correlation_length=2,
+            threshold=50,
+            threshold_uncertainty=0.2,
+            threshold_steps=8,
+            seed=7,
+            overwrite=True,
         )
         for suffix in ("_p", "_H", "_core", "_corridor", "_ghost", "_strahler"):
             self.assertRasterExists(self.prefix + suffix)
@@ -72,8 +89,11 @@ class TestHydroReliability(TestCase):
     def test_vector_attributes_consistent(self):
         """Core segments must stay in the p >= p_core region and carry an order."""
         out = gs.read_command(
-            "v.db.select", map=self.prefix + "_streams",
-            columns="p_mean,p_min,strahler", format="csv", quiet=True,
+            "v.db.select",
+            map=self.prefix + "_streams",
+            columns="p_mean,p_min,strahler",
+            format="csv",
+            quiet=True,
         ).strip()
         rows = [r for r in out.splitlines()[1:] if r.strip()]
         self.assertTrue(rows, "no stream segments in attribute table")
@@ -81,7 +101,9 @@ class TestHydroReliability(TestCase):
             p_mean, p_min, strahler = [float(v) for v in row.split(",")]
             self.assertGreaterEqual(p_mean, 0.94, "core segment p_mean below p_core")
             self.assertGreaterEqual(p_min, 0.94, "core segment p_min below p_core")
-            self.assertGreaterEqual(strahler, 1.0, "core segment without Strahler order")
+            self.assertGreaterEqual(
+                strahler, 1.0, "core segment without Strahler order"
+            )
 
     def test_stability_window_not_in_tail(self):
         path = os.path.join(os.getcwd(), self.prefix + "_report.json")
@@ -89,8 +111,11 @@ class TestHydroReliability(TestCase):
             report = json.load(fp)
         win = report["threshold_stability"]
         dmax = max(pt["density"] for pt in win["curve"])
-        self.assertGreaterEqual(win["density_min"], 0.29 * dmax,
-                                "stability window falls into the near-empty tail")
+        self.assertGreaterEqual(
+            win["density_min"],
+            0.29 * dmax,
+            "stability window falls into the near-empty tail",
+        )
 
 
 if __name__ == "__main__":
