@@ -148,4 +148,4 @@ r.hydro.reliability dem=elevation prefix=demo simulations=10 \
 
 ## AUTHOR
 
-GRASS GIS Addon contribution, 2026.
+Lizeshi, 2026.
