@@ -3,7 +3,7 @@
 #
 # MODULE:       r.hydro.reliability
 #
-# AUTHOR(S):    GRASS GIS Addon contribution
+# AUTHOR(S):    Lizeshi
 #
 # PURPOSE:      Probabilistic reliability assessment of stream networks
 #               extracted from a DEM under elevation and threshold
