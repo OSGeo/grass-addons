@@ -1,4 +1,4 @@
-project(r.green.hydro)
+project(r.green.hydro LANGUAGES NONE)
 
 include(build_addon)
 

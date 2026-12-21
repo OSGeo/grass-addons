@@ -1,4 +1,4 @@
-project(i.hyper.preproc)
+project(i.hyper.preproc LANGUAGES NONE)
 
 include(build_addon)
 

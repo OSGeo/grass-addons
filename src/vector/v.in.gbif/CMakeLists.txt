@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.in.gbif)
+project(v.in.gbif LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.gsflow.mapdata)
+project(v.gsflow.mapdata LANGUAGES NONE)
 
 include(build_addon)
 

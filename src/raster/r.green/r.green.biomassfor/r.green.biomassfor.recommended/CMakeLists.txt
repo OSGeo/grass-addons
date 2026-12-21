@@ -1,4 +1,4 @@
-project(r.green.biomassfor.recommended)
+project(r.green.biomassfor.recommended LANGUAGES NONE)
 
 include(build_addon)
 

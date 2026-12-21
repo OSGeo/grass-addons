@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.surf.rst.cv)
+project(v.surf.rst.cv LANGUAGES NONE)
 
 include(build_addon)
 

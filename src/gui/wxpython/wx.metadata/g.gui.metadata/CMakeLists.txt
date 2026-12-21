@@ -1,4 +1,4 @@
-project(g.gui.metadata)
+project(g.gui.metadata LANGUAGES NONE)
 
 include(build_addon)
 

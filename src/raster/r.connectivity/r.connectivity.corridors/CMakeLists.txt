@@ -1,4 +1,4 @@
-project(r.connectivity.corridors)
+project(r.connectivity.corridors LANGUAGES NONE)
 
 include(build_addon)
 

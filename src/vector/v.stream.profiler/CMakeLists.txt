@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.stream.profiler)
+project(v.stream.profiler LANGUAGES NONE)
 
 include(build_addon)
 

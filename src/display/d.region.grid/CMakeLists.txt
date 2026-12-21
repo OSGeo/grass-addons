@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(d.region.grid)
+project(d.region.grid LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.sort.points)
+project(v.sort.points LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,4 +1,4 @@
-project(i.hyper.specresamp)
+project(i.hyper.specresamp LANGUAGES NONE)
 
 include(build_addon)
 

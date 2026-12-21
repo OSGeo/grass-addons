@@ -1,4 +1,4 @@
-project(v.info.iso)
+project(v.info.iso LANGUAGES NONE)
 
 include(build_addon)
 
