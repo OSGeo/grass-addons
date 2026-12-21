@@ -126,7 +126,7 @@
 # %option
 # % key: output_basename_co2map
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for output CO2 emissions map
 # % key_desc : name
 # % guisection: CO2 Emission
@@ -134,7 +134,7 @@
 # %option
 # % key: output_basename_aco2map
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for output avoided CO2 emissions map
 # % key_desc : name
 # % guisection: CO2 Emission
@@ -142,7 +142,7 @@
 # %option
 # % key: output_basename_nco2map
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for output net CO2 emissions map
 # % key_desc : name
 # % guisection: CO2 Emission

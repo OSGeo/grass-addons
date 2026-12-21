@@ -23,7 +23,6 @@
 # %option
 # % key: input
 # % type: string
-# % gisprompt: input raster
 # % key_desc: name
 # % description: Name of input raster map
 # % required: yes
@@ -31,7 +30,6 @@
 # %option
 # % key: osuffix
 # % type: string
-# % gisprompt: suffix of ortophoto
 # % key_desc: ortho
 # % description: Suffix of ortophoto map, default is .ortho, use None for no suffix
 # % required: no
@@ -39,7 +37,6 @@
 # %option
 # % key: csuffix
 # % type: string
-# % gisprompt: suffix of camera
 # % key_desc: ortho
 # % description: Suffix of camera angle map, default is .camera_angle, use None for no suffix
 # % required: no
@@ -47,7 +44,6 @@
 # %option
 # % key: tiles
 # % type: string
-# % gisprompt: input vector tiles
 # % key_desc: name
 # % description: Name of input vector tiles map create by a list of orthophoto
 # % required: yes
@@ -55,7 +51,6 @@
 # %option
 # % key: field
 # % type: string
-# % gisprompt: name of location's field
 # % key_desc: name
 # % description: Name of location's field in the input vector tiles map
 # % required: no
@@ -63,7 +58,6 @@
 # %option
 # % key: exclude
 # % type: string
-# % gisprompt: pattern to exclude some tiles
 # % key_desc: name
 # % description: Pattern to use if you want exclude some tiles
 # % required: no
@@ -71,7 +65,6 @@
 # %option
 # % key: output
 # % type: string
-# % gisprompt: output raster
 # % key_desc: name
 # % description: Name of output raster map
 # % required: no

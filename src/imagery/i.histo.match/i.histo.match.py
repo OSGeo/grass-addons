@@ -32,7 +32,6 @@ COPYRIGHT:  (C) 2011-2024 by the GRASS Development Team
 # %option
 # % key: suffix
 # % type: string
-# % gisprompt: Suffix for output maps
 # % description: Suffix for output maps
 # % required: no
 # % answer: match
@@ -51,7 +50,6 @@ COPYRIGHT:  (C) 2011-2024 by the GRASS Development Team
 # %option
 # % key: max
 # % type: integer
-# % gisprompt: Number of the maximum value for raster maps
 # % description: Number of the maximum value for raster maps
 # % required: no
 # % answer: 255
