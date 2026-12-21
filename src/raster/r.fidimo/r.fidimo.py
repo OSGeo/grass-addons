@@ -166,7 +166,7 @@
 # %Option
 # % key: output
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % required: no
 # % multiple: no
 # % key_desc: name

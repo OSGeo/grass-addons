@@ -73,7 +73,7 @@
 # % key: output_basename
 # % answer: biomassfor
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Basename for potential bioenergy (HF,CC and total)
 # % key_desc : name
 # % guisection: Base

@@ -50,7 +50,7 @@
 # %option
 # % key: region
 # % type: string
-# % gisprompt: new,region
+# % gisprompt: old,windows,region
 # % label: Projection region
 # % description: Region defining the area to be compared to the reference area
 # % key_desc: region

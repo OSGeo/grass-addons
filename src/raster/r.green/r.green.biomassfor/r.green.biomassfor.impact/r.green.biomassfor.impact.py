@@ -342,7 +342,6 @@
 # % key: output_tev
 # % type: string
 # % description: TEV result
-# % gisprompt: new
 # % key_desc : name
 # % required : no
 # % guisection: TEV

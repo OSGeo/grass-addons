@@ -276,7 +276,7 @@
 # %option
 # % key: ind1
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for indicator n.1 map
 # % key_desc : name
 # % required: yes
@@ -285,7 +285,7 @@
 # %option
 # % key: ind2
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for indicator n.2 map
 # % key_desc : name
 # % required: yes
@@ -294,7 +294,7 @@
 # %option
 # % key: ind3
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for indicator n.3 map
 # % key_desc : name
 # % required: yes
@@ -303,7 +303,7 @@
 # %option
 # % key: ind4
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for indicator n.4 map
 # % key_desc : name
 # % required: yes
@@ -312,7 +312,7 @@
 # %option
 # % key: ind5
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for indicator n.5 map
 # % key_desc : name
 # % required: yes
@@ -321,7 +321,7 @@
 # %option
 # % key: ind6
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for indicator n.6 map
 # % key_desc : name
 # % required: yes
@@ -330,7 +330,7 @@
 # %option
 # % key: ind7
 # % type: string
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % description: Name for indicator n.7 map
 # % key_desc : name
 # % required: yes
