@@ -1,0 +1,64 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>r.hydro.streamprob</em> estimates how reliable a stream network
+extracted from a digital elevation model (DEM) is when the DEM elevation is
+uncertain. Rather than a single deterministic channel network, the module
+produces a per-cell <b>stream occurrence probability</b> map: the fraction of
+Monte Carlo simulations in which a cell is classified as a stream.</p>
+
+<p>The module is deliberately small and single-purpose. It uses the standard
+GRASS module <em>r.watershed</em> for flow accumulation and adds only the DEM
+error model and the Monte Carlo loop. It requires GRASS GIS 8.4 or newer and
+<em>numpy</em> (shipped with GRASS); no scipy and no external GIS dependency is
+needed. The same random seed gives reproducible output.</p>
+
+<h2>METHOD</h2>
+
+<p>For each simulation a spatially correlated Gaussian error field is added to
+the input DEM. A stream network is extracted from the perturbed DEM with
+<em>r.watershed</em> (D8 flow routing, single-flow-direction mode) at the given
+flow accumulation <b>threshold</b>. The occurrence frequency over all
+simulations is written to the output raster.</p>
+
+<p>Treating elevation error as a spatially autocorrelated random field and
+propagating it by Monte Carlo simulation follows reference [1]. The Gaussian
+kernel used for the autocorrelation and all default parameter values are
+module choices made to keep the implementation simple; they are not values
+prescribed by [1].</p>
+
+<h2>NOTES</h2>
+
+<ul>
+<li>The input DEM should be conditioned (sinks filled) before use, because
+<em>r.watershed</em> assumes a hydrologically sound surface.</li>
+<li><b>sigma</b> is expressed in DEM elevation units; <b>correlation_length</b>
+is in cells (0 means independent per-cell noise).</li>
+<li>A larger number of <b>simulations</b> gives a smoother probability
+estimate at the cost of longer runtime.</li>
+<li>The output is a floating-point raster in the range [0, 1].</li>
+</ul>
+
+<h2>EXAMPLE</h2>
+
+<p>Estimate stream occurrence probability from a DEM with 1 m elevation error
+and a 25-cell channel threshold, using 30 simulations:</p>
+
+<div class="code"><pre>
+r.hydro.streamprob dem=elevation output=stream_probability \
+    simulations=30 sigma=1.0 correlation_length=3 threshold=25 seed=42
+</pre></div>
+
+<h2>REFERENCES</h2>
+
+<p>[1] Oksanen, J. and Sarjakoski, T. (2005): Error propagation of DEM-based
+surface derivatives. Computers &amp; Geosciences 31(8), 1015-1027.
+doi:10.1016/j.cageo.2005.02.014</p>
+
+<h2>SEE ALSO</h2>
+
+<p><em><a href="r.watershed.html">r.watershed</a></em>,
+<em><a href="r.mapcalc.html">r.mapcalc</a></em></p>
+
+<h2>AUTHOR</h2>
+
+<p>Lizeshi, 2026</p>
