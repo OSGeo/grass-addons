@@ -42,15 +42,19 @@
 # token is needed (public API and release URLs over HTTPS).
 ####
 # Procedure, for each release:
-#  1. skip it if its tarball is already in the target directory
+#  1. skip it if all its files are already in the target directory
 #  2. download the files and verify the tarball with the SHA256 and MD5
 #     checksum files of the release
 #  3. take the shared files from the tarball and compute the md5sum file
-#  4. copy all files to the target directory, the tarball last
-# The tarball of a release is never replaced, so the published files do not
-# change. The target directory is not touched when any of the steps 1-3
-# fails. When step 4 fails, the next run repeats the deployment.
-# After that, the latest links of each series are updated.
+#  4. copy the files to the target directory, the tarball last
+# Files of a release which are already there are never replaced, so the
+# published files do not change. When only some of them are there, e.g. after
+# an interrupted upload by hand, the missing ones are added, but only if the
+# tarball there is the one from the release. The target directory is not
+# touched when any of the steps 1-3 fails. When step 4 fails, the next run
+# adds the rest.
+# After that, the latest links of each series are updated. A link which points
+# to a newer release, e.g. one uploaded by hand, is left as it is.
 ####
 
 # Overridable for testing (e.g. TARGET_ROOT=/tmp/www LOOKUP_ARGS="--api-url ...")
@@ -81,6 +85,15 @@ install_file () {
   cp -p "$1" "$2/.$3.part" && mv -f "$2/.$3.part" "$2/$3"
 }
 
+# Print the files of a release which are not in the target directory. The
+# tarball is the last one.
+missing_files () {
+  for file in "grass-$1.tar.gz.sha256" "grass-$1.tar.gz.md5" \
+      "grass-$1.md5sum" "ChangeLog_$1.gz" "grass-$1.tar.gz" ; do
+    [ -e "$2/$file" ] || echo "$file"
+  done
+}
+
 deploy () {
   version=$1
   series=$2
@@ -92,7 +105,8 @@ deploy () {
   target=$(target_dir "$series")
   tarball="grass-${version}.tar.gz"
 
-  if [ -e "$target/$tarball" ] ; then
+  missing=$(missing_files "$version" "$target")
+  if [ -z "$missing" ] ; then
     echo "GRASS $version is already deployed."
     return 0
   fi
@@ -120,18 +134,28 @@ deploy () {
     done
   ) || return 1
 
+  new_tarball=1
+  if [ -e "$target/$tarball" ] ; then
+    new_tarball=0
+    if ! cmp -s "$staging/$tarball" "$target/$tarball" ; then
+      echo "ERROR: <$target/$tarball> differs from the release, check it by hand."
+      return 1
+    fi
+  fi
+
   mkdir -p "$target" || return 1
-  for file in "$tarball.sha256" "$tarball.md5" "grass-${version}.md5sum" \
-      "ChangeLog_${version}.gz" ; do
-    install_file "$staging/$file" "$target" "$file" || return 1
-  done
   for file in "$staging"/shared/* ; do
-    if [ -f "$file" ] ; then
+    # When only completing a release, the shared files which are there can be
+    # from a newer one.
+    if [ -f "$file" ] && \
+        { [ "$new_tarball" -eq 1 ] || [ ! -e "$target/${file##*/}" ] ; } ; then
       install_file "$file" "$target" "${file##*/}" || return 1
     fi
   done
-  # The tarball marks the release as deployed, so it goes last.
-  install_file "$staging/$tarball" "$target" "$tarball" || return 1
+  # The tarball goes last, so that it is not there without its checksums.
+  for file in $missing ; do
+    install_file "$staging/$file" "$target" "$file" || return 1
+  done
 
   rm -rf "$staging"
   return 0
@@ -151,13 +175,22 @@ set_link () {
     mv -fT "$directory/.$link.part" "$directory/$link"
 }
 
-# Link grass-X.Y-latest.* to the files of a deployed final release.
+# Link grass-X.Y-latest.* to the files of a deployed final release unless
+# the tarball link already points to an existing newer one.
 update_latest () {
   series=$1
   version=$2
   target=$(target_dir "$series")
   if [ ! -f "$target/grass-${version}.tar.gz" ] || \
       [ ! -f "$target/grass-${version}.md5sum" ] ; then
+    return 0
+  fi
+  current=$(readlink "$target/grass-${series}-latest.tar.gz")
+  if [ -n "$current" ] && [ -e "$target/$current" ] && \
+      [ "$current" != "grass-${version}.tar.gz" ] && \
+      [ "$(printf '%s\n' "$current" "grass-${version}.tar.gz" | \
+        sort -V | tail -n 1)" = "$current" ] ; then
+    echo "WARNING: Latest $series is <$current>, not linking older $version."
     return 0
   fi
   set_link "$target" "grass-${series}-latest.tar.gz" "grass-${version}.tar.gz" && \
@@ -189,7 +222,7 @@ while IFS=$'\t' read -r version series kind tarball_url sha256_url md5_url chang
   CHECKED=$((CHECKED + 1))
   target=$(target_dir "$series")
   was_deployed=0
-  [ -e "$target/grass-${version}.tar.gz" ] && was_deployed=1
+  [ -z "$(missing_files "$version" "$target")" ] && was_deployed=1
   if ! deploy "$version" "$series" "$tarball_url" "$sha256_url" "$md5_url" "$changelog_url" ; then
     echo "ERROR: Deployment of GRASS $version failed."
     STATUS=1

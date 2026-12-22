@@ -100,8 +100,11 @@ programmer's manual.
     final releases (not RCs), `grass-X.Y-latest.tar.gz` and
     `grass-X.Y-latest.md5sum` link to the newest final release of the
     series. The tarball is verified with both checksum files before anything
-    is written. A release whose tarball is already in the directory is left
-    as it is, so the published files never change and most runs do nothing.
+    is written. Files which are already in the directory are never replaced,
+    so the published files do not change and most runs do nothing. Missing
+    files of a partially uploaded release are added, unless its tarball
+    differs from the one in the GitHub release, which is reported as an error.
+    The latest links never move to an older release.
     Only releases published on or after the cut-off date in
     `grass_release_assets.py` are considered (8.6.0 and older were uploaded
     by hand). It only needs `python3`, `curl`, `sha256sum`, `md5sum`, `tar`,
