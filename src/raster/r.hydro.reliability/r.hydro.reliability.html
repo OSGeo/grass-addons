@@ -1,0 +1,168 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>r.hydro.reliability</em> assesses how reliable an extracted stream
+network is when both the DEM elevation and the flow-accumulation threshold are
+uncertain. Instead of a single deterministic network, it delivers a
+probability map, an entropy map, a graded vector network, a swing corridor,
+ghost valley candidates and a JSON report containing a threshold stability
+window.</p>
+
+<p>The module is a native GRASS addon written in pure Python. It needs only
+<em>numpy</em> (shipped with GRASS GIS) and the <em>grass.script</em> API; no
+scipy, no external GIS and no subprocess per simulation. All Monte Carlo
+realisations are routed in memory with vectorized numpy operations.</p>
+
+<h2>METHOD</h2>
+
+<p>The processing chain consists of five steps, matching the five
+contributions of the module:</p>
+
+<ol>
+<li><b>Dual propagation (error modelling).</b> For each simulation a
+spatially correlated Gaussian error field is generated as
+<tt>sigma * Gaussian(correlation_length)</tt> by convolving white noise with
+a separable Gaussian kernel, then rescaled so its standard deviation equals
+<tt>sigma</tt>. The perturbed DEM is <tt>DEM + error</tt>. At the same time the
+flow-accumulation threshold is drawn from a log-normal distribution with
+relative spread <tt>threshold_uncertainty</tt>. Elevation error and threshold
+uncertainty therefore propagate together.</li>
+
+<li><b>Batch flow routing.</b> The DEM is read once into memory. D8 (default)
+or MFD receivers are computed with eight shifted numpy arrays; flow
+accumulation is propagated in a level-synchronous topological order, so no
+external process is started for each realisation.</li>
+
+<li><b>Statistics.</b> Per-cell channel frequency gives the probability map
+<tt>p</tt>; binary entropy of <tt>p</tt> gives <tt>H</tt>. A log-spaced
+threshold scan (<tt>threshold_steps</tt>, default 20) produces an ensemble
+density curve. Sensitivity is measured as the relative elasticity
+<tt>|d ln(density) / d ln(threshold)|</tt> (a value of 0.2 means that a 1 %
+change of the threshold changes the network density by about 0.2 %), and the
+contiguous interval with the smallest mean elasticity is reported as the
+<b>threshold stability window</b>. Every point of the window must stay above
+30 % of the maximum density so that the flat, near-empty tail of the curve
+cannot win.</li>
+
+<li><b>Graded vectors.</b> Core cells (<tt>p &gt;= p_core</tt>) are masked to
+a NULL background and thinned with <em>r.thin</em>, then converted to lines
+with <em>r.to.vect</em>. Each segment receives <tt>p_mean</tt>,
+<tt>p_min</tt>, <tt>swing_width</tt> (full width in map units of the
+transition band around the segment: two times the largest distance-to-core
+among corridor cells within a 7&times;7 neighbourhood, from
+<em>r.grow.distance</em> and <em>r.neighbors</em>), <tt>strahler</tt>
+(Strahler order computed on the steepest-descent D8 receiver graph, also when
+accumulation used MFD) and <tt>priority</tt> (field-check priority derived
+from <tt>p_mean</tt>). The transition band <tt>p_corridor &lt;= p &lt;
+p_core</tt> is exported as <b>swing corridor</b> polygons (NULL background).
+<b>Ghost segments</b> are cells with very low <tt>p</tt> that are nevertheless
+concave valley bottoms according to a NULL-aware topographic position index
+(<tt>p &lt;= p_ghost</tt> and <tt>TPI &lt;= ghost_tpi</tt>); they flag gullies
+that the error model may have erased.</li>
+
+<li><b>Delivery.</b> Rasters <tt>&lt;prefix&gt;_p</tt>, <tt>&lt;prefix&gt;_H</tt>,
+<tt>&lt;prefix&gt;_core</tt>, <tt>&lt;prefix&gt;_corridor</tt>,
+<tt>&lt;prefix&gt;_ghost</tt>, <tt>&lt;prefix&gt;_strahler</tt>; vectors
+<tt>&lt;prefix&gt;_streams</tt> and <tt>&lt;prefix&gt;_corridor_vect</tt>; and
+<tt>&lt;prefix&gt;_report.json</tt> with the stability window, ensemble
+statistics, dual-propagation diagnostics and full run metadata (seed, command,
+GRASS version, region, runtime).</li>
+</ol>
+
+<h3>PARAMETER AND REFERENCE PROVENANCE</h3>
+
+<p>The published references motivate the <em>ideas</em> below, but the numeric
+thresholds are engineering choices of this module and are exposed as options
+so users can adapt them:</p>
+
+<ul>
+<li><b>Reference [1] (Oksanen &amp; Sarjakoski 2005)</b> motivates treating DEM
+error as a spatially autocorrelated field and propagating it by Monte Carlo
+simulation. This underpins the correlated error field and the occurrence
+probability <tt>p</tt>. The Gaussian kernel form, <tt>sigma</tt> and
+<tt>correlation_length</tt> are module choices, not values from the paper.</li>
+
+<li><b>Reference [2] (Lindsay 2015)</b> motivates the sensitivity of extracted
+flow paths to DEM conditioning; it does not prescribe the routing algorithm or
+any threshold here. This module assumes an already-conditioned DEM and
+quantifies network sensitivity instead of implementing breaching/filling.</li>
+
+<li><b>Module choices (not from [1] or [2], all user-adjustable):</b>
+<tt>threshold_uncertainty=0.25</tt> (log-normal relative spread); the
+stability-window constants (minimum window 3 points, density floor 30 % of the
+maximum); the probability class breaks
+<tt>p_core=0.95 / p_corridor=0.5 / p_ghost=0.1</tt> (with the default 30
+simulations, 0.95 means a cell is a channel in at least 29 of 30 runs); the
+priority cuts (0.95 / 0.5, kept identical to the raster class breaks); the TPI
+window <tt>tpi_radius</tt> and <tt>ghost_tpi</tt>; and the swing-width factors
+(half-to-full-width factor 2, 7&times;7 neighbourhood). These defaults were
+chosen for stable behaviour on typical DEMs and can be changed via options.</li>
+</ul>
+
+<h2>NOTES</h2>
+
+<p>The computational region is temporarily set to the input DEM and restored
+at the end. All output names are derived from <tt>prefix</tt>, which must
+contain only letters, digits and underscores.</p>
+
+<p>For large DEMs, cost is roughly linear in
+<tt>rows * cols * simulations</tt>. Start with a coarse region or a small
+<tt>simulations</tt> value and increase it once the workflow is validated.
+The <tt>-s</tt> flag skips vector extraction (rasters and JSON report only)
+and is useful for parameter tuning; <tt>-k</tt> keeps intermediate rasters.</p>
+
+<p>Results are reproducible: with the same <tt>seed</tt>, DEM, region and
+options the same outputs are produced. The exact command and the seed are
+stored in the JSON report.</p>
+
+<h2>EXAMPLES</h2>
+
+<div class="code"><pre>
+# set the region to the DEM
+g.region raster=elevation -p
+
+# 40 simulations, 1 m vertical error correlated over 3 cells, 25 % threshold jitter
+r.hydro.reliability dem=elevation prefix=rel simulations=40 sigma=1.0 \
+    correlation_length=3 threshold=100 threshold_uncertainty=0.25 \
+    method=D8 seed=42
+
+# inspect the graded network and the stability window
+v.info -c map=rel_streams
+d.vect map=rel_streams width=2
+d.vect map=rel_corridor_vect type=boundary
+</pre></div>
+
+<p>Quick check with a synthetic DEM (North Carolina sample dataset):</p>
+<div class="code"><pre>
+g.region raster=elevation res=30 -p
+r.hydro.reliability dem=elevation prefix=demo simulations=10 \
+    sigma=2 threshold=200 threshold_steps=20 -s
+</pre></div>
+
+<h2>REFERENCES</h2>
+
+<ul>
+<li>Oksanen, J. and Sarjakoski, T. (2005): Error propagation of DEM-based
+surface derivatives. <em>Computers &amp; Geosciences</em> 31, 1015-1027.
+doi:10.1016/j.cageo.2005.02.014</li>
+<li>Lindsay, J.B. (2015): Efficient hybrid breaching-filling sink removal
+methods for flow path enforcement in digital elevation models.
+<em>Hydrological Processes</em> 30(6), 846-857. doi:10.1002/hyp.10648
+(published online 2015, issue 2016)</li>
+<li>GRASS GIS manual: <em>r.watershed</em>, <em>r.stream.extract</em>,
+<em>r.thin</em>, <em>r.to.vect</em>, <em>v.rast.stats</em>.</li>
+</ul>
+
+<h2>SEE ALSO</h2>
+
+<em>
+<a href="r.watershed.html">r.watershed</a>,
+<a href="r.stream.extract.html">r.stream.extract</a>,
+<a href="r.thin.html">r.thin</a>,
+<a href="r.to.vect.html">r.to.vect</a>,
+<a href="v.rast.stats.html">v.rast.stats</a>,
+<a href="r.neighbors.html">r.neighbors</a>
+</em>
+
+<h2>AUTHOR</h2>
+
+<p>Lizeshi, 2026.</p>
