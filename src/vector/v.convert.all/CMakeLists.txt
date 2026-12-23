@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.convert.all)
+project(v.convert.all LANGUAGES NONE)
 
 include(build_addon)
 

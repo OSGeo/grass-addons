@@ -1,4 +1,4 @@
-project(db.csw.admin)
+project(db.csw.admin LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,4 +1,4 @@
-project(i.sentinel.import)
+project(i.sentinel.import LANGUAGES NONE)
 
 include(build_addon)
 

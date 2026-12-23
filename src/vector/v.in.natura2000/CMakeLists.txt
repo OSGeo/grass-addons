@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.in.natura2000)
+project(v.in.natura2000 LANGUAGES NONE)
 
 include(build_addon)
 

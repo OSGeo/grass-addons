@@ -1,4 +1,4 @@
-project(i.sentinel.download)
+project(i.sentinel.download LANGUAGES NONE)
 
 include(build_addon)
 

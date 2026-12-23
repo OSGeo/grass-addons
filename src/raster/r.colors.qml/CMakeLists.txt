@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(r.colors.qml)
+project(r.colors.qml LANGUAGES NONE)
 
 include(build_addon)
 

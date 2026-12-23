@@ -1,4 +1,4 @@
-project(r.green.biomassfor.legal)
+project(r.green.biomassfor.legal LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.what.strds.timestamp)
+project(v.what.strds.timestamp LANGUAGES NONE)
 
 include(build_addon)
 

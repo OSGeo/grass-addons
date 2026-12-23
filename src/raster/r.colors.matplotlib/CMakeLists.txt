@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(r.colors.matplotlib)
+project(r.colors.matplotlib LANGUAGES NONE)
 
 include(build_addon)
 

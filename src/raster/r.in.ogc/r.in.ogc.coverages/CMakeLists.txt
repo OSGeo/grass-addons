@@ -1,4 +1,4 @@
-project(r.in.ogc.coverages)
+project(r.in.ogc.coverages LANGUAGES NONE)
 
 include(build_addon LANGUAGES NONE)
 

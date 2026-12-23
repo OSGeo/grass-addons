@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.gsflow.reaches)
+project(v.gsflow.reaches LANGUAGES NONE)
 
 include(build_addon)
 

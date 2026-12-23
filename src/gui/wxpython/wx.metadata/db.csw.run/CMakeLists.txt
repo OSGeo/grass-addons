@@ -1,4 +1,4 @@
-project(db.csw.run)
+project(db.csw.run LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,4 +1,4 @@
-project(db.csw.harvest)
+project(db.csw.harvest LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,4 +1,4 @@
-project(r.connectivity.network)
+project(r.connectivity.network LANGUAGES NONE)
 
 include(build_addon)
 

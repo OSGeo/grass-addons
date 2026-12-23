@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(db.join)
+project(db.join LANGUAGES NONE)
 
 include(build_addon)
 

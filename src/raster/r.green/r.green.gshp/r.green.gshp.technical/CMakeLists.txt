@@ -1,4 +1,4 @@
-project(r.green.gshp.technical)
+project(r.green.gshp.technical LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.gsflow.segments)
+project(v.gsflow.segments LANGUAGES NONE)
 
 include(build_addon)
 

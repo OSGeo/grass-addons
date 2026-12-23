@@ -1,4 +1,4 @@
-project(i.ann.maskrcnn.train)
+project(i.ann.maskrcnn.train LANGUAGES NONE)
 
 include(build_addon)
 

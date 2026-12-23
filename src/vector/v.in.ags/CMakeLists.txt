@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.in.ags)
+project(v.in.ags LANGUAGES NONE)
 
 include(build_addon)
 

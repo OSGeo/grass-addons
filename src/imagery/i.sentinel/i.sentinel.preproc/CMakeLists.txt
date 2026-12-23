@@ -1,4 +1,4 @@
-project(i.sentinel.preproc)
+project(i.sentinel.preproc LANGUAGES NONE)
 
 include(build_addon)
 

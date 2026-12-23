@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(i.landsat8.swlst)
+project(i.landsat8.swlst LANGUAGES NONE)
 
 include(build_addon)
 
