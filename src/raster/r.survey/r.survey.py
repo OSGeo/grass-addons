@@ -167,7 +167,7 @@ from math import pi
 # function for cleaning temporary layers
 def cleanup():
     gs.message(" Cleaning all temporary maps ")
-    Module("g.remove", type="vector", pattern="xxtemp*", quiet=True, flags="f")
+    Module("g.remove", type="vector", name="xxtemppnt3d", quiet=True, flags="f")
     Module("g.remove", type="vector", pattern="zzpnt*", quiet=True, flags="f")
     Module("g.remove", type="raster", pattern="xx*", quiet=True, flags="f")
     Module("g.remove", type="raster", pattern="zz*", quiet=True, flags="f")
@@ -1130,6 +1130,9 @@ def main():
     # layers created during the processes
     g_list_xx = Module("g.list", type="raster", pattern="xx*", quiet=True, stdout_=PIPE)
     g_list_zz = Module("g.list", type="raster", pattern="zz*", quiet=True, stdout_=PIPE)
+    g_list_xx_vect = Module(
+        "g.list", type="vector", pattern="xxtemppnt3d", quiet=True, stdout_=PIPE
+    )
     g_list_zz_vect = Module(
         "g.list", type="vector", pattern="zz*", quiet=True, stdout_=PIPE
     )
@@ -1146,22 +1149,35 @@ def main():
 
     list_x = list(parse_key_val(g_list_xx.outputs.stdout))
     list_z = list(parse_key_val(g_list_zz.outputs.stdout))
+    list_x_vect = list(parse_key_val(g_list_xx_vect.outputs.stdout))
     list_z_vect = list(parse_key_val(g_list_zz_vect.outputs.stdout))
     list_k = list(parse_key_val(g_list_kk.outputs.stdout))
     list_tree = list(parse_key_val(g_list_trees.outputs.stdout))
     list_build = list(parse_key_val(g_list_build.outputs.stdout))
     list_mask = list(parse_key_val(g_list_mask.outputs.stdout))
 
-    lista = list_x + list_z + list_z_vect + list_k + list_tree + list_build + list_mask
+    lista = (
+        list_x
+        + list_x_vect
+        + list_z
+        + list_z_vect
+        + list_k
+        + list_tree
+        + list_build
+        + list_mask
+    )
 
     n = len(lista)
 
     if n != 0:
         message = "*** Exit System. Please rename or remove all the layers in\
         the mapset having names starting with 'xx*' , 'zz*' , 'kk*' or named\
-        as 'treesmap', 'buildmap' or 'maskera' to prevent overwriting and\
+        as 'treesmap', 'buildmap', 'maskera' or 'xxtemppnt3d' to prevent overwriting and\
         removing them ***"
         gs.fatal(message)
+
+    # Register the cleanup of temporary layers after the verification above
+    atexit.register(cleanup)
 
     # Verify if there is a MASK. In such a case, a copy of the MASK layer is
     # saved to replace it at the end of the process
@@ -1536,5 +1552,4 @@ def main():
 
 if __name__ == "__main__":
     options, flags = parser()
-    atexit.register(cleanup)
     sys.exit(main())
