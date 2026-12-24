@@ -3,13 +3,16 @@
 #
 # MODULE:       v.cartogram.continuous
 #
-# AUTHOR(S):    Xiangfan Zeng
+# AUTHOR(S):    曾祥帆 (Xiangfan Zeng)
+#               School of Geography and Environmental Planning,
+#               Gannan Normal University
+#               Supervisor: 王德辉 (Dehui Wang)
 #
 # PURPOSE:      Generate a continuous (density-equalizing, contiguous)
 #               cartogram from a polygon vector map using the diffusion
 #               method of Gastner & Newman (2004).
 #
-# COPYRIGHT:    (C) 2026 by Xiangfan Zeng
+# COPYRIGHT:    (C) 2026 by 曾祥帆 (Xiangfan Zeng)
 #               This program is free software under the GNU General Public
 #               License (>=v2). Read the file COPYING that comes with GRASS
 #               for details.

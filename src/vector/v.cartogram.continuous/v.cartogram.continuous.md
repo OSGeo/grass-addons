@@ -82,4 +82,8 @@ Sciences* 101(20), 7499-7504.
 
 ## AUTHORS
 
-Xiangfan Zeng
+曾祥帆 (Xiangfan Zeng)
+
+School of Geography and Environmental Planning, Gannan Normal University
+
+Supervisor: 王德辉 (Dehui Wang)
