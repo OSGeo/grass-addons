@@ -1,0 +1,85 @@
+<h2>DESCRIPTION</h2>
+
+<em>v.cartogram.continuous</em> rescales every input polygon so that its
+area in the output map is proportional to the numeric attribute given by
+<b>column</b> (for example population, GDP, or number of cases), while
+keeping all neighbouring polygons attached to each other. Unlike a
+non-contiguous (Dorling) cartogram, no region is detached or moved
+independently; the whole map is deformed by a single smooth,
+topology-preserving transformation.
+
+<p>
+The module implements the diffusion-based method of Gastner &amp; Newman
+(2004). The target values are converted into a continuous density field on a
+regular grid, the heat equation is solved with homogeneous Neumann boundary
+conditions using an orthonormal DCT-II spectral expansion, and every vector
+vertex is advected along the normalized density flux
+<code>v = -grad(rho) / rho</code> with an adaptive-step Heun integrator.
+Because the transformation is the flow of a smooth velocity field, it is a
+homeomorphism: shared boundaries remain shared, holes are preserved, and no
+polygon overlap is introduced by the algorithm.
+
+<h2>NOTES</h2>
+<ul>
+<li>Requires <b>numpy</b> (bundled with standard GRASS GIS installations)
+and <b>grass.script.array</b>.</li>
+<li>The computational region is temporarily changed to a square-cell region
+covering the input map and restored on exit.</li>
+<li>Area accuracy is reported as the mean and maximum absolute relative error
+of each polygon's share of the total mapped area. Always inspect this report
+(or the <b>stats</b> CSV) on real data. Very high target-value contrast
+(e.g. 1:1000) or very coarse <b>grid</b> values increase local error; increase
+<b>grid</b> (e.g. 512) and/or slightly increase <b>blur</b> and
+<b>density_floor</b> to improve topological stability.</li>
+<li>Polygons smaller than a density grid cell cannot be represented
+individually in the density field (<code>v.to.rast</code> keeps one category
+per cell). On datasets with thousands of tiny polygons, use a finer
+<b>grid</b> and expect larger local errors for the smallest polygons.</li>
+<li>The output vector map keeps the original category numbers and attribute
+values; a separate copy of the attribute table is created and linked.</li>
+<li>Output coordinates are cartogram (deformed) coordinates and are therefore
+no longer geographically true. They should not be overlaid with untransformed
+geographic layers unless those layers are passed through the same deformation.</li>
+<li>On Windows, <code>g.extension</code> cannot install from a local source
+directory. Copy <code>v.cartogram.continuous.py</code> to
+<code>%APPDATA%\Roaming\GRASS8\addons\scripts\</code>, the HTML manual to
+<code>...\addons\docs\html\</code>, and create a launcher
+<code>...\addons\bin\v.cartogram.continuous.bat</code> invoking the Python
+script with <code>%GISBASE%\etc\python</code> on <code>PYTHONPATH</code>.
+Once merged into the official add-ons repository, Windows binaries are
+distributed by GRASS CI and plain <code>g.extension</code> installation works.</li>
+</ul>
+
+<h2>EXAMPLE</h2>
+<p>Create a population cartogram of North Carolina census blocks (NC basic
+sample dataset):</p>
+<pre><code>
+v.cartogram.continuous input=census column=TOTAL_POP \
+    output=census_cart grid=512 tolerance=0.5 stats=cartogram_stats.csv
+</code></pre>
+
+<p>Compare original and cartogram areas:</p>
+<pre><code>
+v.report map=census option=area
+v.report map=census_cart option=area
+</code></pre>
+
+<h2>SEE ALSO</h2>
+<p>
+<a href="v.to.rast.html">v.to.rast</a>,
+<a href="v.in.ascii.html">v.in.ascii</a>,
+<a href="v.out.ascii.html">v.out.ascii</a>,
+<a href="v.db.connect.html">v.db.connect</a>,
+<a href="g.region.html">g.region</a>
+</p>
+
+<h2>REFERENCES</h2>
+<p>Gastner, M. T. &amp; Newman, M. E. J. (2004). Diffusion-based method for
+producing density-equalizing maps. <i>Proceedings of the National Academy of
+Sciences</i> 101(20), 7499-7504.
+<a href="https://doi.org/10.1073/pnas.0400280101">doi:10.1073/pnas.0400280101</a></p>
+
+<h2>AUTHORS</h2>
+<p>曾祥帆 (Xiangfan Zeng)<br>
+School of Geography and Environmental Planning, Gannan Normal University<br>
+Supervisor: 王德辉 (Dehui Wang)</p>
