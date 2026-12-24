@@ -99,9 +99,12 @@ For journals such as *Journal of Open Source Software* (JOSS), *SoftwareX*, or
 
 ### Author information
 
-Authorship is set to Dongzhe Li <2912133411@qq.com> in the Python header,
-both manual pages and `CITATION.cff`. Optionally add affiliation and ORCID
-to `CITATION.cff` before the journal submission.
+Authorship is set to 李东哲 (Dongzhe Li) <2912133411@qq.com>,
+School of Geography and Environmental Planning, Gannan Normal University
+(赣南师范大学地理与环境规划学院), with supervisor 王德辉 (Dehui Wang),
+in the Python header, both manual pages, `CITATION.cff`, and the PR
+description. Optionally add an ORCID to `CITATION.cff` before a journal
+submission.
 
 ## 5. Attribution
 

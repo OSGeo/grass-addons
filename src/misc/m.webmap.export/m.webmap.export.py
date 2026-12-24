@@ -2,7 +2,9 @@
 ############################################################################
 #
 # MODULE:       m.webmap.export
-# AUTHOR(S):    Dongzhe Li <2912133411@qq.com>
+# AUTHOR(S):    李东哲 (Dongzhe Li) <2912133411@qq.com>
+# AFFILIATION:  赣南师范大学地理与环境规划学院
+# ADVISOR(S):   王德辉 (Dehui Wang)
 # PURPOSE:      Export GRASS GIS vector and raster maps to a standalone
 #               interactive Leaflet or OpenLayers web map
 # COPYRIGHT:    (C) 2026 by the GRASS GIS Development Team

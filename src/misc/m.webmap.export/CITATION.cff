@@ -2,10 +2,12 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "m.webmap.export: A GRASS GIS addon for exporting vector and raster maps to standalone Leaflet and OpenLayers web maps"
 type: software
+# Supervisor / 指导教师: 王德辉 (Dehui Wang)
 authors:
-  - family-names: "Li"
-    given-names: "Dongzhe"
+  - family-names: "李"
+    given-names: "东哲"
     email: "2912133411@qq.com"
+    affiliation: "赣南师范大学地理与环境规划学院 (School of Geography and Environmental Planning, Gannan Normal University)"
 version: 1.0.0
 date-released: 2026-12-24
 license: GPL-2.0-or-later

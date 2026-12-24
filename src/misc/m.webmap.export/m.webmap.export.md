@@ -61,4 +61,9 @@ loads Leaflet/OpenLayers and optional basemap tiles from public CDNs.
 
 ## AUTHORS
 
-Dongzhe Li <2912133411@qq.com>
+李东哲 (Dongzhe Li) <2912133411@qq.com>
+
+School of Geography and Environmental Planning, Gannan Normal University
+(赣南师范大学地理与环境规划学院)
+
+Supervisor: 王德辉 (Dehui Wang)
