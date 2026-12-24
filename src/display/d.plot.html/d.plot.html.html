@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>d.plot.html manual</title>
+<style>body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;max-width:900px;margin:32px auto;padding:0 20px;color:#1a202c;line-height:1.65}
+h1{font-size:24px;border-bottom:2px solid #2b6cb0;padding-bottom:8px}h2{font-size:17px;margin-top:28px;color:#2b6cb0}
+pre.code{background:#f7fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px 16px;overflow-x:auto;font-size:12px}
+code{background:#edf2f7;padding:1px 4px;border-radius:3px;font-size:12px}p{margin:8px 0}</style></head><body>
+<h1>d.plot.html</h1>
+
+<h2>DESCRIPTION</h2>
+
+<p><em>d.plot.html</em> generates a *<em>self-contained, offline interactive HTML dashboard of statistical charts</em>* from GRASS raster maps, vector attribute tables, or space-time raster datasets. The generated page supports hover tooltips, box zoom and reset, legend filtering, PNG/SVG export, and (with the <code>-c</code> flag) cross-filtering linkage between charts.</p>
+
+<p>This module fills a gap in GRASS GIS: the existing display tools cover desktop interactive plots (<em>wxGUI.iscatt</em>, <em>g.gui.tplot</em>) and static matplotlib image exports (<em>d.histogram</em>, <em>d.vect.chart</em>, <em>r.boxplot</em>, <em>v.boxplot</em>, <em>v.scatterplot</em>, <em>t.rast.line</em>), but no core or addon module produces HTML/JavaScript interactive statistical charts.</p>
+
+<p>Supported chart types (<code>charts=</code>): <code>histogram</code>, <code>boxplot</code>, <code>scatter</code>, <code>bar</code>, <code>pie</code>, <code>line</code>.</p>
+
+<p>Statistical computations use the Python standard library with deterministic algorithms: equal-width histogram bins over <code>[min, max]</code>, linear-interpolation percentiles (R type 7, consistent with NumPy), Tukey 1.5×IQR boxplot fences, and ordinary least squares trendline. Since the embedded JavaScript uses the exact bin edges and category order computed by Python, the rendered charts and the <code>csv=</code> summary share the same numeric basis.</p>
+
+<h2>NOTES</h2>
+
+<p>- The output HTML embeds the Plotly cartesian bundle (~1.3 MB) and the data JSON; it requires no network connection and no web server.</p>
+<p>- Input exceeding <code>max_records</code> is deterministically sampled using <code>seed</code> (default 42); the page header marks the input as sampled.</p>
+<p>- NULL and non-numeric values are excluded from numeric charts and reported as the <code>NULL</code> category in <code>bar</code>/<code>pie</code> charts.</p>
+<p>- For vector maps, at least one of <code>x=</code> or <code>group=</code> should be given. If neither is supplied, the first numeric attribute column is used automatically.</p>
+<p>- For raster maps, category counts are read with <em>r.stats</em> (<code>-cn</code>, <code>format=json</code> where available, with plain-text fallback for GRASS 8.4). With <code>zones=</code>, <em>r.univar</em> zonal statistics are used.</p>
+<p>- For space-time raster datasets, <em>t.rast.univar</em> provides per-time-step statistics; <code>y=</code> defaults to <code>mean</code> and <code>x=</code> to <code>start_time</code>.</p>
+<p>- Cross-filtering (<code>-c</code>) applies a selection made on one chart to all other charts while keeping the source chart intact; click *<em>重置筛选</em>* to restore the full dataset.</p>
+<p>- All text is UTF-8 encoded; Chinese titles and labels are supported.</p>
+<p>- Runs on GRASS GIS 8.4/8.5 with Python 3; no third-party Python packages are required.</p>
+
+<h2>EXAMPLES</h2>
+
+<p>Interactive histogram and boxplot of a vector attribute column:</p>
+
+<pre class="code">
+d.plot.html map=towns@PERMANENT charts=histogram,boxplot \
+  x=POP_2000 output=towns_charts.html -c csv=towns_stats.csv
+</pre>
+
+<p>Scatter plot with OLS trendline and grouped bar chart:</p>
+
+<pre class="code">
+d.plot.html map=towns@PERMANENT charts=scatter,bar \
+  x=POP_2000 y=ZIP code=FIPS output=towns_explore.html -c -l
+</pre>
+
+<p>Raster category distribution from the North Carolina sample dataset:</p>
+
+<pre class="code">
+d.plot.html map=landuse@PERMANENT charts=bar,pie \
+  group=value output=landuse_charts.html
+</pre>
+
+<p>Batch-friendly execution with statistical summary printed to stdout:</p>
+
+<pre class="code">
+d.plot.html map=geology@PERMANENT charts=bar \
+  group=GA92_CODE output=geology.html -s --quiet
+</pre>
+
+<p>Installation from a local source directory:</p>
+
+<pre class="code">
+g.extension extension=d.plot.html url=/path/to/d.plot.html
+</pre>
+
+<h2>SEE ALSO</h2>
+
+<p><em>d.histogram</em>, <em>d.vect.chart</em>, <em>d.correlate</em>, <em>d.linegraph</em>, <em>d.out.file</em>, <em>g.gui.tplot</em>, <em>wxGUI.iscatt</em>, <em>r.boxplot</em>, <em>r.stats</em>, <em>r.univar</em>, <em>v.histogram</em>, <em>v.boxplot</em>, <em>v.scatterplot</em>, <em>v.db.select</em>, <em>t.rast.univar</em>, <em>g.extension</em></p>
+
+<h2>VERIFICATION</h2>
+
+<p>A reproducible acceptance check is provided in <code>testsuite/</code>:</p>
+
+<pre class="code">
+python testsuite/test_d_plot_html.py
+python testsuite/verify_qgis_baseline.py \
+  --grass-csv grass.csv --qgis-csv baseline_qgis.csv --tol 1e-6
+</pre>
+
+<p>Export the same dataset to QGIS, generate the equivalent charts with the Data Plotly plugin, and use <code>baseline_qgis.csv</code> as the reference for numeric comparison (tolerance 1e-6) plus the interactive checklist (hover, zoom, legend, cross-filter, PNG/SVG export, offline open).</p>
+
+<h2>AUTHORS</h2>
+
+<p>WorkBuddy (2026)</p>
+</body></html>
