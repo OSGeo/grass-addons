@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 #
 # MODULE:       d.plot.html
-# AUTHOR(S):    付凯, 赣南师范大学
+# AUTHOR(S):    付凯, 赣南师范大学地理与环境学院
 # PURPOSE:      Generate self-contained interactive HTML statistical charts
 #               from GRASS raster, vector, and space-time data
-# SPDX-FileCopyrightText: 2026 付凯, 赣南师范大学
+# SPDX-FileCopyrightText: 2026 付凯, 赣南师范大学地理与环境学院
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 #% module
