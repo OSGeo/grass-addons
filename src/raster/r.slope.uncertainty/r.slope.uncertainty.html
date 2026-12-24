@@ -10,7 +10,9 @@ vary?
 In each realization, independent Gaussian noise <code>N(0, sigma_z^2)</code>
 is added to every valid DEM cell, slope is recomputed with <em>r.slope.aspect</em>
 (degrees, Horn's 3x3 formula), and the sample mean and sample standard
-deviation of slope are accumulated online using Welford's algorithm. No
+deviation of slope are accumulated online using Welford's algorithm. This
+follows the Monte Carlo error-propagation approach for DEM-derived surface
+derivatives (Oksanen and Sarjakoski, 2005; Raaflaub and Collins, 2006). No
 intermediate slope maps are kept.
 
 <p>
@@ -41,7 +43,8 @@ spatially constant <em>sigma_z</em>, and independent errors between cells.
 The result is a <em>sensitivity assessment under a stated error assumption</em>,
 not a report of real DEM accuracy and not a statistically valid uncertainty
 estimate when errors are spatially correlated (as they typically are in real
-DEMs). Use <em>seed</em> for reproducibility; if omitted, the generated seed
+DEMs; Hunter and Goodchild, 1997; Oksanen and Sarjakoski, 2005). Use
+<em>seed</em> for reproducibility; if omitted, the generated seed
 is recorded in the JSON report.
 
 <p>
@@ -67,6 +70,17 @@ r.slope.aspect elevation=dem@PERMANENT slope=slope_det format=degrees precision=
   <li>Welford, B. P. (1962). Note on a Method for Calculating Corrected Sums of
       Squares and Products. <em>Technometrics</em>, 4(3):419-420.
       DOI: 10.1080/00401706.1962.10490022.</li>
+  <li>Hunter, G. J., and Goodchild, M. F. (1997). Modeling the Uncertainty of
+      Slope and Aspect Estimates Derived from Spatial Databases.
+      <em>Geographical Analysis</em>, 29(1):35-49.
+      DOI: 10.1111/j.1538-4632.1997.tb00944.x.</li>
+  <li>Oksanen, J., and Sarjakoski, T. (2005). Error Propagation of DEM-based
+      Surface Derivatives. <em>Computers &amp; Geosciences</em>, 31(8):1015-1027.
+      DOI: 10.1016/j.cageo.2005.02.014.</li>
+  <li>Raaflaub, L. D., and Collins, M. J. (2006). The Effect of Error in Gridded
+      Digital Elevation Models on the Estimation of Topographic Parameters.
+      <em>Environmental Modelling &amp; Software</em>, 21(5):710-732.
+      DOI: 10.1016/j.envsoft.2005.02.003.</li>
   <li>GRASS Development Team. <em>r.slope.aspect</em> manual,
       https://grass.osgeo.org/grass-stable/manuals/r.slope.aspect.html</li>
 </ul>
