@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "m.webmap.export: A GRASS GIS addon for exporting vector and raster maps to standalone Leaflet and OpenLayers web maps"
+type: software
+authors:
+  - family-names: "Li"
+    given-names: "Dongzhe"
+    email: "2912133411@qq.com"
+version: 1.0.0
+date-released: 2026-12-24
+license: GPL-2.0-or-later
+repository-code: "https://github.com/OSGeo/grass-addons/tree/grass8/src/misc/m.webmap.export"
+url: "https://grass.osgeo.org/grass-stable/manuals/addons/m.webmap.export.html"
+keywords:
+  - GRASS GIS
+  - Leaflet
+  - OpenLayers
+  - web mapping
+  - GeoJSON
+  - open source GIS
+abstract: >-
+  m.webmap.export exports GRASS GIS vector maps, raster maps and their GRASS
+  color tables to a standalone interactive Leaflet or OpenLayers web map with
+  attribute popups, layer switching, legends and optional online basemaps,
+  without requiring a server-side GIS runtime.

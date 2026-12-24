@@ -1,0 +1,106 @@
+<h2>DESCRIPTION</h2>
+
+<em>m.webmap.export</em> exports GRASS GIS vector and raster maps to a
+standalone, interactive web map based on <b>Leaflet</b> or <b>OpenLayers</b>.
+The generated output directory contains <tt>index.html</tt>, a style
+description (<tt>style.json</tt>) and a short hosting note
+(<tt>README.md</tt>), and can be opened directly in a browser or uploaded to
+any static web host without a server-side GIS runtime.
+
+Vector maps are exported with <em>v.out.ogr</em> to GeoJSON including their
+attribute table. Raster maps are exported with <em>r.out.gdal</em> to PNG and
+georeferenced using the map region from <em>r.info</em>. Color tables are read
+from <em>v.colors.out</em> and <em>r.colors.out</em> in JSON format and
+reproduced in the web map as continuous gradients or discrete categories,
+together with an interactive legend. Attribute popups, a layer switcher, an
+optional online basemap and a scale bar are included.
+
+<h2>OPTIONS</h2>
+
+<dl>
+<dt><b>vectors</b></dt>
+<dd>Comma-separated list of vector map names to export.</dd>
+
+<dt><b>rasters</b></dt>
+<dd>Comma-separated list of raster map names to export.</dd>
+
+<dt><b>engine</b></dt>
+<dd>Web mapping library: <i>leaflet</i> (default) or <i>openlayers</i>.</dd>
+
+<dt><b>output</b></dt>
+<dd>Output directory for the generated web map (required).</dd>
+
+<dt><b>title</b></dt>
+<dd>Map title shown in the page header.</dd>
+
+<dt><b>basemap</b></dt>
+<dd>Online basemap: <i>osm</i> (default), <i>cartodb</i>, or <i>none</i>.</dd>
+
+<dt><b>popup_fields</b></dt>
+<dd><i>all</i> (default), <i>none</i>, or a comma-separated list of attribute
+columns to show in feature popups.</dd>
+
+<dt><b>embed</b></dt>
+<dd><i>no</i> (default) writes GeoJSON files into <tt>data/</tt>;
+<i>yes</i> embeds all vector data directly in <tt>index.html</tt> for
+single-file distribution.</dd>
+
+<dt><b>attribution</b></dt>
+<dd>Custom attribution string displayed in the header.</dd>
+</dl>
+
+<h2>EXAMPLES</h2>
+
+Export two vector maps and one raster map with a Leaflet viewer:
+
+<div class="code"><pre>
+m.webmap.export vectors=roads,rivers rasters=elevation \
+    output=/tmp/webmap title="Study area" engine=leaflet
+</pre></div>
+
+Export a single vector map as a self-contained HTML file with the CartoDB
+basemap and OpenLayers:
+
+<div class="code"><pre>
+m.webmap.export vectors=bridges output=/tmp/bridges_map \
+    engine=openlayers basemap=cartodb embed=yes
+</pre></div>
+
+Run the built-in CI/documentation demo without a GRASS session:
+
+<div class="code"><pre>
+python3 m.webmap.export.py --demo /tmp/demo_map --engine leaflet
+python3 m.webmap.export.py --test
+</pre></div>
+
+<h2>NOTES</h2>
+
+<ul>
+<li>Vector geometries are transformed to EPSG:4326 before writing GeoJSON
+using the GDAL Python bindings (<em>osgeo.osr</em>) or <em>pyproj</em> if
+available. If neither is present, the module warns and keeps the project CRS;
+in that case the input project should already be EPSG:4326.</li>
+<li>Raster PNGs are georeferenced as axis-aligned bounding boxes in EPSG:4326.
+For projected coordinate systems this is an approximation of the true
+curved raster border; for exact projected raster serving, publish through an
+OGC WMS/WMTS service instead.</li>
+<li>The generated page loads Leaflet or OpenLayers and optional basemap tiles
+from public CDNs; an internet connection is required for those resources unless
+self-hosted.</li>
+<li>Large vector or raster datasets should be generalized or tiled before
+export to keep browser memory usage reasonable.</li>
+</ul>
+
+<h2>SEE ALSO</h2>
+
+<em>
+<a href="v.out.ogr.html">v.out.ogr</a>,
+<a href="r.out.gdal.html">r.out.gdal</a>,
+<a href="v.colors.out.html">v.colors.out</a>,
+<a href="r.colors.out.html">r.colors.out</a>,
+<a href="m.printws.html">m.printws</a>
+</em>
+
+<h2>AUTHORS</h2>
+
+Dongzhe Li &lt;2912133411@qq.com&gt;
