@@ -54,7 +54,7 @@ python3 m.webmap.export.py --test
 
 ## Output structure
 
-```
+```text
 output/
   index.html     # interactive map (Leaflet or OpenLayers)
   style.json     # machine-readable layer and style metadata

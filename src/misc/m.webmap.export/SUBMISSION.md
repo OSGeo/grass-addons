@@ -8,7 +8,7 @@ This directory is ready to be submitted as a new addon to the official
 
 Copy this entire directory into a fork of `grass-addons`:
 
-```
+```text
 src/misc/m.webmap.export/
   CMakeLists.txt
   Makefile
