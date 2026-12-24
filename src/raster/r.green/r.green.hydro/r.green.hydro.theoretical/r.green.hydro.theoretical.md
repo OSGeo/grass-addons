@@ -62,8 +62,8 @@ and the potential given by the flow coming from the upper portions.
 The maximum potential hydropower for the upstream subbasins is given by
 the energy formula applied to the upstream inflows:  
   
-*E<sub>own\_max</sub> = conv \* g \* η \* Q<sub>up\_hydro</sub> \*
-(H<sub>mean</sub> - H<sub>closure</sub>)*  
+E<sub>own\_max</sub> = conv \* g \* η \* Q<sub>up\_hydro</sub> \*
+(H<sub>mean</sub> - H<sub>closure</sub>)  
 
 where conv is the adimensional conversion factor
 to calculate energy in GWh (conv = 0.00876);  
@@ -84,8 +84,8 @@ the discharge coming from the sides of the downstream lower subbasin and
 the difference between the elevation of the lower subbasin and the
 elevation at the closure point (point B in the figure):  
   
-*E<sub>own\_max</sub> = conv \* g \* η \* Q<sub>aff</sub> \*
-(H<sub>mean</sub> - H<sub>closure</sub>)*  
+E<sub>own\_max</sub> = conv \* g \* η \* Q<sub>aff</sub> \*
+(H<sub>mean</sub> - H<sub>closure</sub>)  
 
 where Q<sub>aff</sub> is the afferent discharge
 (own lower subbasin discharge). The afferent discharge is the
@@ -101,8 +101,8 @@ subbasins and the difference between the elevation of the upstream
 closure point (point A in the figure) and the elevation at the basin
 closure (point B in the figure):  
   
-*E<sub>up\_max</sub> = conv \* g \* η \* ∑Q<sub>up\_hydro</sub> \*
-(H<sub>up\_closure</sub> - H<sub>closure</sub>)*  
+E<sub>up\_max</sub> = conv \* g \* η \* ∑Q<sub>up\_hydro</sub> \*
+(H<sub>up\_closure</sub> - H<sub>closure</sub>)  
 
 where Q<sub>up\_hydro</sub> is the sum of the mean
 annual discharges coming from the upstream subbasins;  
@@ -114,7 +114,7 @@ figure);
 The total maximum hydropower potential of the overall given basin is the
 sum of the different contributions computed at the subbasin level:  
   
-*E<sub>total\_max</sub> = E<sub>own\_max</sub> + E<sub>up\_max</sub>*  
+E<sub>total\_max</sub> = E<sub>own\_max</sub> + E<sub>up\_max</sub>  
   
 ## EXAMPLES
   
