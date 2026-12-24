@@ -76,4 +76,4 @@ Export the same dataset to QGIS, generate the equivalent charts with the Data Pl
 
 ## AUTHORS
 
-付凯, 赣南师范大学 (2026)
+付凯, 赣南师范大学地理与环境学院 (2026)
