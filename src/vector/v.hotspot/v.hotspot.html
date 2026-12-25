@@ -1,0 +1,120 @@
+<h2>DESCRIPTION</h2>
+
+<em>v.hotspot</em> computes three complementary spatial autocorrelation
+statistics for a numeric attribute column of a vector map:
+
+<ul>
+<li><b>Global Moran's I</b> measures overall spatial clustering across the
+whole study area. Its expectation under spatial randomness is
+<code>-1 / (n - 1)</code>; values above the expectation indicate positive
+spatial autocorrelation (similar values cluster together) and values below
+it indicate spatial dispersion.</li>
+<li><b>Anselin Local Moran's I (LISA)</b> identifies local clusters and
+spatial outliers for each feature. Significant positive values are
+classified as <code>HH</code> (high value surrounded by high values) or
+<code>LL</code> (low surrounded by low); significant negative values are
+classified as <code>HL</code> (high outlier) or <code>LH</code> (low
+outlier). Insignificant features are labelled <code>NS</code>.</li>
+<li><b>Getis-Ord Gi*</b> detects statistically significant hot spots
+(high values surrounded by high values, labelled <code>Hot</code>) and cold
+spots (low values surrounded by low values, labelled <code>Cold</code>),
+including each feature itself in its own neighbourhood.</li>
+</ul>
+
+<p>
+Observed values are standardized z-scores, and pseudo p-values are obtained
+by conditional random permutation of the attribute values (the same
+permutations are used for all three statistics). Cluster labels are assigned
+at the significance level given by <b>alpha</b>.
+
+<h2>NOTES</h2>
+<ul>
+<li>Requires <b>numpy</b> (bundled with standard GRASS GIS installations);
+no SciPy or external spatial statistics package is needed.</li>
+<li>With <b>weight=adjacency</b> (default), the spatial weights matrix is
+built from 4-neighbour (rook) shared borders of a rasterized category map at
+resolution <code>max(width, height) / grid</code>. Increase <b>grid</b> for
+datasets containing many small polygons so that shared borders are not
+missed. The adjacency relation is binary and symmetric before
+standardization; diagonal weights are zero for Moran's I and LISA and one
+for Gi*.</li>
+<li>With <b>weight=knn</b>, each feature is linked to its <b>k</b> nearest
+centroids (asymmetric, no self-weight for Moran's I and LISA). This mode
+also works for point vector maps.</li>
+<li><b>standardize=row</b> (default) divides each row of the weights matrix
+by its row sum; <b>standardize=none</b> keeps binary weights. Features with
+no neighbours have a zero row and are reported as <code>NS</code>.</li>
+<li>At least three features with finite, non-constant values are required.
+The analytical variance of global Moran's I uses the Cliff-Ord normal
+approximation and can degenerate on very small samples; the permutation
+z-score and pseudo p-value are the primary inference in that case. Setting
+<b>permutations=0</b> skips local significance testing and reports only the
+analytical global test.</li>
+<li>The output vector map is a copy of the input map with nine additional
+attribute columns: <code>z_score</code>, <code>lag_z</code>,
+<code>lisa_i</code>, <code>lisa_z</code>, <code>lisa_p</code>,
+<code>lisa_cl</code>, <code>gi_z</code>, <code>gi_p</code>,
+<code>gi_cl</code>. The input map and its attribute table are never
+modified. All column names are at most 10 characters for DBF
+compatibility.</li>
+<li><b>stats</b> writes one CSV row per feature with the same values plus
+the original attribute, and <b>global_csv</b> writes one row summarizing
+global Moran's I. With the <b>-g</b> flag only global Moran's I is computed
+and no output vector map is created.</li>
+<li>On Windows, <code>g.extension</code> cannot install from a local source
+directory. Copy <code>v.hotspot.py</code> to
+<code>%APPDATA%\Roaming\GRASS8\addons\scripts\</code>, the HTML manual to
+<code>...\addons\docs\html\</code>, and create a launcher
+<code>...\addons\bin\v.hotspot.bat</code> invoking the Python script.
+Once merged into the official add-ons repository, Windows binaries are
+distributed by GRASS CI and plain <code>g.extension</code> installation
+works.</li>
+</ul>
+
+<h2>EXAMPLE</h2>
+<p>Hotspot analysis of total population in the North Carolina census sample
+dataset (rook adjacency, 999 permutations):</p>
+<pre><code>
+v.hotspot input=census column=TOTAL_POP output=census_hotspots \
+    grid=1024 permutations=999 alpha=0.05 \
+    stats=census_hotspot_stats.csv global_csv=census_global_moran.csv
+</code></pre>
+
+<p>Inspect the LISA cluster and Gi* hotspot classes:</p>
+<pre><code>
+v.db.select map=census_hotspots columns=cat,TOTAL_POP,lisa_cl,gi_cl,gi_p
+</code></pre>
+
+<p>Compute only global Moran's I with k-nearest-neighbour weights:</p>
+<pre><code>
+v.hotspot -g input=census column=TOTAL_POP weight=knn k=6 \
+    global_csv=census_global_moran_knn.csv
+</code></pre>
+
+<h2>SEE ALSO</h2>
+<p>
+<a href="r.object.spatialautocor.html">r.object.spatialautocor</a>,
+<a href="v.nnstat.html">v.nnstat</a>,
+<a href="v.to.rast.html">v.to.rast</a>,
+<a href="v.report.html">v.report</a>,
+<a href="v.db.select.html">v.db.select</a>
+</p>
+
+<h2>REFERENCES</h2>
+<p>Moran, P. A. P. (1950). Notes on continuous stochastic phenomena.
+<i>Biometrika</i> 37(1/2), 17-23.</p>
+
+<p>Anselin, L. (1995). Local indicators of spatial association - LISA.
+<i>Geographical Analysis</i> 27(2), 93-115.</p>
+
+<p>Getis, A. &amp; Ord, J. K. (1992). The analysis of spatial association by
+use of distance statistics. <i>Geographical Analysis</i> 24(3), 189-206.</p>
+
+<p>Ord, J. K. &amp; Getis, A. (1995). Local spatial autocorrelation
+statistics: distributional issues and an application.
+<i>Geographical Analysis</i> 27(4), 286-306.</p>
+
+<h2>AUTHORS</h2>
+<p>曾祥帆 (Xiangfan Zeng)<br>
+School of Geography and Environmental Planning, Gannan Normal University<br>
+Supervisor: 王德辉 (Dehui Wang)</p>
