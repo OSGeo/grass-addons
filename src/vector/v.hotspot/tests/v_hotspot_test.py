@@ -1,6 +1,7 @@
 """End-to-end tests for v.hotspot on synthetic vector data."""
 
 import csv
+import math
 
 import pytest
 import grass.script as gs
@@ -102,3 +103,24 @@ def test_hotspot_knn_mode(four_areas_session):
     )
     attrs = gs.vector_db_select("four_areas_knn", columns="cat,gi_cl", env=session.env)
     assert len(attrs["values"]) == 4
+
+
+def test_hotspot_knn_centroid_modes(four_areas_session, tmp_path):
+    session = four_areas_session
+    for kind in ("geometric", "topological"):
+        global_csv = tmp_path / ("global_%s.csv" % kind)
+        gs.run_command(
+            "v.hotspot",
+            flags="g",
+            input="four_areas",
+            column="POP",
+            weight="knn",
+            k=2,
+            centroid=kind,
+            global_csv=str(global_csv),
+            env=session.env,
+        )
+        with global_csv.open(newline="", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        assert len(rows) == 1
+        assert math.isfinite(float(rows[0]["morans_i"]))
