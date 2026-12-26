@@ -26,7 +26,10 @@ at the significance level given by **alpha**.
 ## NOTES
 
 - Requires **numpy** (bundled with standard GRASS GIS installations); no
-  SciPy or external spatial statistics package is needed.
+  SciPy or external spatial statistics package is needed. The default
+  **centroid=geometric** additionally requires the **v.centerpoint** add-on
+  (`g.extension extension=v.centerpoint`); **centroid=topological** and
+  **weight=adjacency** do not.
 - With **weight=adjacency** (default), the spatial weights matrix is built
   from 4-neighbour (rook) shared borders of a rasterized category map at
   resolution `max(width, height) / grid`. Increase **grid** for datasets
@@ -36,9 +39,9 @@ at the significance level given by **alpha**.
 - With **weight=knn**, each feature is linked to its **k** nearest
   representative points (asymmetric, no self-weight for Moran's I and LISA).
   For point maps the point coordinates are used directly. For polygon maps,
-  **centroid=geometric** (default) uses the area-weighted geometric centroid
-  (center of mass, outer rings minus holes), which is the standard
-  representative point for distance-based spatial weights;
+  **centroid=geometric** (default) delegates to `v.centerpoint acenter=mean`
+  for the area-weighted geometric centroid (center of mass), which is the
+  standard representative point for distance-based spatial weights;
   **centroid=topological** uses GRASS's own centroid primitives, which are
   guaranteed to lie inside each polygon but are not the center of mass. When
   a geometric centroid falls outside a concave polygon, the module emits a
@@ -96,6 +99,7 @@ v.hotspot -g input=census column=TOTAL_POP weight=knn k=6 \
 ## SEE ALSO
 
 *[r.object.spatialautocor](https://grass.osgeo.org/grass-stable/manuals/r.object.spatialautocor.html),
+[v.centerpoint](https://grass.osgeo.org/grass-stable/manuals/addons/v.centerpoint.html),
 [v.nnstat](https://grass.osgeo.org/grass-stable/manuals/v.nnstat.html),
 [v.to.rast](https://grass.osgeo.org/grass-stable/manuals/v.to.rast.html),
 [v.report](https://grass.osgeo.org/grass-stable/manuals/v.report.html),
