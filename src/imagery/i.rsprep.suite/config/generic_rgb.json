@@ -1,0 +1,37 @@
+{
+  "bands": [
+    {
+      "name": "R",
+      "resolution_m": 10.0,
+      "wavelength_um": 0.665
+    },
+    {
+      "name": "G",
+      "resolution_m": 10.0,
+      "wavelength_um": 0.56
+    },
+    {
+      "name": "B",
+      "resolution_m": 10.0,
+      "wavelength_um": 0.49
+    }
+  ],
+  "cirrus_um": null,
+  "description": "Generic 3-band RGB (UAV / consumer camera)",
+  "modality": "optical",
+  "name": "generic_rgb",
+  "optical_bands": [
+    "R",
+    "G",
+    "B"
+  ],
+  "pan_band": null,
+  "pixel_size_m": 10.0,
+  "quantification": null,
+  "radiometric_offset_dn": 0.0,
+  "saturation_dn": 65535.0,
+  "sensor_altitude_m": 500000.0,
+  "wv_absorption_um": null,
+  "wv_capable": false,
+  "wv_windows_um": []
+}

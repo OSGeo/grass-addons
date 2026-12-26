@@ -1,0 +1,49 @@
+{
+  "name": "zy3_mux",
+  "description": "ZY-3 Multispectral 4-band + PAN (6 m / 2.1 m)",
+  "sensor_altitude_m": 506000.0,
+  "pixel_size_m": 6.0,
+  "quantification": 10000.0,
+  "saturation_dn": 65535.0,
+  "radiometric_offset_dn": 0.0,
+  "wv_capable": false,
+  "wv_windows_um": [],
+  "wv_absorption_um": null,
+  "cirrus_um": null,
+  "pan_band": "P",
+  "optical_bands": [
+    "B1",
+    "B2",
+    "B3",
+    "B4"
+  ],
+  "bands": [
+    {
+      "name": "B1",
+      "wavelength_um": 0.45,
+      "resolution_m": 6
+    },
+    {
+      "name": "B2",
+      "wavelength_um": 0.54,
+      "resolution_m": 6
+    },
+    {
+      "name": "B3",
+      "wavelength_um": 0.66,
+      "resolution_m": 6
+    },
+    {
+      "name": "B4",
+      "wavelength_um": 0.83,
+      "resolution_m": 6
+    },
+    {
+      "name": "P",
+      "wavelength_um": 0.59,
+      "resolution_m": 1.5,
+      "is_pan": true
+    }
+  ],
+  "pan_resolution_m": 1.5
+}

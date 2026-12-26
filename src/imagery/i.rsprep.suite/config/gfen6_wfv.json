@@ -1,0 +1,70 @@
+{
+  "bands": [
+    {
+      "name": "B1",
+      "resolution_m": 16.0,
+      "wavelength_um": 0.45
+    },
+    {
+      "name": "B2",
+      "resolution_m": 16.0,
+      "wavelength_um": 0.54
+    },
+    {
+      "name": "B3",
+      "resolution_m": 16.0,
+      "wavelength_um": 0.66
+    },
+    {
+      "name": "B4",
+      "resolution_m": 16.0,
+      "wavelength_um": 0.83
+    },
+    {
+      "name": "B5",
+      "resolution_m": 16.0,
+      "wavelength_um": 0.705
+    },
+    {
+      "name": "B6",
+      "resolution_m": 16.0,
+      "wavelength_um": 0.74
+    },
+    {
+      "name": "B7",
+      "resolution_m": 16.0,
+      "wavelength_um": 0.783
+    },
+    {
+      "name": "B8",
+      "resolution_m": 16.0,
+      "wavelength_um": 0.945
+    }
+  ],
+  "cirrus_um": null,
+  "description": "GF-6 WFV 8-band wide-field (16 m)",
+  "modality": "optical",
+  "name": "gfen6_wfv",
+  "optical_bands": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7",
+    "B8"
+  ],
+  "pan_band": null,
+  "pixel_size_m": 16.0,
+  "quantification": 10000.0,
+  "radiometric_offset_dn": 0.0,
+  "saturation_dn": 65535.0,
+  "sensor_altitude_m": 645000.0,
+  "wv_absorption_um": 0.945,
+  "wv_capable": true,
+  "wv_windows_um": [
+    0.83,
+    0.83
+  ]
+}

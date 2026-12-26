@@ -1,0 +1,198 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+ <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+ <meta name="Author" content="LanQi, School of Gannan Normal University">
+ <meta http-equiv="content-language" content="en-us">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>i.rsprep.suite - GRASS manual</title>
+ <meta name="description" content="i.rsprep.suite: Integrated full-chain optical remote-sensing preprocessing suite for GRASS GIS">
+ <meta name="keywords" content="imagery, atmospheric correction, workflow, preprocessing, surface reflectance">
+ <link rel="stylesheet" href="grassdocs.css" type="text/css">
+</head>
+<body bgcolor="white">
+<div id="container">
+<hr class="header">
+<h2>NAME</h2>
+<p><em><b>i.rsprep.suite</b></em> - Single unified GRASS GIS module for full-chain
+remote-sensing preprocessing with automatic CRS adaptation, in-process fused
+execution, research-grade lossless deliverables and zero-touch client delivery.</p>
+
+<h2>KEYWORDS</h2>
+<p>imagery, atmospheric correction, workflow, preprocessing, surface reflectance</p>
+
+<h2>SYNOPSIS</h2>
+<p><b>i.rsprep.suite --help</b><br>
+<b>i.rsprep.suite</b> [-<b>dabxk</b>] <b>input=</b>name[,name,...] <b>output=</b>name
+[<b>target_crs=</b>name] [<b>resampling=</b>bilinear|nearest|cubic|average]
+[<b>sensor=</b>auto|name] [<b>steps=</b>list]
+[<b>atm_method=</b>physical|quac|auto] [<b>dem=</b>name]
+[<b>reference=</b>name] [<b>rpc=</b>name] [<b>pan=</b>name]
+[<b>qa_band=</b>name] [<b>export_dir=</b>name] [<b>provenance=</b>name]
+[<b>quality=</b>fast|standard|research] [<b>outputs=</b>both|geotiff|grass]
+[<b>quantification=</b>value] [<b>sza=</b>value] [<b>solar_az=</b>value]
+[<b>wv=</b>value] [<b>aot=</b>value]
+[--<b>help</b>] [--<b>verbose</b>] [--<b>quiet</b>] [--<b>ui</b>]</p>
+
+<h2><a name="description">DESCRIPTION</a></h2>
+<p><b>i.rsprep.suite</b> is the <b>only</b> GRASS module shipped by this plugin.
+All previously independent <i>i.physac.*</i> and <i>i.rsprep.*</i> steps are
+fused into this one module and its six internal libraries; use <b>steps=</b> to
+restrict processing to a subset of the chain. The caller supplies only the raw
+data path and a result directory; the module automatically performs:</p>
+<ol>
+<li><b>CRS adaptation</b> - detect the CRS of input GeoTIFFs and/or scene
+metadata and compare with the active GRASS Location. When they differ, a
+temporary GRASS Location matching the input CRS is created automatically,
+the chain is executed inside that Location, and delivered GeoTIFFs are
+reprojected to <b>target_crs</b> (default: the caller's current session CRS).
+Temporary Locations are removed unless <b>-k</b> is set.</li>
+<li><b>Controlled scene discovery</b> - sensor identification across the
+<b>12 controlled data-source groups</b> (49 presets, 386 aliases), official
+metadata first, filename aliases second, GDAL/ENVI wavelength tags third, and
+spectral-role inference last. Out-of-scope sensors degrade to a generic
+spectral channel with an explicit <tt>source_scope</tt> fallback notice, so
+no mismatched radiative-transfer preset is ever applied. Product-level
+detection (L1C / L2A / TOA / BOA / DN), band ordering, QA/pan/DEM/RPC
+discovery, and solar geometry estimation from scene centre plus sensing time
+when metadata is absent are all automatic.</li>
+<li><b>Fused in-process execution</b> - the scene is read once into a single
+float32 cube and processed sequentially through radiometric calibration,
+cloud/shadow/snow/water QA, geometric correction, APDA water-vapour and DDV
+AOT retrieval, physical/QUAC atmospheric correction, cirrus and optional
+adjacency handling, topographic correction, pan-sharpening, and quality
+assessment. Repeated GRASS addon launches and intermediate raster I/O are
+eliminated; GRASS raster import uses a single <i>r.in.gdal</i> VRT read plus
+one batched <i>g.rename</i> instead of one process start per band.</li>
+<li><b>Automatic degradation</b> - missing DEM, pan, RPC, QA band or metadata
+never aborts the run; APDA out-of-range or DDV saturation falls back to
+climatological values (WV 2.0 g/cm2, AOT550 0.15) or QUAC, and every fallback
+is recorded in provenance and manifest. Strong absorption channels with
+atmospheric transmission below 0.03 (e.g. the 1.375 um Sentinel-2 cirrus band)
+are reported as NODATA in the surface-reflectance product while remaining
+available for upstream cirrus QA, avoiding non-physical reflectance inversion.</li>
+<li><b>Research-grade delivery</b> - <b>quality=research</b> (default) writes
+float32 surface reflectance with DEFLATE lossless compression, floating-point
+predictor, tiled BigTIFF-safe layout and overviews for large scenes, plus full
+scientific GDAL tags, <tt>*_quality_report.json</tt>, <tt>*_qa.json</tt> /
+<tt>*_qa.html</tt>, <tt>manifest.json</tt> and <tt>*_provenance.json</tt>.
+No resampling or downsampling is applied.</li>
+</ol>
+
+<h2><a name="flags">FLAGS</a></h2>
+<p><b>-d</b> - dry run (plan and provenance only)<br>
+<b>-a</b> - atmospheric adjacency PSF deconvolution<br>
+<b>-b</b> - force MODIS bowtie geometric correction<br>
+<b>-x</b> - skip GeoTIFF export<br>
+<b>-k</b> - keep the temporary GRASS Location created for CRS adaptation</p>
+
+<h2><a name="parameters">PARAMETERS</a></h2>
+<p><b>quality=fast|standard|research</b> - precision and delivery profile.
+<b>research</b> (default) uses the dense 6S-style LUT grid, 12 APDA iterations,
+reflectance validity QC and lossless float32 GeoTIFF output; <b>fast</b> trades
+a denser grid for speed on large archives. All profiles preserve the original
+grid and CRS.</p>
+<p><b>outputs=both|geotiff|grass</b> - <b>both</b> (default) delivers both
+GeoTIFF files and GRASS raster maps in the current mapset; <b>geotiff</b>
+skips GRASS raster import entirely for the lightest I/O; <b>grass</b> writes
+GRASS raster maps only.</p>
+<p><b>steps=</b> - optional comma-separated subset of
+<tt>meta,calibrate,cloud,geo,atmospheric,topo,mosaic,pansharp,qa</tt> for
+expert control without launching separate modules.</p>
+
+<h2><a name="notes">NOTES</a></h2>
+<p><b>target_crs=session</b> keeps the caller's GRASS session projection for
+delivered GeoTIFFs while performing physical calculations in the input's
+native projection; <b>target_crs=source</b> preserves the native projection
+without reprojection; <b>target_crs=EPSG:xxxx</b> delivers an arbitrary target
+CRS. When no CRS mismatch exists, no temporary Location is created.</p>
+<p>This is a single-module plugin: no separate atomic add-ons need to be
+installed or invoked. Runtime performance is dominated by the single cube read
+and two GRASS import processes, keeping CPU, memory and disk pressure low.</p>
+<p>Optional Python dependencies are NumPy, SciPy and rasterio (Python >= 3.9).
+Install them in the GRASS Python environment with
+<tt>pip install numpy scipy rasterio</tt>. They are imported only after the
+GRASS parser interface is initialized, so <tt>--help</tt> and
+<tt>--interface-description</tt> work even when these packages are absent.
+All QA, provenance and quality reports are written directly into the delivery
+directory, leaving the working directory untouched.</p>
+
+<h2><a name="examples">EXAMPLES</a></h2>
+<pre>
+# Zero-touch research-grade run; adapts CRS and reprojects deliverables to session CRS
+i.rsprep.suite input=/data/S2A_MSIL1C_T50RNU/ output=/results/scene01
+
+# GeoTIFF only (lightest I/O for large archives)
+i.rsprep.suite input=/data/S2A_MSIL1C_T50RNU/ output=/results/scene01 outputs=geotiff
+
+# Explicit step subset, apply adjacency correction, preserve source projection
+i.rsprep.suite -a input=/data/LC08_L1TP_.../ output=/results/l8 target_crs=source steps=calibrate,cloud,atmospheric,qa
+
+# Deliver in a specific UTM zone
+i.rsprep.suite input=/data/scene.tif output=/results/out target_crs=EPSG:32650
+</pre>
+
+<h2><a name="supported-data-sources">SUPPORTED DATA SOURCES</a></h2>
+<p>The runtime scope is controlled to 12 data-source groups; a single multi-band
+GeoTIFF, a directory of single-band rasters, a semicolon-separated multi-scene
+list, ENVI BSQ/HDR or any GDAL-readable imagery (JP2, IMG, HDF, NetCDF) are
+accepted. Out-of-scope sensors are processed through the generic spectral
+channel with an explicit notice rather than being forced into an inappropriate
+sensor preset.</p>
+<table border="1" cellpadding="4" cellspacing="0">
+<tr><th>Controlled group</th><th>Series covered</th></tr>
+<tr><td>Sentinel-2 (ESA)</td><td>Sentinel-2 MSI L1C / L2A (B1-B12, B8A)</td></tr>
+<tr><td>Sentinel-1 (ESA)</td><td>Sentinel-1 SAR GRD / SLC (IW, EW, SM)</td></tr>
+<tr><td>Landsat-8 / 9 (USGS/NASA)</td><td>OLI / TIRS collection 1 &amp; 2</td></tr>
+<tr><td>MODIS / VIIRS (NASA)</td><td>Terra/Aqua MODIS, Suomi NPP / NOAA-20/21 VIIRS</td></tr>
+<tr><td>高分系列 GF</td><td>GF-1/2/4/5/6/7 (PMS, WFV, MUX, VIMS, HSI)</td></tr>
+<tr><td>HJ 环境星</td><td>HJ-1A/1B CCD &amp; HSI, HJ-2 CCD/IRS</td></tr>
+<tr><td>ZY 资源卫星</td><td>ZY-1 02C, ZY-2, ZY-3 MUX/TLC/HSI, ZY-4</td></tr>
+<tr><td>SAR 雷达影像</td><td>GF-3, RADARSAT, TerraSAR-X, COSMO-SkyMed, Capella, ICEYE, generic SAR</td></tr>
+<tr><td>高分辨率商业影像</td><td>WorldView-2/3/4, IKONOS, GeoEye-1, Pleiades Neo, SkySat, Jilin-1, SuperView, Beijing-2/3</td></tr>
+<tr><td>SPOT</td><td>SPOT-5/6/7 HRG, Pleiades</td></tr>
+<tr><td>QuickBird</td><td>QuickBird, EarlyBird</td></tr>
+<tr><td>无人机影像</td><td>DJI / Phantom / Mavic / Matrice RGB &amp; multispectral, generic UAV</td></tr>
+</table>
+<p><b>Modality-aware degradation:</b> VNIR/SWIR optical and hyperspectral data
+run the full physical chain (APDA water vapour, DDV AOT, 6S/MODTRAN-style LUT,
+cirrus, adjacency, topographic and pan-sharpening). SAR and thermal infrared
+data are detected explicitly and skip optical reflectance calibration,
+spectral cloud classification and VNIR/SWIR atmospheric inversion, while
+still delivering calibrated/masked geometry, terrain processing, QA reports
+and GeoTIFF products. Every skipped step and inferred parameter is recorded
+in <tt>manifest.json</tt> and <tt>*_provenance.json</tt>.</p>
+
+<h2><a name="references">REFERENCES</a></h2>
+<p>Vermote, E. F., Tanre, D., Deuze, J. L., Herman, M., &amp; Morcette, J.-J.
+(1997). Second simulation of the satellite signal in the solar spectrum, 6S:
+An overview. <i>IEEE Transactions on Geoscience and Remote Sensing</i>, 35(3),
+675-686.</p>
+<p>Berk, A., Anderson, G. P., Acharya, P. K., et al. (1998). MODTRAN4 radiative
+transfer modeling for atmospheric correction. <i>SPIE Proceedings</i>, 3481,
+348-353.</p>
+<p>Kaufman, Y. J., Tanre, D., &amp; Boucher, O. (1997). A satellite view of
+aerosols in the climate system. <i>Nature</i>, 388, 215-223.</p>
+<p>Bernstein, L. S., Adler-Golden, S. M., Richtsmeier, S. C., et al. (2012).
+Quick Atmospheric Correction (QUAC) for visible and near-infrared spectra.
+<i>SPIE Proceedings</i>, 8390, 83900C.</p>
+<p>Muller-Wilm, U., Louis, J., Richter, R., Gascon, F., &amp; Niezette, M.
+(2019). Sentinel-2 Level 2A prototype processor: Algorithm and validation.
+<i>IEEE Journal of Selected Topics in Applied Earth Observations and Remote
+Sensing</i>, 12(6), 2029-2039.</p>
+
+<h2><a name="see-also">SEE ALSO</a></h2>
+<p><i>i.atcorr</i>, <i>r.in.gdal</i>, <i>r.proj</i></p>
+<h2><a name="authors">AUTHORS</a></h2>
+<p><b>LanQi</b><br>School of Gannan Normal University</p>
+<h2><a name="advisor">ADVISOR</a></h2>
+<p>Associate Professor Wang Dehui from Gannan Normal University</p>
+<h2><a name="acknowledgement">ACKNOWLEDGEMENT</a></h2>
+<p>Acknowledgement: Thanks to Associate Professor Wang Dehui from Gannan Normal University for the guidance of this work.</p>
+<h2><a name="copyright">COPYRIGHT</a></h2>
+<p>Copyright (C) 2026 LanQi (School of Gannan Normal University）. Version 1.0.0.<br>
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 2 of the License, or (at your option) any later version (GPL-2.0-or-later). It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE file for details.</p>
+<hr class="header">
+</div>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "bands": [
+    {
+      "name": "VV",
+      "resolution_m": 10.0,
+      "wavelength_um": 0.0555
+    }
+  ],
+  "cirrus_um": null,
+  "description": "Generic SAR backscatter (non-optical)",
+  "modality": "sar",
+  "name": "generic_sar",
+  "optical_bands": [
+    "VV"
+  ],
+  "pan_band": null,
+  "pixel_size_m": 10.0,
+  "quantification": null,
+  "radiometric_offset_dn": 0.0,
+  "saturation_dn": 65535.0,
+  "sensor_altitude_m": 700000.0,
+  "wv_absorption_um": null,
+  "wv_capable": false,
+  "wv_windows_um": []
+}

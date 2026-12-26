@@ -1,0 +1,27 @@
+{
+  "name": "landsat8_oli",
+  "description": "Landsat-8 OLI Level-1 TOA reflectance, bands B2-B7 and B9",
+  "sensor_altitude_m": 705000.0,
+  "pixel_size_m": 30.0,
+  "pan_resolution_m": 15.0,
+  "quantification": null,
+  "saturation_dn": 65535.0,
+  "radiometric_offset_dn": 0.0,
+  "wv_capable": false,
+  "wv_note": "OLI has no 940 nm absorption band; supply water vapor from an external source (e.g. MODIS or reanalysis) via wv=",
+  "wv_windows_um": [0.865, 1.609],
+  "wv_absorption_um": null,
+  "cirrus_um": 1.373,
+  "pan_band": "B8",
+  "optical_bands": ["B2", "B3", "B4", "B5", "B6", "B7"],
+  "bands": [
+    {"name": "B2", "wavelength_um": 0.482, "solar_irradiance": 1930.0},
+    {"name": "B3", "wavelength_um": 0.561, "solar_irradiance": 1863.0},
+    {"name": "B4", "wavelength_um": 0.655, "solar_irradiance": 1566.0},
+    {"name": "B5", "wavelength_um": 0.865, "solar_irradiance": 1372.0},
+    {"name": "B6", "wavelength_um": 1.609, "solar_irradiance": 1051.0},
+    {"name": "B7", "wavelength_um": 2.201, "solar_irradiance": 863.0},
+    {"name": "B8", "wavelength_um": 0.590, "solar_irradiance": 1913.0, "resolution_m": 15, "is_pan": true},
+    {"name": "B9", "wavelength_um": 1.373, "solar_irradiance": 366.0}
+  ]
+}

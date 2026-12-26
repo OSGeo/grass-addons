@@ -1,0 +1,67 @@
+{
+  "bands": [
+    {
+      "name": "B1",
+      "resolution_m": 3.7,
+      "wavelength_um": 0.443
+    },
+    {
+      "name": "B2",
+      "resolution_m": 3.7,
+      "wavelength_um": 0.49
+    },
+    {
+      "name": "B3",
+      "resolution_m": 3.7,
+      "wavelength_um": 0.531
+    },
+    {
+      "name": "B4",
+      "resolution_m": 3.7,
+      "wavelength_um": 0.565
+    },
+    {
+      "name": "B5",
+      "resolution_m": 3.7,
+      "wavelength_um": 0.611
+    },
+    {
+      "name": "B6",
+      "resolution_m": 3.7,
+      "wavelength_um": 0.665
+    },
+    {
+      "name": "B7",
+      "resolution_m": 3.7,
+      "wavelength_um": 0.705
+    },
+    {
+      "name": "B8",
+      "resolution_m": 3.7,
+      "wavelength_um": 0.865
+    }
+  ],
+  "cirrus_um": null,
+  "description": "PlanetScope SuperDove 8-band (3.7 m)",
+  "modality": "optical",
+  "name": "superdove",
+  "optical_bands": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7",
+    "B8"
+  ],
+  "pan_band": null,
+  "pixel_size_m": 3.7,
+  "quantification": 10000.0,
+  "radiometric_offset_dn": 0.0,
+  "saturation_dn": 65535.0,
+  "sensor_altitude_m": 475000.0,
+  "wv_absorption_um": null,
+  "wv_capable": false,
+  "wv_windows_um": []
+}

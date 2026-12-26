@@ -1,0 +1,42 @@
+{
+  "name": "grass-rsprep-suite",
+  "title": "i.rsprep.suite Unified Remote-Sensing Full-Chain Preprocessing Plugin for GRASS GIS",
+  "description": "Single unified full-chain optical remote-sensing preprocessing module for GRASS GIS: 12 controlled data-source groups, automatic sensor/metadata/geometry discovery, automatic CRS adaptation via temporary GRASS location, radiometric calibration, cloud/shadow/snow QA, geometric correction, APDA water vapour and DDV AOT retrieval, 6S/MODTRAN-style physical atmospheric correction, cirrus removal, adjacency correction, topographic correction, pan-sharpening, mosaicking, research-grade lossless float32 GeoTIFF export and scientific quality reporting.",
+  "version": "1.0.0",
+  "author": "LanQi",
+  "organization": "School of Gannan Normal University",
+  "advisor": "Associate Professor Wang Dehui from Gannan Normal University",
+  "acknowledgement": "Acknowledgement: Thanks to Associate Professor Wang Dehui from Gannan Normal University for the guidance of this work.",
+  "copyright": "Copyright (C) 2026 LanQi (School of Gannan Normal University）",
+  "license": "GPL-2.0-or-later",
+  "license_file": "LICENSE",
+  "spdx": "GPL-2.0-or-later",
+  "grass_min_version": "8.2",
+  "grass_tested_version": "8.6.0",
+  "architecture": "single unified addon backed by internal libraries",
+  "entry_points": [
+    "i.rsprep.suite"
+  ],
+  "modules": [
+    "i.rsprep.suite"
+  ],
+  "libraries": [
+    "physac_core.py",
+    "rsprep_auto.py",
+    "rsprep_core.py",
+    "rsprep_crs.py",
+    "rsprep_fusion.py",
+    "rsprep_sources.py"
+  ],
+  "source_scope_groups": 12,
+  "sensor_presets": 49,
+  "generic_fallback_presets": 4,
+  "sensor_aliases": 386,
+  "keywords": [
+    "imagery",
+    "atmospheric correction",
+    "workflow",
+    "preprocessing",
+    "surface reflectance"
+  ]
+}
