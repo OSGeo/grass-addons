@@ -142,6 +142,7 @@ import gettext
 import json
 import math
 import os
+import shutil
 import sys
 import tempfile
 
@@ -575,80 +576,10 @@ def _read_centroids(vector, layer):
     return centroids
 
 
-def _ring_moments(ring):
-    """Return (twice signed area, x moment, y moment) of a closed ring."""
-    a2 = 0.0
-    mx = 0.0
-    my = 0.0
-    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
-        cross = x0 * y1 - x1 * y0
-        a2 += cross
-        mx += (x0 + x1) * cross
-        my += (y0 + y1) * cross
-    return a2, mx, my
-
-
-def _polygon_geometric_centroid(geom):
-    """Area-weighted centroid of a GeoJSON Polygon or MultiPolygon geometry."""
-    if geom.get("type") == "Polygon":
-        polygons = [geom.get("coordinates", [])]
-    elif geom.get("type") == "MultiPolygon":
-        polygons = geom.get("coordinates", [])
-    else:
-        return None
-    a2_total = 0.0
-    mx_total = 0.0
-    my_total = 0.0
-    for rings in polygons:
-        if not rings:
-            continue
-        outer_sign = 1.0 if _ring_moments(rings[0])[0] >= 0 else -1.0
-        for idx, ring in enumerate(rings):
-            a2, mx, my = _ring_moments(ring)
-            if idx > 0 and a2 * outer_sign > 0:
-                a2, mx, my = -a2, -mx, -my
-            a2_total += a2
-            mx_total += mx
-            my_total += my
-    if abs(a2_total) <= 0:
-        return None
-    return mx_total / (3.0 * a2_total), my_total / (3.0 * a2_total)
-
-
-def _point_in_ring(pt, ring):
-    """Ray-casting test for a closed ring."""
-    x, y = pt
-    inside = False
-    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
-        if (y0 > y) != (y1 > y):
-            xint = x0 + (y - y0) * (x1 - x0) / (y1 - y0)
-            if x < xint:
-                inside = not inside
-    return inside
-
-
-def _point_in_geometry(pt, geom):
-    """Return True when pt lies inside an outer ring and outside all holes."""
-    if geom.get("type") == "Polygon":
-        polygons = [geom.get("coordinates", [])]
-    elif geom.get("type") == "MultiPolygon":
-        polygons = geom.get("coordinates", [])
-    else:
-        return True
-    for rings in polygons:
-        if not rings:
-            continue
-        if _point_in_ring(pt, rings[0]) and not any(
-            _point_in_ring(pt, hole) for hole in rings[1:]
-        ):
-            return True
-    return False
-
-
-def _read_ogr_geometries(vector, layer, feature_type):
-    """Return {cat: GeoJSON geometry} from a temporary OGR export."""
+def _read_ogr_points(vector, layer, feature_type="point"):
+    """Return {cat: (x, y)} from a temporary OGR point export."""
     with tempfile.TemporaryDirectory() as td:
-        path = os.path.join(td, "features.geojson")
+        path = os.path.join(td, "points.geojson")
         gs.run_command(
             "v.out.ogr",
             input=vector,
@@ -660,50 +591,77 @@ def _read_ogr_geometries(vector, layer, feature_type):
         )
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
-    out = {}
+    points = {}
     for feat in data.get("features", []):
         props = feat.get("properties") or {}
-        if "cat" not in props:
-            continue
-        out[int(props["cat"])] = feat.get("geometry") or {}
-    return out
+        geom = feat.get("geometry") or {}
+        if "cat" in props and geom.get("type") == "Point":
+            x, y = geom["coordinates"][:2]
+            points[int(props["cat"])] = (float(x), float(y))
+    return points
 
 
-def _read_representative_points(vector, layer, is_polygon, centroid_kind):
+def _read_geometric_centroids(vector, layer, tmp_name):
+    """Return area-weighted geometric centroids via the v.centerpoint add-on."""
+    if shutil.which("v.centerpoint") is None:
+        gs.fatal(
+            _(
+                "centroid=geometric requires the v.centerpoint add-on; "
+                "install it with g.extension extension=v.centerpoint"
+            )
+        )
+    gs.run_command(
+        "v.centerpoint",
+        input=vector,
+        layer=layer,
+        type="area",
+        acenter="mean",
+        output=tmp_name,
+        quiet=True,
+    )
+    try:
+        points = _read_ogr_points(tmp_name, 1)
+        inside_name = tmp_name + "_in"
+        gs.run_command(
+            "v.select",
+            ainput=tmp_name,
+            binput=vector,
+            blayer=layer,
+            output=inside_name,
+            operator="within",
+            quiet=True,
+        )
+        try:
+            inside = set(_read_ogr_points(inside_name, 1))
+        finally:
+            gs.run_command(
+                "g.remove", flags="f", type="vector", name=inside_name, quiet=True
+            )
+        fallback = [cat for cat in points if cat not in inside]
+        if fallback:
+            topo = _read_centroids(vector, layer)
+            for cat in fallback:
+                if cat in topo:
+                    points[cat] = topo[cat]
+            gs.warning(
+                _(
+                    "Geometric centroid falls outside the polygon for %d categories; "
+                    "using GRASS topological centroid for these features"
+                )
+                % len(fallback)
+            )
+        return points
+    finally:
+        gs.run_command("g.remove", flags="f", type="vector", name=tmp_name, quiet=True)
+
+
+def _read_representative_points(vector, layer, is_polygon, centroid_kind, tmp_name):
     """Return {cat: (x, y)} representative points for kNN distance weights."""
     if not is_polygon:
-        geoms = _read_ogr_geometries(vector, layer, "point")
-        points = {}
-        for cat, geom in geoms.items():
-            if geom.get("type") == "Point":
-                x, y = geom["coordinates"][:2]
-                points[cat] = (float(x), float(y))
-        return points
+        return _read_ogr_points(vector, layer, "point")
     if centroid_kind == "topological":
         return _read_centroids(vector, layer)
-    geoms = _read_ogr_geometries(vector, layer, "area")
-    points = {}
-    topo = None
-    fallback = []
-    for cat, geom in geoms.items():
-        gc = _polygon_geometric_centroid(geom)
-        if gc is None or not _point_in_geometry(gc, geom):
-            if topo is None:
-                topo = _read_centroids(vector, layer)
-            if cat in topo:
-                fallback.append(cat)
-                points[cat] = topo[cat]
-        else:
-            points[cat] = gc
-    if fallback:
-        gs.warning(
-            _(
-                "Geometric centroid falls outside the polygon for %d categories; "
-                "using GRASS topological centroid for these features"
-            )
-            % len(fallback)
-        )
-    return points
+    return _read_geometric_centroids(vector, layer, tmp_name)
 
 
 def _build_knn_edges(coords, k):
@@ -822,7 +780,9 @@ def main():
         diagonal = False
     else:
         is_polygon = info.get("areas", 0) > 0
-        points = _read_representative_points(inp, layer, is_polygon, centroid_kind)
+        points = _read_representative_points(
+            inp, layer, is_polygon, centroid_kind, "v_hotspot_centroid_%d" % pid
+        )
         coords = [points.get(cat, (np.nan, np.nan)) for cat in cats]
         if any(not (math.isfinite(c[0]) and math.isfinite(c[1])) for c in coords):
             gs.fatal(_("Missing representative point coordinates for some categories"))
