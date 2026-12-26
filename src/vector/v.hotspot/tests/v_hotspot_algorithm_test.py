@@ -120,3 +120,38 @@ def test_knn_weights_asymmetric():
     assert np.allclose(weights.row_sum, np.ones(4))
     assert weights.nnz == 4
     assert weights.row_sum.shape == (4,)
+
+
+def test_polygon_geometric_centroid_with_hole_and_multipolygon():
+    square = [[(0, 0), (4, 0), (4, 4), (0, 4), (0, 0)]]
+    hole = [[(0, 0), (2, 0), (2, 2), (0, 2), (0, 0)]]
+    geom = {"type": "Polygon", "coordinates": [square[0], hole[0]]}
+    cx, cy = v_hotspot._polygon_geometric_centroid(geom)
+    assert cx == pytest.approx(14.0 / 6.0)
+    assert cy == pytest.approx(14.0 / 6.0)
+
+    multi = {
+        "type": "MultiPolygon",
+        "coordinates": [square, [[(10, 0), (12, 0), (12, 2), (10, 2), (10, 0)]]],
+    }
+    cx, cy = v_hotspot._polygon_geometric_centroid(multi)
+    assert cx == pytest.approx((16 * 2 + 11 * 4) / 20.0)
+    assert cy == pytest.approx((16 * 2 + 4 * 1) / 20.0)
+
+
+def test_point_in_geometry_concave_and_hole():
+    l_shape = {
+        "type": "Polygon",
+        "coordinates": [[(0, 0), (4, 0), (4, 1), (1, 1), (1, 4), (0, 4), (0, 0)]],
+    }
+    assert v_hotspot._point_in_geometry((0.5, 0.5), l_shape)
+    assert not v_hotspot._point_in_geometry((3.0, 3.0), l_shape)
+    donut = {
+        "type": "Polygon",
+        "coordinates": [
+            [(0, 0), (4, 0), (4, 4), (0, 4), (0, 0)],
+            [(1, 1), (1, 3), (3, 3), (3, 1), (1, 1)],
+        ],
+    }
+    assert v_hotspot._point_in_geometry((0.5, 0.5), donut)
+    assert not v_hotspot._point_in_geometry((2.0, 2.0), donut)
