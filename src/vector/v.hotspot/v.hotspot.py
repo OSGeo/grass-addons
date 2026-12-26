@@ -601,6 +601,59 @@ def _read_ogr_points(vector, layer, feature_type="point"):
     return points
 
 
+def _read_ogr_geometries(vector, layer, feature_type):
+    """Return {cat: GeoJSON geometry} from a temporary OGR export."""
+    with tempfile.TemporaryDirectory() as td:
+        path = os.path.join(td, "features.geojson")
+        gs.run_command(
+            "v.out.ogr",
+            input=vector,
+            layer=layer,
+            type=feature_type,
+            output=path,
+            format="GeoJSON",
+            quiet=True,
+        )
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    geometries = {}
+    for feat in data.get("features", []):
+        props = feat.get("properties") or {}
+        if "cat" in props:
+            geometries[int(props["cat"])] = feat.get("geometry") or {}
+    return geometries
+
+
+def _point_in_ring(pt, ring):
+    """Return True when pt lies inside a closed ring (ray casting)."""
+    x, y = pt
+    inside = False
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+        if (y0 > y) != (y1 > y):
+            xint = x0 + (y - y0) * (x1 - x0) / (y1 - y0)
+            if x < xint:
+                inside = not inside
+    return inside
+
+
+def _point_in_geometry(pt, geom):
+    """Return True when pt lies inside an outer ring and outside all holes."""
+    if geom.get("type") == "Polygon":
+        polygons = [geom.get("coordinates", [])]
+    elif geom.get("type") == "MultiPolygon":
+        polygons = geom.get("coordinates", [])
+    else:
+        return True
+    for rings in polygons:
+        if not rings:
+            continue
+        if _point_in_ring(pt, rings[0]) and not any(
+            _point_in_ring(pt, hole) for hole in rings[1:]
+        ):
+            return True
+    return False
+
+
 def _read_geometric_centroids(vector, layer, tmp_name):
     """Return area-weighted geometric centroids via the v.centerpoint add-on."""
     if shutil.which("v.centerpoint") is None:
@@ -621,23 +674,12 @@ def _read_geometric_centroids(vector, layer, tmp_name):
     )
     try:
         points = _read_ogr_points(tmp_name, 1)
-        inside_name = tmp_name + "_in"
-        gs.run_command(
-            "v.select",
-            ainput=tmp_name,
-            binput=vector,
-            blayer=layer,
-            output=inside_name,
-            operator="within",
-            quiet=True,
-        )
-        try:
-            inside = set(_read_ogr_points(inside_name, 1))
-        finally:
-            gs.run_command(
-                "g.remove", flags="f", type="vector", name=inside_name, quiet=True
-            )
-        fallback = [cat for cat in points if cat not in inside]
+        geometries = _read_ogr_geometries(vector, layer, "area")
+        fallback = [
+            cat
+            for cat, pt in points.items()
+            if cat in geometries and not _point_in_geometry(pt, geometries[cat])
+        ]
         if fallback:
             topo = _read_centroids(vector, layer)
             for cat in fallback:
