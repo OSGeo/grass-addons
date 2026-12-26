@@ -1,0 +1,195 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>v.db.virtual - GRASS GIS manual</title>
+</head>
+<body>
+<h2>NAME</h2>
+<p><strong>v.db.virtual</strong> - Defines and queries virtual SQL
+layers across GRASS vector attribute tables.</p>
+<h2>KEYWORDS</h2>
+<p>vector, attribute table, database, SQL, virtual layer</p>
+<h2>SYNOPSIS</h2>
+<p><strong>v.db.virtual</strong> <strong>v.db.virtual --help</strong>
+<strong>v.db.virtual</strong>
+[<strong>input</strong>=<em>name[,name,...]</em>]
+[<strong>alias</strong>=<em>name[,name,...]</em>]
+[<strong>query</strong>=<em>string</em>]
+[<strong>sqlfile</strong>=<em>name</em>]
+[<strong>name</strong>=<em>string</em>]
+[<strong>save</strong>=<em>string</em>]
+[<strong>output</strong>=<em>name</em>]
+[<strong>geometry</strong>=<em>name</em>]
+[<strong>layer</strong>=<em>integer</em>]
+[<strong>format</strong>=<em>plain|csv|json</em>]
+[<strong>limit</strong>=<em>integer</em>] [<strong>-k</strong>]
+[<strong>-l</strong>] [<strong>-v</strong>]
+[--<strong>overwrite</strong>] [--<strong>help</strong>]
+[--<strong>verbose</strong>] [--<strong>quiet</strong>]
+[--<strong>ui</strong>]</p>
+<h3>Flags</h3>
+<ul>
+<li><strong>-k</strong>: Keep all geometries of the geometry map when
+creating output (unmatched attributes are NULL).</li>
+<li><strong>-l</strong>: List saved virtual layer definitions.</li>
+<li><strong>-v</strong>: Verbose output (print virtual table mapping and
+execution details).</li>
+</ul>
+<h3>Parameters</h3>
+<ul>
+<li><strong>input</strong>=<em>name[,name,...]</em>: Comma-separated
+vector maps exposed as virtual SQL tables
+(<code>name[@mapset]</code>).</li>
+<li><strong>alias</strong>=<em>name[,name,...]</em>: Comma-separated
+aliases corresponding to input maps; defaults to map names.</li>
+<li><strong>query</strong>=<em>string</em>: SQL <code>SELECT</code> /
+<code>WITH</code> statement evaluated over the virtual tables.</li>
+<li><strong>sqlfile</strong>=<em>name</em>: File containing the SQL
+query (alternative to <code>query=</code>).</li>
+<li><strong>name</strong>=<em>string</em>: Name of a saved virtual layer
+definition to execute.</li>
+<li><strong>save</strong>=<em>string</em>: Save the current virtual
+layer definition under this name.</li>
+<li><strong>output</strong>=<em>name</em>: Materialize the query result
+as a GRASS vector map (requires a <code>cat</code> column in the
+result).</li>
+<li><strong>geometry</strong>=<em>name</em>: Vector map providing
+geometry for the output map; defaults to the first input map.</li>
+<li><strong>layer</strong>=<em>integer</em>: Layer number of input
+vector maps (default: <code>1</code>).</li>
+<li><strong>format</strong>=<em>plain|csv|json</em>: Output format when
+no vector map is created (default: <code>plain</code>).</li>
+<li><strong>limit</strong>=<em>integer</em>: Maximum number of rows to
+print, <code>0</code> means all rows (default: <code>0</code>).</li>
+</ul>
+<h2>DESCRIPTION</h2>
+<p><em>v.db.virtual</em> brings QGIS-style <strong>Virtual
+Layers</strong> to GRASS GIS. It exposes the attribute tables of one or
+more existing vector maps as SQL tables in an isolated in-memory SQLite
+database, evaluates a user-defined read-only <code>SELECT</code> or
+<code>WITH</code> query over them, and either prints the result or
+materializes it as a new GRASS vector map.</p>
+<p>Typical use cases include cross-map <code>JOIN</code>,
+<code>UNION</code>, <code>GROUP BY</code> aggregation, subqueries,
+common table expressions (CTE), window functions and computed attributes
+without creating intermediate copies of the input attribute tables.</p>
+<p>The module works in three steps:</p>
+<ol type="1">
+<li>For each map in <code>input</code>, the connected attribute table is
+resolved with <em>v.db.connect</em> metadata. For SQLite-backed maps
+(the GRASS default) the mapset's SQLite database is attached and the
+table is copied into the in-memory virtual database under
+<code>alias</code>, preserving column names and types. For other drivers
+(e.g. DBF, PostgreSQL), attributes are read through <em>v.db.select</em>
+and loaded into equivalent temporary tables.</li>
+<li>The user query is executed under an SQLite authorizer that permits
+only read operations (<code>SELECT</code>, <code>READ</code>,
+<code>FUNCTION</code>, <code>RECURSIVE</code>), so the original mapset
+attribute databases can never be modified.</li>
+<li>If <code>output</code> is given, the result's <code>cat</code>
+column is matched against the categories of <code>geometry</code> (by
+default the first input map). <em>v.extract</em> selects the matching
+geometries, and <em>v.db.addtable</em> / <em>db.execute</em> create and
+populate the new attribute table. With flag <code>-k</code>, all
+geometries of the geometry map are kept and unmatched attributes are
+left NULL.</li>
+</ol>
+<p>Saved virtual layer definitions are stored as small JSON files inside
+<code>&lt;MAPSET&gt;/.vdbvirtual/</code> and can be re-run with
+<code>name=</code> or inspected with <code>-l</code>.</p>
+<h2>NOTES</h2>
+<ul>
+<li>The SQL dialect is SQLite SQL. Table and column names are
+case-insensitive; aliases are normalized to valid SQL identifiers when
+necessary.</li>
+<li>To create a vector <code>output</code>, the query result
+<strong>must</strong> contain an integer column named <code>cat</code>
+(or aliased as <code>cat</code>), for example
+<code>SELECT a.cat AS cat, ...</code>. Duplicate <code>cat</code> values
+are deduplicated using the last row and a warning is issued for
+non-integer values.</li>
+<li><em>v.db.virtual</em> only manipulates attribute tables and category
+matching; it does <strong>not</strong> add geometric constructors or
+topological operators, and it does not export maps to Web formats. Use
+<em>v.geom</em> for geometric operations and <em>m.webmap.export</em>
+for Web map publishing.</li>
+<li>The input maps are never modified. The output map is created in the
+current mapset; <code>--overwrite</code> replaces an existing output
+map.</li>
+<li>For large result sets, <code>limit=</code> only restricts console
+printing and does not affect the vector output.</li>
+</ul>
+<h2>EXAMPLES</h2>
+<p>The following examples were verified against the North Carolina
+sample dataset <code>nc_spm_08_grass7</code> (EPSG:3358), mapset
+<code>PERMANENT</code>.</p>
+<h3>Single-table query</h3>
+<div class="sourceCode"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.virtual</span> input=hospitals <span class="dt">\</span></span>
+<span><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  query=<span class="st">&quot;SELECT cat, NAME, ZIP, CITY FROM hospitals ORDER BY cat&quot;</span> limit=5</span>
+<span><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 160 rows; first row: 1 | Cherry Hospital | 27533 | Goldsboro</span></span></code></pre></div>
+<h3
+id="cross-map-join-with-type-conversion-and-virtual-aliases">Cross-map
+JOIN with type conversion and virtual aliases</h3>
+<p><code>hospitals.ZIP</code> is a character ZIP code while
+<code>zipcodes_wake.ZIPNUM</code> is numeric, so the virtual SQL
+expression engine can join them directly:</p>
+<div class="sourceCode"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.virtual</span> input=hospitals,zipcodes_wake alias=h,z <span class="dt">\</span></span>
+<span><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  query=<span class="st">&quot;SELECT DISTINCT h.cat AS cat, h.NAME AS HOSPITAL, </span><span class="dt">\</span></span>
+<span><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="st">         h.ZIP, z.NAME AS ZIP_NAME, CAST(z.ZIPNUM AS INTEGER) AS ZIPNUM </span><span class="dt">\</span></span>
+<span><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="st">         FROM h JOIN z ON CAST(h.ZIP AS INTEGER) = CAST(z.ZIPNUM AS INTEGER) </span><span class="dt">\</span></span>
+<span><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="st">         ORDER BY h.cat&quot;</span></span>
+<span><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 7 matched hospital-ZIP pairs</span></span></code></pre></div>
+<h3>Aggregation with a
+common table expression</h3>
+<div class="sourceCode"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.virtual</span> input=schools_wake,zipcodes_wake alias=sch,z <span class="dt">\</span></span>
+<span><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  query=<span class="st">&quot;WITH cnt AS (SELECT ADDRZIPCOD, COUNT(*) AS n_schools, </span><span class="dt">\</span></span>
+<span><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="st">         SUM(CAPACITYTO) AS total_cap FROM sch GROUP BY ADDRZIPCOD) </span><span class="dt">\</span></span>
+<span><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="st">         SELECT DISTINCT z.ZIPCODE, z.NAME, </span><span class="dt">\</span></span>
+<span><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="st">         COALESCE(cnt.n_schools, 0) AS n_schools, </span><span class="dt">\</span></span>
+<span><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="st">         COALESCE(cnt.total_cap, 0) AS total_cap </span><span class="dt">\</span></span>
+<span><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="st">         FROM z LEFT JOIN cnt ON substr(z.ZIPCODE, -5) = cnt.ADDRZIPCOD </span><span class="dt">\</span></span>
+<span><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="st">         ORDER BY n_schools DESC&quot;</span> limit=6</span>
+<span><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="co"># top row: RALEIGH 27610 | RALEIGH | 17 | 8388.0</span></span></code></pre></div>
+<h3
+id="materializing-a-virtual-layer-as-a-grass-vector-map">Materializing a
+virtual layer as a GRASS vector map</h3>
+<div class="sourceCode"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.virtual</span> input=hospitals,zipcodes_wake alias=h,z <span class="dt">\</span></span>
+<span><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  query=<span class="st">&quot;SELECT DISTINCT h.cat AS cat, h.NAME AS HOSPITAL, z.NAME AS ZIP_NAME </span><span class="dt">\</span></span>
+<span><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="st">         FROM h JOIN z ON CAST(h.ZIP AS INTEGER) = CAST(z.ZIPNUM AS INTEGER)&quot;</span> <span class="dt">\</span></span>
+<span><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  geometry=hospitals output=hosp_virtual <span class="at">--overwrite</span></span>
+<span><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">v.info</span> <span class="at">-t</span> map=hosp_virtual      <span class="co"># points=7</span></span>
+<span><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.select</span> map=hosp_virtual    <span class="co"># cat|HOSPITAL|ZIP_NAME + 7 rows</span></span></code></pre></div>
+<h3>Saving and
+re-running a virtual layer definition</h3>
+<div class="sourceCode"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.virtual</span> input=hospitals,zipcodes_wake alias=h,z <span class="dt">\</span></span>
+<span><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  query=<span class="st">&quot;SELECT DISTINCT h.cat AS cat, h.NAME FROM h JOIN z </span><span class="dt">\</span></span>
+<span><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="st">         ON CAST(h.ZIP AS INTEGER) = CAST(z.ZIPNUM AS INTEGER)&quot;</span> <span class="dt">\</span></span>
+<span><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  save=hosp_zip</span>
+<span><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.virtual</span> <span class="at">-l</span></span>
+<span><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.virtual</span> name=hosp_zip format=json limit=3</span></code></pre></div>
+<h3>Running a query stored in a
+file</h3>
+<div class="sourceCode"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">v.db.virtual</span> input=hospitals,zipcodes_wake alias=h,z <span class="dt">\</span></span>
+<span><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  sqlfile=testsuite/data/sample_query.sql format=csv</span></code></pre></div>
+<h2>SEE ALSO</h2>
+<p><em>v.db.select</em>, <em>v.db.connect</em>, <em>v.db.addtable</em>,
+<em>v.db.join</em>, <em>db.execute</em>, <em>v.extract</em>,
+<em>v.geom</em>, <em>m.webmap.export</em></p>
+<h2>AUTHORS</h2>
+<p>程梓粤 (Cheng Ziyue)<br> 赣南师范大学地理与环境规划学院 (College of
+Geography and Environmental Planning, Gannan Normal University)<br>
+指导教师：王德辉 (Wang Dehui)，副教授</p>
+<h2>ACKNOWLEDGMENTS</h2>
+<p>The author gratefully acknowledges Associate Professor Dehui Wang of
+Gannan Normal University for his guidance and support throughout this
+work.</p>
+<p><em>Last changed: 2026-12-25</em></p>
+</body>
+</html>
