@@ -2,6 +2,7 @@
 
 import csv
 import math
+import shutil
 
 import pytest
 import grass.script as gs
@@ -105,6 +106,10 @@ def test_hotspot_knn_mode(four_areas_session):
     assert len(attrs["values"]) == 4
 
 
+@pytest.mark.skipif(
+    shutil.which("v.centerpoint") is None,
+    reason="v.centerpoint add-on is not installed",
+)
 def test_hotspot_knn_centroid_modes(four_areas_session, tmp_path):
     session = four_areas_session
     for kind in ("geometric", "topological"):
