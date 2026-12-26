@@ -18,9 +18,7 @@ X = np.array([1.0, 2.0, 3.0, 4.0])
 
 
 def test_rook_weights_row_standardization():
-    weights = v_hotspot.SpatialWeights(
-        4, ROOK_EDGES, standardize="row", symmetric=True
-    )
+    weights = v_hotspot.SpatialWeights(4, ROOK_EDGES, standardize="row", symmetric=True)
     assert weights.nnz == 8
     assert np.allclose(weights.row_sum, np.ones(4))
     assert weights.s0 == pytest.approx(4.0)
@@ -28,9 +26,7 @@ def test_rook_weights_row_standardization():
 
 
 def test_global_morans_i_matches_direct_formula():
-    weights = v_hotspot.SpatialWeights(
-        4, ROOK_EDGES, standardize="row", symmetric=True
-    )
+    weights = v_hotspot.SpatialWeights(4, ROOK_EDGES, standardize="row", symmetric=True)
     mat = np.zeros((4, 4))
     for a, b in ROOK_EDGES:
         mat[a, b] = mat[b, a] = 0.5
@@ -44,9 +40,7 @@ def test_global_morans_i_matches_direct_formula():
 
 
 def test_local_moran_and_getis_ord_gi_star_match_direct_formula():
-    weights = v_hotspot.SpatialWeights(
-        4, ROOK_EDGES, standardize="row", symmetric=True
-    )
+    weights = v_hotspot.SpatialWeights(4, ROOK_EDGES, standardize="row", symmetric=True)
     gi_weights = v_hotspot.SpatialWeights(
         4, ROOK_EDGES, standardize="row", symmetric=True, diagonal=True
     )
@@ -73,9 +67,7 @@ def test_local_moran_and_getis_ord_gi_star_match_direct_formula():
 
 
 def test_permutation_test_reproducible_and_bounded():
-    weights = v_hotspot.SpatialWeights(
-        4, ROOK_EDGES, standardize="row", symmetric=True
-    )
+    weights = v_hotspot.SpatialWeights(4, ROOK_EDGES, standardize="row", symmetric=True)
     gi_weights = v_hotspot.SpatialWeights(
         4, ROOK_EDGES, standardize="row", symmetric=True, diagonal=True
     )
@@ -94,16 +86,12 @@ def test_permutation_test_reproducible_and_bounded():
 
 
 def test_permutations_zero_skips_local_test():
-    weights = v_hotspot.SpatialWeights(
-        4, ROOK_EDGES, standardize="row", symmetric=True
-    )
+    weights = v_hotspot.SpatialWeights(4, ROOK_EDGES, standardize="row", symmetric=True)
     gi_weights = v_hotspot.SpatialWeights(
         4, ROOK_EDGES, standardize="row", symmetric=True, diagonal=True
     )
     local = v_hotspot.local_statistics(X, weights, gi_weights)
-    perm = v_hotspot.permutation_test(
-        X, weights, gi_weights, local, permutations=0
-    )
+    perm = v_hotspot.permutation_test(X, weights, gi_weights, local, permutations=0)
     assert np.all(perm["lisa_p"] == 1.0)
     assert np.all(perm["gi_p"] == 1.0)
 

@@ -100,7 +100,5 @@ def test_hotspot_knn_mode(four_areas_session):
         permutations=99,
         seed=7,
     )
-    attrs = gs.vector_db_select(
-        "four_areas_knn", columns="cat,gi_cl", env=session.env
-    )
+    attrs = gs.vector_db_select("four_areas_knn", columns="cat,gi_cl", env=session.env)
     assert len(attrs["values"]) == 4

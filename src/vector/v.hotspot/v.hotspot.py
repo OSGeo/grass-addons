@@ -265,9 +265,7 @@ def global_morans_i(x, weights):
     if n < 3:
         variance, z_score, p_value = float("nan"), float("nan"), float("nan")
     else:
-        numerator = (
-            n * n * weights.s1 - n * weights.s2 - 2.0 * weights.s0**2
-        )
+        numerator = n * n * weights.s1 - n * weights.s2 - 2.0 * weights.s0**2
         denominator = (n - 1) * (n - 2) * weights.s0**2
         variance = numerator / denominator - expected**2
         if variance > 0:
@@ -395,9 +393,7 @@ def permutation_test(x, weights, gi_weights, local, permutations=999, seed=42):
             xp = rng.permutation(x)
             zp = (xp - mean) / sd
             i_perm = float(np.dot(zp, weights.multiply(zp))) / weights.s0
-            global_stat.update_against(
-                np.array([i_perm]), np.array([global_obs])
-            )
+            global_stat.update_against(np.array([i_perm]), np.array([global_obs]))
             lisa_perm = zp * weights.multiply(zp)
             lisa_stat.update_against(lisa_perm, local["lisa_i"])
             gi_perm = np.divide(
@@ -438,8 +434,7 @@ def classify_clusters(z_score, lisa_i, lisa_p, alpha=0.05):
 def classify_hotspots(gi_z, gi_p, alpha=0.05):
     """Getis-Ord Gi* hotspot labels: Hot, Cold or NS."""
     return [
-        "NS" if p > alpha else ("Hot" if z > 0 else "Cold")
-        for z, p in zip(gi_z, gi_p)
+        "NS" if p > alpha else ("Hot" if z > 0 else "Cold") for z, p in zip(gi_z, gi_p)
     ]
 
 
@@ -513,9 +508,7 @@ def _build_rook_edges(vector, layer, cats, grid, tmp_name):
             use="cat",
             quiet=True,
         )
-        values = np.asarray(
-            garray.array(mapname=tmp_name, null=0), dtype=np.int64
-        )
+        values = np.asarray(garray.array(mapname=tmp_name, null=0), dtype=np.int64)
         lookup = {cat: idx for idx, cat in enumerate(cats)}
         pairs = set()
 
@@ -617,12 +610,10 @@ def _write_results(out, layer, cats, result_rows, result_specs):
     statements = []
     for cat, row in zip(cats, result_rows):
         assignments = [
-            "%s=%s" % (name, _sql_quote(row[name]))
-            for name, _ in result_specs
+            "%s=%s" % (name, _sql_quote(row[name])) for name, _ in result_specs
         ]
         statements.append(
-            "UPDATE %s SET %s WHERE cat=%d;"
-            % (table, ",".join(assignments), int(cat))
+            "UPDATE %s SET %s WHERE cat=%d;" % (table, ",".join(assignments), int(cat))
         )
     with tempfile.TemporaryDirectory() as td:
         for start in range(0, len(statements), 400):
@@ -708,16 +699,13 @@ def main():
         n, gi_edges, standardize=standardize, symmetric=symmetric, diagonal=True
     )
     gs.verbose(
-        _("Weights: %s, %d non-zero links, %d features")
-        % (weight_kind, weights.nnz, n)
+        _("Weights: %s, %d non-zero links, %d features") % (weight_kind, weights.nnz, n)
     )
 
     global_res = global_morans_i(x, weights)
     if global_only:
         gs.message(
-            _(
-                "Global Moran's I = %.6f (expected %.6f, z = %.3f, p = %.4g)"
-            )
+            _("Global Moran's I = %.6f (expected %.6f, z = %.3f, p = %.4g)")
             % (
                 global_res["morans_i"],
                 global_res["expected_i"],
@@ -771,8 +759,10 @@ def main():
     _write_results(out, layer, cats, result_rows, result_specs)
 
     gs.message(
-        _("Global Moran's I = %.6f (expected %.6f, analytical z = %.3f, p = %.4g; "
-          "permutation z = %.3f, p = %.4g)")
+        _(
+            "Global Moran's I = %.6f (expected %.6f, analytical z = %.3f, p = %.4g; "
+            "permutation z = %.3f, p = %.4g)"
+        )
         % (
             global_res["morans_i"],
             global_res["expected_i"],
