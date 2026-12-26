@@ -33,9 +33,16 @@ at the significance level given by **alpha**.
   containing many small polygons so that shared borders are not missed. The
   adjacency relation is binary and symmetric before standardization;
   diagonal weights are zero for Moran's I and LISA and one for Gi\*.
-- With **weight=knn**, each feature is linked to its **k** nearest centroids
-  (asymmetric, no self-weight for Moran's I and LISA). This mode also works
-  for point vector maps.
+- With **weight=knn**, each feature is linked to its **k** nearest
+  representative points (asymmetric, no self-weight for Moran's I and LISA).
+  For point maps the point coordinates are used directly. For polygon maps,
+  **centroid=geometric** (default) uses the area-weighted geometric centroid
+  (center of mass, outer rings minus holes), which is the standard
+  representative point for distance-based spatial weights;
+  **centroid=topological** uses GRASS's own centroid primitives, which are
+  guaranteed to lie inside each polygon but are not the center of mass. When
+  a geometric centroid falls outside a concave polygon, the module emits a
+  warning and falls back to the GRASS topological centroid for that feature.
 - **standardize=row** (default) divides each row of the weights matrix by its
   row sum; **standardize=none** keeps binary weights. Features with no
   neighbours have a zero row and are reported as `NS`.
