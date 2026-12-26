@@ -1,0 +1,691 @@
+{
+  "bands": [
+    {
+      "name": "B1",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.45
+    },
+    {
+      "name": "B2",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.4545
+    },
+    {
+      "name": "B3",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.459
+    },
+    {
+      "name": "B4",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.4635
+    },
+    {
+      "name": "B5",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.468
+    },
+    {
+      "name": "B6",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.4725
+    },
+    {
+      "name": "B7",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.477
+    },
+    {
+      "name": "B8",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.4815
+    },
+    {
+      "name": "B9",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.486
+    },
+    {
+      "name": "B10",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.4905
+    },
+    {
+      "name": "B11",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.495
+    },
+    {
+      "name": "B12",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.4995
+    },
+    {
+      "name": "B13",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.504
+    },
+    {
+      "name": "B14",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5085
+    },
+    {
+      "name": "B15",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.513
+    },
+    {
+      "name": "B16",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5175
+    },
+    {
+      "name": "B17",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.522
+    },
+    {
+      "name": "B18",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5265
+    },
+    {
+      "name": "B19",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.531
+    },
+    {
+      "name": "B20",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5355
+    },
+    {
+      "name": "B21",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.54
+    },
+    {
+      "name": "B22",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5445
+    },
+    {
+      "name": "B23",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.549
+    },
+    {
+      "name": "B24",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5535
+    },
+    {
+      "name": "B25",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.558
+    },
+    {
+      "name": "B26",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5625
+    },
+    {
+      "name": "B27",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.567
+    },
+    {
+      "name": "B28",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5715
+    },
+    {
+      "name": "B29",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.576
+    },
+    {
+      "name": "B30",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5805
+    },
+    {
+      "name": "B31",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.585
+    },
+    {
+      "name": "B32",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5895
+    },
+    {
+      "name": "B33",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.594
+    },
+    {
+      "name": "B34",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.5985
+    },
+    {
+      "name": "B35",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.603
+    },
+    {
+      "name": "B36",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6075
+    },
+    {
+      "name": "B37",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.612
+    },
+    {
+      "name": "B38",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6165
+    },
+    {
+      "name": "B39",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.621
+    },
+    {
+      "name": "B40",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6255
+    },
+    {
+      "name": "B41",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.63
+    },
+    {
+      "name": "B42",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6345
+    },
+    {
+      "name": "B43",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.639
+    },
+    {
+      "name": "B44",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6435
+    },
+    {
+      "name": "B45",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.648
+    },
+    {
+      "name": "B46",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6525
+    },
+    {
+      "name": "B47",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.657
+    },
+    {
+      "name": "B48",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6615
+    },
+    {
+      "name": "B49",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.666
+    },
+    {
+      "name": "B50",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6705
+    },
+    {
+      "name": "B51",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.675
+    },
+    {
+      "name": "B52",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6795
+    },
+    {
+      "name": "B53",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.684
+    },
+    {
+      "name": "B54",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6885
+    },
+    {
+      "name": "B55",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.693
+    },
+    {
+      "name": "B56",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.6975
+    },
+    {
+      "name": "B57",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.702
+    },
+    {
+      "name": "B58",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7065
+    },
+    {
+      "name": "B59",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.711
+    },
+    {
+      "name": "B60",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7155
+    },
+    {
+      "name": "B61",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.72
+    },
+    {
+      "name": "B62",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7245
+    },
+    {
+      "name": "B63",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.729
+    },
+    {
+      "name": "B64",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7335
+    },
+    {
+      "name": "B65",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.738
+    },
+    {
+      "name": "B66",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7425
+    },
+    {
+      "name": "B67",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.747
+    },
+    {
+      "name": "B68",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7515
+    },
+    {
+      "name": "B69",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.756
+    },
+    {
+      "name": "B70",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7605
+    },
+    {
+      "name": "B71",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.765
+    },
+    {
+      "name": "B72",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7695
+    },
+    {
+      "name": "B73",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.774
+    },
+    {
+      "name": "B74",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7785
+    },
+    {
+      "name": "B75",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.783
+    },
+    {
+      "name": "B76",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7875
+    },
+    {
+      "name": "B77",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.792
+    },
+    {
+      "name": "B78",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.7965
+    },
+    {
+      "name": "B79",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.801
+    },
+    {
+      "name": "B80",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8055
+    },
+    {
+      "name": "B81",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.81
+    },
+    {
+      "name": "B82",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8145
+    },
+    {
+      "name": "B83",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.819
+    },
+    {
+      "name": "B84",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8235
+    },
+    {
+      "name": "B85",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.828
+    },
+    {
+      "name": "B86",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8325
+    },
+    {
+      "name": "B87",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.837
+    },
+    {
+      "name": "B88",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8415
+    },
+    {
+      "name": "B89",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.846
+    },
+    {
+      "name": "B90",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8505
+    },
+    {
+      "name": "B91",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.855
+    },
+    {
+      "name": "B92",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8595
+    },
+    {
+      "name": "B93",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.864
+    },
+    {
+      "name": "B94",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8685
+    },
+    {
+      "name": "B95",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.873
+    },
+    {
+      "name": "B96",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8775
+    },
+    {
+      "name": "B97",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.882
+    },
+    {
+      "name": "B98",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8865
+    },
+    {
+      "name": "B99",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.891
+    },
+    {
+      "name": "B100",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.8955
+    },
+    {
+      "name": "B101",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.9
+    },
+    {
+      "name": "B102",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.9045
+    },
+    {
+      "name": "B103",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.909
+    },
+    {
+      "name": "B104",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.9135
+    },
+    {
+      "name": "B105",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.918
+    },
+    {
+      "name": "B106",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.9225
+    },
+    {
+      "name": "B107",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.927
+    },
+    {
+      "name": "B108",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.9315
+    },
+    {
+      "name": "B109",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.936
+    },
+    {
+      "name": "B110",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.9405
+    },
+    {
+      "name": "B111",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.945
+    },
+    {
+      "name": "B112",
+      "resolution_m": 100.0,
+      "wavelength_um": 0.9495
+    }
+  ],
+  "cirrus_um": null,
+  "description": "HJ-1A HSI 110-band (100 m)",
+  "modality": "hyperspectral",
+  "name": "hj1_hsi",
+  "optical_bands": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7",
+    "B8",
+    "B9",
+    "B10",
+    "B11",
+    "B12",
+    "B13",
+    "B14",
+    "B15",
+    "B16",
+    "B17",
+    "B18",
+    "B19",
+    "B20",
+    "B21",
+    "B22",
+    "B23",
+    "B24",
+    "B25",
+    "B26",
+    "B27",
+    "B28",
+    "B29",
+    "B30",
+    "B31",
+    "B32",
+    "B33",
+    "B34",
+    "B35",
+    "B36",
+    "B37",
+    "B38",
+    "B39",
+    "B40",
+    "B41",
+    "B42",
+    "B43",
+    "B44",
+    "B45",
+    "B46",
+    "B47",
+    "B48",
+    "B49",
+    "B50",
+    "B51",
+    "B52",
+    "B53",
+    "B54",
+    "B55",
+    "B56",
+    "B57",
+    "B58",
+    "B59",
+    "B60",
+    "B61",
+    "B62",
+    "B63",
+    "B64",
+    "B65",
+    "B66",
+    "B67",
+    "B68",
+    "B69",
+    "B70",
+    "B71",
+    "B72",
+    "B73",
+    "B74",
+    "B75",
+    "B76",
+    "B77",
+    "B78",
+    "B79",
+    "B80",
+    "B81",
+    "B82",
+    "B83",
+    "B84",
+    "B85",
+    "B86",
+    "B87",
+    "B88",
+    "B89",
+    "B90",
+    "B91",
+    "B92",
+    "B93",
+    "B94",
+    "B95",
+    "B96",
+    "B97",
+    "B98",
+    "B99",
+    "B100",
+    "B101",
+    "B102",
+    "B103",
+    "B104",
+    "B105",
+    "B106",
+    "B107",
+    "B108",
+    "B109",
+    "B110",
+    "B111",
+    "B112"
+  ],
+  "pan_band": null,
+  "pixel_size_m": 100.0,
+  "quantification": null,
+  "radiometric_offset_dn": 0.0,
+  "saturation_dn": 65535.0,
+  "sensor_altitude_m": 650000.0,
+  "wv_absorption_um": null,
+  "wv_capable": false,
+  "wv_windows_um": []
+}

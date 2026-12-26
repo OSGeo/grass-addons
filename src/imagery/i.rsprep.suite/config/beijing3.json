@@ -1,0 +1,50 @@
+{
+  "bands": [
+    {
+      "name": "B1",
+      "resolution_m": 2.0,
+      "wavelength_um": 0.45
+    },
+    {
+      "name": "B2",
+      "resolution_m": 2.0,
+      "wavelength_um": 0.54
+    },
+    {
+      "name": "B3",
+      "resolution_m": 2.0,
+      "wavelength_um": 0.66
+    },
+    {
+      "name": "B4",
+      "resolution_m": 2.0,
+      "wavelength_um": 0.83
+    },
+    {
+      "is_pan": true,
+      "name": "PAN",
+      "resolution_m": 0.5,
+      "wavelength_um": 0.59
+    }
+  ],
+  "cirrus_um": null,
+  "description": "Beijing-3 (北京三号) 4-band + PAN (2/0.5 m)",
+  "modality": "optical",
+  "name": "beijing3",
+  "optical_bands": [
+    "B1",
+    "B2",
+    "B3",
+    "B4"
+  ],
+  "pan_band": "PAN",
+  "pan_resolution_m": 0.5,
+  "pixel_size_m": 2.0,
+  "quantification": 10000.0,
+  "radiometric_offset_dn": 0.0,
+  "saturation_dn": 65535.0,
+  "sensor_altitude_m": 500000.0,
+  "wv_absorption_um": null,
+  "wv_capable": false,
+  "wv_windows_um": []
+}

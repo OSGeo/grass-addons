@@ -1,0 +1,49 @@
+{
+  "bands": [
+    {
+      "name": "B1",
+      "resolution_m": 23.5,
+      "wavelength_um": 0.52
+    },
+    {
+      "name": "B2",
+      "resolution_m": 23.5,
+      "wavelength_um": 0.59
+    },
+    {
+      "name": "B3",
+      "resolution_m": 23.5,
+      "wavelength_um": 0.67
+    },
+    {
+      "name": "B4",
+      "resolution_m": 23.5,
+      "wavelength_um": 0.86
+    },
+    {
+      "name": "B5",
+      "resolution_m": 23.5,
+      "wavelength_um": 1.61
+    }
+  ],
+  "cirrus_um": null,
+  "description": "Resourcesat-2/2A LISS-III 4-band (23.5 m)",
+  "modality": "optical",
+  "name": "resourcesat_liss3",
+  "optical_bands": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5"
+  ],
+  "pan_band": null,
+  "pixel_size_m": 23.5,
+  "quantification": null,
+  "radiometric_offset_dn": 0.0,
+  "saturation_dn": 65535.0,
+  "sensor_altitude_m": 817000.0,
+  "wv_absorption_um": null,
+  "wv_capable": false,
+  "wv_windows_um": []
+}

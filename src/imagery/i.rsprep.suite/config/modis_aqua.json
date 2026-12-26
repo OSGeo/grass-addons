@@ -1,0 +1,68 @@
+{
+  "name": "modis_aqua",
+  "description": "Aqua MODIS Level-1B 500 m optical bands (bowtie scan geometry)",
+  "sensor_altitude_m": 705000.0,
+  "pixel_size_m": 500.0,
+  "quantification": null,
+  "saturation_dn": 65535.0,
+  "radiometric_offset_dn": 0.0,
+  "wv_capable": true,
+  "wv_windows_um": [
+    0.865,
+    1.64
+  ],
+  "wv_absorption_um": 0.94,
+  "cirrus_um": 1.375,
+  "pan_band": null,
+  "bowtie": {
+    "scans": 270,
+    "overlap_pixels": 10,
+    "detectors": 10
+  },
+  "optical_bands": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7"
+  ],
+  "bands": [
+    {
+      "name": "B1",
+      "wavelength_um": 0.645,
+      "solar_irradiance": 1543.0
+    },
+    {
+      "name": "B2",
+      "wavelength_um": 0.856,
+      "solar_irradiance": 1105.0
+    },
+    {
+      "name": "B3",
+      "wavelength_um": 0.466,
+      "solar_irradiance": 1981.0
+    },
+    {
+      "name": "B4",
+      "wavelength_um": 0.553,
+      "solar_irradiance": 1847.0
+    },
+    {
+      "name": "B5",
+      "wavelength_um": 1.24,
+      "solar_irradiance": 971.0
+    },
+    {
+      "name": "B6",
+      "wavelength_um": 1.64,
+      "solar_irradiance": 830.0
+    },
+    {
+      "name": "B7",
+      "wavelength_um": 2.13,
+      "solar_irradiance": 475.0
+    }
+  ]
+}

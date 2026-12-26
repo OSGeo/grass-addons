@@ -1,0 +1,50 @@
+{
+  "bands": [
+    {
+      "name": "B1",
+      "resolution_m": 2.4,
+      "wavelength_um": 0.45
+    },
+    {
+      "name": "B2",
+      "resolution_m": 2.4,
+      "wavelength_um": 0.54
+    },
+    {
+      "name": "B3",
+      "resolution_m": 2.4,
+      "wavelength_um": 0.65
+    },
+    {
+      "name": "B4",
+      "resolution_m": 2.4,
+      "wavelength_um": 0.83
+    },
+    {
+      "is_pan": true,
+      "name": "PAN",
+      "resolution_m": 0.6,
+      "wavelength_um": 0.635
+    }
+  ],
+  "cirrus_um": null,
+  "description": "WorldView-4 / QuickBird 4-band VNIR + PAN (2.4/0.6 m)",
+  "modality": "optical",
+  "name": "worldview4",
+  "optical_bands": [
+    "B1",
+    "B2",
+    "B3",
+    "B4"
+  ],
+  "pan_band": "PAN",
+  "pan_resolution_m": 0.6,
+  "pixel_size_m": 2.4,
+  "quantification": 10000.0,
+  "radiometric_offset_dn": 0.0,
+  "saturation_dn": 65535.0,
+  "sensor_altitude_m": 617000.0,
+  "wv_absorption_um": null,
+  "wv_capable": false,
+  "wv_windows_um": []
+}
