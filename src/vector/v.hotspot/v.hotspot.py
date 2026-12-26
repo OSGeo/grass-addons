@@ -78,6 +78,13 @@
 # % options: 1-100
 # %end
 # %option
+# % key: centroid
+# % type: string
+# % description: Representative point for polygon kNN distances (geometric = area-weighted center of mass, topological = GRASS centroid inside the polygon)
+# % options: geometric,topological
+# % answer: geometric
+# %end
+# %option
 # % key: standardize
 # % type: string
 # % description: Row standardization of the spatial weights matrix
@@ -132,6 +139,7 @@
 
 import csv
 import gettext
+import json
 import math
 import os
 import sys
@@ -567,6 +575,137 @@ def _read_centroids(vector, layer):
     return centroids
 
 
+def _ring_moments(ring):
+    """Return (twice signed area, x moment, y moment) of a closed ring."""
+    a2 = 0.0
+    mx = 0.0
+    my = 0.0
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+        cross = x0 * y1 - x1 * y0
+        a2 += cross
+        mx += (x0 + x1) * cross
+        my += (y0 + y1) * cross
+    return a2, mx, my
+
+
+def _polygon_geometric_centroid(geom):
+    """Area-weighted centroid of a GeoJSON Polygon or MultiPolygon geometry."""
+    if geom.get("type") == "Polygon":
+        polygons = [geom.get("coordinates", [])]
+    elif geom.get("type") == "MultiPolygon":
+        polygons = geom.get("coordinates", [])
+    else:
+        return None
+    a2_total = 0.0
+    mx_total = 0.0
+    my_total = 0.0
+    for rings in polygons:
+        if not rings:
+            continue
+        outer_sign = 1.0 if _ring_moments(rings[0])[0] >= 0 else -1.0
+        for idx, ring in enumerate(rings):
+            a2, mx, my = _ring_moments(ring)
+            if idx > 0 and a2 * outer_sign > 0:
+                a2, mx, my = -a2, -mx, -my
+            a2_total += a2
+            mx_total += mx
+            my_total += my
+    if abs(a2_total) <= 0:
+        return None
+    return mx_total / (3.0 * a2_total), my_total / (3.0 * a2_total)
+
+
+def _point_in_ring(pt, ring):
+    """Ray-casting test for a closed ring."""
+    x, y = pt
+    inside = False
+    for (x0, y0), (x1, y1) in zip(ring, ring[1:]):
+        if (y0 > y) != (y1 > y):
+            xint = x0 + (y - y0) * (x1 - x0) / (y1 - y0)
+            if x < xint:
+                inside = not inside
+    return inside
+
+
+def _point_in_geometry(pt, geom):
+    """Return True when pt lies inside an outer ring and outside all holes."""
+    if geom.get("type") == "Polygon":
+        polygons = [geom.get("coordinates", [])]
+    elif geom.get("type") == "MultiPolygon":
+        polygons = geom.get("coordinates", [])
+    else:
+        return True
+    for rings in polygons:
+        if not rings:
+            continue
+        if _point_in_ring(pt, rings[0]) and not any(
+            _point_in_ring(pt, hole) for hole in rings[1:]
+        ):
+            return True
+    return False
+
+
+def _read_ogr_geometries(vector, layer, feature_type):
+    """Return {cat: GeoJSON geometry} from a temporary OGR export."""
+    with tempfile.TemporaryDirectory() as td:
+        path = os.path.join(td, "features.geojson")
+        gs.run_command(
+            "v.out.ogr",
+            input=vector,
+            layer=layer,
+            type=feature_type,
+            output=path,
+            format="GeoJSON",
+            quiet=True,
+        )
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    out = {}
+    for feat in data.get("features", []):
+        props = feat.get("properties") or {}
+        if "cat" not in props:
+            continue
+        out[int(props["cat"])] = feat.get("geometry") or {}
+    return out
+
+
+def _read_representative_points(vector, layer, is_polygon, centroid_kind):
+    """Return {cat: (x, y)} representative points for kNN distance weights."""
+    if not is_polygon:
+        geoms = _read_ogr_geometries(vector, layer, "point")
+        points = {}
+        for cat, geom in geoms.items():
+            if geom.get("type") == "Point":
+                x, y = geom["coordinates"][:2]
+                points[cat] = (float(x), float(y))
+        return points
+    if centroid_kind == "topological":
+        return _read_centroids(vector, layer)
+    geoms = _read_ogr_geometries(vector, layer, "area")
+    points = {}
+    topo = None
+    fallback = []
+    for cat, geom in geoms.items():
+        gc = _polygon_geometric_centroid(geom)
+        if gc is None or not _point_in_geometry(gc, geom):
+            if topo is None:
+                topo = _read_centroids(vector, layer)
+            if cat in topo:
+                fallback.append(cat)
+                points[cat] = topo[cat]
+        else:
+            points[cat] = gc
+    if fallback:
+        gs.warning(
+            _(
+                "Geometric centroid falls outside the polygon for %d categories; "
+                "using GRASS topological centroid for these features"
+            )
+            % len(fallback)
+        )
+    return points
+
+
 def _build_knn_edges(coords, k):
     """Return directed (i, j) pairs linking each feature to its k nearest neighbours."""
     n = len(coords)
@@ -645,6 +784,7 @@ def main():
     layer = int(opt("layer"))
     weight_kind = opt("weight")
     k = int(opt("k"))
+    centroid_kind = opt("centroid")
     standardize = opt("standardize")
     grid = int(opt("grid"))
     permutations = int(opt("permutations"))
@@ -681,10 +821,11 @@ def main():
         symmetric = True
         diagonal = False
     else:
-        centroids = _read_centroids(inp, layer)
-        coords = [centroids.get(cat, (np.nan, np.nan)) for cat in cats]
+        is_polygon = info.get("areas", 0) > 0
+        points = _read_representative_points(inp, layer, is_polygon, centroid_kind)
+        coords = [points.get(cat, (np.nan, np.nan)) for cat in cats]
         if any(not (math.isfinite(c[0]) and math.isfinite(c[1])) for c in coords):
-            gs.fatal(_("Missing centroid coordinates for some categories"))
+            gs.fatal(_("Missing representative point coordinates for some categories"))
         edges = _build_knn_edges(coords, k)
         symmetric = False
         diagonal = False
