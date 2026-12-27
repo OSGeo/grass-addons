@@ -1,5 +1,5 @@
 -- Author: 程梓粤 (Cheng Ziyue)
--- Affiliation: 赣南师范大学地理与环境规划学院 (College of Geography and Environmental Planning, Gannan Normal University)
+-- Affiliation: 赣南师范大学 (Gannan Normal University)
 -- Supervisor: 王德辉 (Wang Dehui)，副教授
 -- Acknowledgments: The author gratefully acknowledges Associate Professor Dehui
 -- Wang of Gannan Normal University for his guidance and support throughout this work.

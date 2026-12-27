@@ -3,11 +3,11 @@
 #
 # MODULE:       v.db.virtual
 # AUTHOR(S):    程梓粤 (Cheng Ziyue)
-#               赣南师范大学地理与环境规划学院 (College of Geography and Environmental Planning, Gannan Normal University)
+#               赣南师范大学 (Gannan Normal University)
 #               指导教师：王德辉 (Wang Dehui)，副教授
 # PURPOSE:      Define and query virtual SQL layers across GRASS vector maps,
 #               optionally materializing the query result as a GRASS vector map.
-# COPYRIGHT:    (C) 2026, 程梓粤 (Cheng Ziyue), 赣南师范大学地理与环境规划学院 (College of Geography and Environmental Planning, Gannan Normal University)
+# COPYRIGHT:    (C) 2026, 程梓粤 (Cheng Ziyue), 赣南师范大学 (Gannan Normal University)
 #
 #               This program is free software under the GNU General Public
 #               License (>=v2). Read the file COPYING that comes with GRASS

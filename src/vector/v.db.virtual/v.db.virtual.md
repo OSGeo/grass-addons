@@ -133,7 +133,7 @@ v.db.virtual input=hospitals,zipcodes_wake alias=h,z \
 ## AUTHORS
 
 程梓粤 (Cheng Ziyue)<br>
-赣南师范大学地理与环境规划学院 (College of Geography and Environmental Planning, Gannan Normal University)<br>
+赣南师范大学 (Gannan Normal University)<br>
 指导教师：王德辉 (Wang Dehui)，副教授
 
 ## ACKNOWLEDGMENTS

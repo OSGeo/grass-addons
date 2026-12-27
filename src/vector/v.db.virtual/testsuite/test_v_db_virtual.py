@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AUTHOR(S):    程梓粤 (Cheng Ziyue)
-#               赣南师范大学地理与环境规划学院 (College of Geography and Environmental Planning, Gannan Normal University)
+#               赣南师范大学 (Gannan Normal University)
 #               指导教师：王德辉 (Wang Dehui)，副教授
 #
 # ACKNOWLEDGMENTS:
