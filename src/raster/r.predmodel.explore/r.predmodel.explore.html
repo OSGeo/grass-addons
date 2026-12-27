@@ -1,0 +1,123 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>r.predmodel.explore</em> summarizes and compares landscape-wide
+and training-site distributions for continuous and categorical raster
+maps. It is the first module in the <code>r.predmodel</code>
+archaeological predictive modeling triad (<code>explore</code> &rarr;
+<code>binarize</code> &rarr; <code>evaluate</code>), designed to guide
+empirical threshold and category selection before constructing boolean
+suitability layers.</p>
+
+<p>For each <strong>continuous</strong> raster, the module reports
+sample size (<code>N</code>), mean, standard deviation (<code>SD</code>),
+minimum, first quartile (<code>Q1</code>), median, third quartile
+(<code>Q3</code>), and maximum across the full computational region and
+(if <code>training_sites</code> is provided) at the sampled training
+points.</p>
+
+<p>For each <strong>categorical</strong> (integer) raster, the module
+reports cell counts and landscape area percentages per class. When
+<code>training_sites</code> is provided, it also reports site counts,
+site percentages, and the <strong>selection ratio</strong>
+(<code>Site% / Land%</code>), which highlights categories that are
+over-represented at known sites (<code>&gt; 1.0</code>) relative to
+their availability across the landscape.</p>
+
+<h2>NOTES</h2>
+
+<h3>Point Sampling and Bilinear Interpolation (<code>-i</code>)</h3>
+
+<p>By default, raster values at <code>training_sites</code> points are
+extracted using nearest-neighbor lookup via <em>r.what</em>. When a
+point represents an arbitrary location within a larger site boundary, or
+when GPS or archival locational error exceeds the cell resolution, users
+may pass the <strong><code>-i</code></strong> flag to apply bilinear
+interpolation across the four nearest cell centers (a 2&times;2
+neighborhood) for <strong>continuous</strong> rasters.</p>
+
+<p>Unlike <em>v.what.rast -i</em>—which propagates NULL if any corner of
+the 2&times;2 neighborhood is NULL—<em>r.predmodel.explore -i</em>
+<strong>re-weights</strong> the bilinear weights over the remaining
+valid (non-null) neighbors:</p>
+
+<ul>
+  <li>If all 4 cells are valid, standard bilinear interpolation is performed.</li>
+  <li>If 1&ndash;3 corners are NULL (e.g., near a watershed mask or region edge), the remaining weights are normalized so they sum to 1.0, gracefully reducing to linear interpolation or the single valid corner value without silently dropping training sites.</li>
+  <li>If all 4 cells are NULL, the sampled value is recorded as <code>NaN</code>.</li>
+</ul>
+
+<p>Categorical rasters are <em>always</em> sampled using exact
+nearest-neighbor lookup, regardless of whether <code>-i</code> is set.</p>
+
+<h3>Dependencies</h3>
+
+<p>All summary tables and CSV exports rely solely on the Python standard
+library, <code>numpy</code>, and <code>grass.script</code>. PNG plotting
+uses a lazy import of <code>matplotlib</code>; if <code>matplotlib</code>
+is not installed, run with <code>-p</code> to export CSV tables only.</p>
+
+<h2>EXAMPLES</h2>
+
+<p>The examples below use the Wadi Hasa sample dataset
+(<a href="https://doi.org/10.5281/zenodo.17162104">Ullah &amp; Barton, 2025</a>),
+packaged as <code>WadiHasa.zip</code> with the
+<code>Hasa_wgs84_UTMz36n</code> GRASS Location.</p>
+
+<p>Print summary tables comparing landscape and training-site
+distributions for slope, distance to streams, and geomorphons:</p>
+
+<div class="code"><pre>
+r.predmodel.explore continuous=slope,streamdist categorical=geomorphons training_sites=sites_train
+</pre></div>
+
+<p>Use bilinear interpolation (<code>-i</code>) for continuous rasters
+and export CSV summaries plus a single composite plot PNG
+(<code>-c</code>) to a directory:</p>
+
+<div class="code"><pre>
+r.predmodel.explore -ic continuous=slope,streamdist categorical=geomorphons \
+  training_sites=sites_train output_dir=./explore_out prefix=run1_
+</pre></div>
+
+<p>Export CSV summary tables only without generating PNG plots
+(<code>-p</code>):</p>
+
+<div class="code"><pre>
+r.predmodel.explore -p continuous=slope,streamdist categorical=geomorphons \
+  training_sites=sites_train output_dir=./explore_out
+</pre></div>
+
+<h2>SEE ALSO</h2>
+
+<em>
+<a href="r.predmodel.binarize.html">r.predmodel.binarize</a>,
+<a href="r.predmodel.evaluate.html">r.predmodel.evaluate</a>,
+<a href="r.what.html">r.what</a>,
+<a href="r.univar.html">r.univar</a>,
+<a href="r.stats.html">r.stats</a>,
+<a href="v.what.rast.html">v.what.rast</a>
+</em>
+
+<h2>REFERENCES</h2>
+
+<ul>
+  <li>Kvamme, K. L. (1990). The fundamental principles and practice of
+      predictive archaeological modeling. In <em>Mathematics and Information
+      Science in Archaeology: A Flexible Framework</em> (Vol. 3, pp. 257&ndash;295).
+      Holos.</li>
+  <li>Stancic, Z., &amp; Kvamme, K. L. (1999). Settlement patterns modelling
+      through Boolean overlays of social and environmental variables. In J. A.
+      Barcelo, I. Briz, &amp; A. Vila (Eds.), <em>New Techniques for Old
+      Times</em> (pp. 231&ndash;238). Archaeopress.</li>
+  <li>Ullah, I. I. T., &amp; Barton, C. M. (2025). <em>Wadi Hasa Sample Dataset
+      - GRASS GIS Location (1.0)</em>. Zenodo.
+      <a href="https://doi.org/10.5281/zenodo.17162104">https://doi.org/10.5281/zenodo.17162104</a></li>
+  <li>Ullah, I. I. T., &amp; Barton, C. M. (2026). Chapter 27&mdash;Geomorphometry
+      for Archaeology. In H. I. Reuter, C. H. Grohmann, &amp; V. Lecours
+      (Eds.), <em>Geomorphometry: Concepts, Software, Applications</em> (2nd
+      ed., pp. 715&ndash;756). Elsevier.</li>
+</ul>
+
+<h2>AUTHOR</h2>
+
+Isaac I. Ullah, Computational Archaeology Laboratory, San Diego State University

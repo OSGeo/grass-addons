@@ -1,0 +1,108 @@
+<h2>DESCRIPTION</h2>
+
+<em>r.predmodel.binarize</em> converts continuous and categorical landscape
+indicator rasters into binary (0/1) suitability predictor layers using explicit
+Boolean map-algebra rules (<em>r.mapcalc</em>). It implements the binarization
+step of Boolean archaeological predictive modeling (Ullah and Barton, 2026;
+Stancic and Kvamme, 1999), supporting <b>inductive</b> rules derived from
+training-site statistics in
+<em><a href="r.predmodel.explore.html">r.predmodel.explore</a></em>,
+<b>deductive</b> rules derived from theory about human behavior, and
+<b>abductive</b> combinations of both. It supports single-layer execution as
+well as batch creation via a CSV/text rules file, producing binary predictor
+maps ready for model construction and validation in
+<em><a href="r.predmodel.evaluate.html">r.predmodel.evaluate</a></em>.
+
+<h2>NOTES</h2>
+
+<ul>
+  <li>Five rule types are supported, mirroring the Boolean <em>r.mapcalc</em>
+      expressions in Ullah and Barton (2026):
+      <ul>
+        <li><b>below</b>: <code>if(input &lt;= upper, 1, 0)</code></li>
+        <li><b>above</b>: <code>if(input &gt;= lower, 1, 0)</code></li>
+        <li><b>between</b>: <code>if(input &gt;= lower &amp;&amp; input &lt;= upper, 1, 0)</code></li>
+        <li><b>outside</b>: <code>if(input &lt;= lower || input &gt;= upper, 1, 0)</code></li>
+        <li><b>categories</b>: includes specified integer category IDs as
+            <code>1</code> and all other non-null categories as
+            <code>0</code>.</li>
+      </ul>
+  </li>
+  <li>For <b>categories</b>, <b>cats</b> accepts comma-separated IDs
+      (<code>2,3</code>), inclusive ranges (<code>1-3,5</code>), pipe
+      delimiters (<code>2|4</code>), or <code>all</code> to code every non-null
+      cell as <code>1</code> while preserving NULL cells as NULL.</li>
+  <li>Batch mode (<b>rules_file</b>) is mutually exclusive with <b>input</b>
+      and expects header/comment-tolerant CSV rows with columns:
+      <code>input,output,rule,lower,upper,cats</code>.</li>
+  <li>Use <b>-p</b> for a dry run that prints the generated <em>r.mapcalc</em>
+      expression(s) without creating output rasters—useful for <b>model
+      verification</b> (checking that each logical rule matches the intended
+      mathematical condition).</li>
+  <li>Existing output rasters are checked up front and protected unless
+      <b>--overwrite</b> is set.</li>
+</ul>
+
+<h2>EXAMPLES</h2>
+
+<p>The examples below use the Wadi Hasa sample dataset
+(<a href="https://doi.org/10.5281/zenodo.17162104">Ullah &amp; Barton, 2025</a>),
+packaged as <code>WadiHasa.zip</code> with the
+<code>Hasa_wgs84_UTMz36n</code> GRASS Location.</p>
+
+<p>Binarize a continuous slope raster (<code>&lt;= 15</code> degrees):</p>
+
+<div class="code"><pre>
+r.predmodel.binarize input=slope output=bin_slope rule=below upper=15
+</pre></div>
+
+<p>Select favorable geomorphon landform classes using a range:</p>
+
+<div class="code"><pre>
+r.predmodel.binarize input=geomorphons_7x7 output=bin_geomorphons rule=categories cats=2-6
+</pre></div>
+
+<p>Code all non-null cells as 1 while preserving NULLs:</p>
+
+<div class="code"><pre>
+r.predmodel.binarize input=geomorphons_7x7 output=geomorphons_valid rule=categories cats=all
+</pre></div>
+
+<p>Batch-create multiple binary predictor maps from a rules file:</p>
+
+<div class="code"><pre>
+r.predmodel.binarize rules_file=hasa_rules.csv
+</pre></div>
+
+<h2>REFERENCES</h2>
+
+<ul>
+  <li>Kvamme, K. L. (1990). The fundamental principles and practice of
+      predictive archaeological modeling. In <em>Mathematics and Information
+      Science in Archaeology: A Flexible Framework</em> (Vol. 3, pp. 257–295).
+      Holos.</li>
+  <li>Stancic, Z., &amp; Kvamme, K. L. (1999). Settlement patterns modelling
+      through Boolean overlays of social and environmental variables. In J. A.
+      Barcelo, I. Briz, &amp; A. Vila (Eds.), <em>New Techniques for Old
+      Times</em> (pp. 231–238). Archaeopress.</li>
+  <li>Ullah, I. I. T., &amp; Barton, C. M. (2025). <em>Wadi Hasa Sample Dataset
+      - GRASS GIS Location (1.0)</em>. Zenodo.
+      <a href="https://doi.org/10.5281/zenodo.17162104">https://doi.org/10.5281/zenodo.17162104</a></li>
+  <li>Ullah, I. I. T., &amp; Barton, C. M. (2026). Chapter 27—Geomorphometry
+      for Archaeology. In H. I. Reuter, C. H. Grohmann, &amp; V. Lecours
+      (Eds.), <em>Geomorphometry: Concepts, Software, Applications</em> (2nd
+      ed., pp. 715–756). Elsevier.</li>
+</ul>
+
+<h2>SEE ALSO</h2>
+
+<em>
+<a href="r.predmodel.explore.html">r.predmodel.explore</a>,
+<a href="r.predmodel.evaluate.html">r.predmodel.evaluate</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/r.mapcalc.html">r.mapcalc</a>
+</em>
+
+<h2>AUTHOR</h2>
+
+Isaac Ullah, San Diego State University
+```[cite: 1, 25, 26, 28, 30, 33, 34, 44, 45]
