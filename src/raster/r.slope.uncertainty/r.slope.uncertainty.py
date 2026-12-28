@@ -73,7 +73,14 @@ import grass.script as gs
 MODULE_VERSION = "1.0.0"
 
 ANGULAR_UNITS = {
-    "degree", "degrees", "deg", "radian", "radians", "rad", "grad", "grads",
+    "degree",
+    "degrees",
+    "deg",
+    "radian",
+    "radians",
+    "rad",
+    "grad",
+    "grads",
 }
 
 
@@ -253,7 +260,9 @@ def main():
             "module applies it to the elevation map before perturbation."
         )
     if seed_generated:
-        gs.message("No seed given; using generated seed {} (recorded in report).".format(seed))
+        gs.message(
+            "No seed given; using generated seed {} (recorded in report).".format(seed)
+        )
 
     rng = np.random.default_rng(seed)
     temp_maps = []
@@ -272,7 +281,11 @@ def main():
         from grass.pygrass.raster.buffer import Buffer
 
         reg = region_info()
-        gs.verbose("Computational region aligned to DEM: {} rows x {} cols".format(reg["rows"], reg["cols"]))
+        gs.verbose(
+            "Computational region aligned to DEM: {} rows x {} cols".format(
+                reg["rows"], reg["cols"]
+            )
+        )
 
         tmp_dem = gs.tempname(8)
         tmp_pert = gs.tempname(8)
@@ -288,7 +301,9 @@ def main():
             valid = ~np.isnan(dem)
             n_valid = int(np.count_nonzero(valid))
             if n_valid == 0:
-                gs.fatal("No valid (non-NULL) elevation cells in the computational region.")
+                gs.fatal(
+                    "No valid (non-NULL) elevation cells in the computational region."
+                )
             if not np.isfinite(dem[valid]).all():
                 gs.fatal("Input elevation contains non-finite values (inf).")
 
@@ -299,13 +314,17 @@ def main():
 
             for it in range(1, iterations + 1):
                 # Perturb only valid DEM cells; NULL cells stay NULL (NaN).
-                with RasterRow(tmp_pert, mode="w", mtype="DCELL", overwrite=True) as rast:
+                with RasterRow(
+                    tmp_pert, mode="w", mtype="DCELL", overwrite=True
+                ) as rast:
                     for r in range(rows):
                         noise = rng.normal(0.0, sigma_z, size=cols)
                         buf[:] = np.where(valid[r], dem[r] + noise, np.nan)
                         rast.put_row(buf)
 
-                gs.verbose("Iteration {}: computing slope from <{}>".format(it, tmp_pert))
+                gs.verbose(
+                    "Iteration {}: computing slope from <{}>".format(it, tmp_pert)
+                )
                 compute_slope(tmp_pert, tmp_slope, zscale)
                 gs.verbose("Iteration {}: reading slope <{}>".format(it, tmp_slope))
                 slope = read_dcell_raster(tmp_slope)
@@ -378,23 +397,30 @@ def main():
             )
         finally:
             existing = [
-                name for name in temp_maps
-                if gs.find_file(name, element="cell")["file"]
+                name for name in temp_maps if gs.find_file(name, element="cell")["file"]
             ]
             if existing:
                 try:
                     gs.run_command(
-                        "g.remove", flags="f", type="raster",
-                        name=",".join(existing), quiet=True,
+                        "g.remove",
+                        flags="f",
+                        type="raster",
+                        name=",".join(existing),
+                        quiet=True,
                     )
                 except gs.CalledModuleError as exc:
-                    gs.warning("Could not remove temporary maps {}: {}".format(existing, exc))
+                    gs.warning(
+                        "Could not remove temporary maps {}: {}".format(existing, exc)
+                    )
     finally:
         try:
             gs.run_command("g.region", region=saved_region)
             gs.run_command(
-                "g.remove", flags="f", type="region",
-                name=saved_region, quiet=True,
+                "g.remove",
+                flags="f",
+                type="region",
+                name=saved_region,
+                quiet=True,
             )
         except gs.CalledModuleError as exc:
             gs.warning("Could not restore computational region: {}".format(exc))

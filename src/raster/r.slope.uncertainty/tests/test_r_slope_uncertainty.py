@@ -68,8 +68,13 @@ class SlopeUncertaintyTest(unittest.TestCase):
             "null(), slu_plane)"
         )
         gs.run_command(
-            "r.slope.aspect", elevation="slu_plane", slope="slu_det",
-            format="degrees", precision="DCELL", flags="a", quiet=True,
+            "r.slope.aspect",
+            elevation="slu_plane",
+            slope="slu_det",
+            format="degrees",
+            precision="DCELL",
+            flags="a",
+            quiet=True,
         )
         cls.det = read_raster("slu_det")
         cls.analytic_slope = float(np.degrees(np.arctan(np.hypot(0.1, 0.05))))
@@ -85,8 +90,11 @@ class SlopeUncertaintyTest(unittest.TestCase):
                 names.add(r)
         if names:
             gs.run_command(
-                "g.remove", flags="f", type="raster",
-                name=",".join(sorted(names)), quiet=True,
+                "g.remove",
+                flags="f",
+                type="raster",
+                name=",".join(sorted(names)),
+                quiet=True,
             )
         for path in cls.created_reports:
             if os.path.exists(path):
@@ -94,7 +102,9 @@ class SlopeUncertaintyTest(unittest.TestCase):
 
     def run_ok(self, prefix, **kwargs):
         rc, out, err = run_module(prefix, **kwargs)
-        self.assertEqual(rc, 0, "Module failed:\nSTDOUT:\n{}\nSTDERR:\n{}".format(out, err))
+        self.assertEqual(
+            rc, 0, "Module failed:\nSTDOUT:\n{}\nSTDERR:\n{}".format(out, err)
+        )
         for suffix in ("_mean", "_std"):
             self.created_maps.append(prefix + suffix)
         self.created_reports.append(os.path.abspath("{}_report.json".format(prefix)))
@@ -103,8 +113,11 @@ class SlopeUncertaintyTest(unittest.TestCase):
     def test_01_zero_sigma_converges_to_deterministic_slope(self):
         """T1: sigma_z=0 reproduces deterministic slope and gives zero std."""
         self.run_ok(
-            "slu_t_zero", elevation="slu_plane", sigma_z=0.0,
-            iterations=3, seed=1,
+            "slu_t_zero",
+            elevation="slu_plane",
+            sigma_z=0.0,
+            iterations=3,
+            seed=1,
         )
         mean = read_raster("slu_t_zero_mean")
         std = read_raster("slu_t_zero_std")
@@ -115,8 +128,11 @@ class SlopeUncertaintyTest(unittest.TestCase):
     def test_02_small_sigma_converges(self):
         """T2: tiny sigma_z yields near-deterministic slope."""
         self.run_ok(
-            "slu_t_small", elevation="slu_plane", sigma_z=1e-6,
-            iterations=5, seed=2,
+            "slu_t_small",
+            elevation="slu_plane",
+            sigma_z=1e-6,
+            iterations=5,
+            seed=2,
         )
         mean = read_raster("slu_t_small_mean")
         std = read_raster("slu_t_small_std")
@@ -126,12 +142,18 @@ class SlopeUncertaintyTest(unittest.TestCase):
     def test_03_same_seed_is_bit_exact(self):
         """T3: identical seed gives bit-exact reproducible output."""
         r1 = self.run_ok(
-            "slu_t_seed_a", elevation="slu_plane", sigma_z=0.5,
-            iterations=8, seed=42,
+            "slu_t_seed_a",
+            elevation="slu_plane",
+            sigma_z=0.5,
+            iterations=8,
+            seed=42,
         )
         r2 = self.run_ok(
-            "slu_t_seed_b", elevation="slu_plane", sigma_z=0.5,
-            iterations=8, seed=42,
+            "slu_t_seed_b",
+            elevation="slu_plane",
+            sigma_z=0.5,
+            iterations=8,
+            seed=42,
         )
         for suffix in ("_mean", "_std"):
             a = read_raster("slu_t_seed_a" + suffix)
@@ -144,8 +166,11 @@ class SlopeUncertaintyTest(unittest.TestCase):
     def test_04_flat_plane_with_noise(self):
         """T4: zero slope plus noise produces positive slope and uncertainty."""
         self.run_ok(
-            "slu_t_flat", elevation="slu_flat", sigma_z=0.5,
-            iterations=10, seed=7,
+            "slu_t_flat",
+            elevation="slu_flat",
+            sigma_z=0.5,
+            iterations=10,
+            seed=7,
         )
         mean = read_raster("slu_t_flat_mean")
         std = read_raster("slu_t_flat_std")
@@ -157,8 +182,11 @@ class SlopeUncertaintyTest(unittest.TestCase):
     def test_05_null_propagation(self):
         """T5: DEM NULLs propagate to outputs without failure."""
         self.run_ok(
-            "slu_t_null", elevation="slu_hole", sigma_z=0.2,
-            iterations=3, seed=3,
+            "slu_t_null",
+            elevation="slu_hole",
+            sigma_z=0.2,
+            iterations=3,
+            seed=3,
         )
         mean = read_raster("slu_t_null_mean")
         std = read_raster("slu_t_null_std")
@@ -173,14 +201,19 @@ class SlopeUncertaintyTest(unittest.TestCase):
         before = gs.parse_command("g.region", flags="g")
         try:
             self.run_ok(
-                "slu_t_region", elevation="slu_plane", sigma_z=0.1,
-                iterations=2, seed=5,
+                "slu_t_region",
+                elevation="slu_plane",
+                sigma_z=0.1,
+                iterations=2,
+                seed=5,
             )
             after = gs.parse_command("g.region", flags="g")
             self.assertEqual(before, after)
             rasters = [
                 line.strip()
-                for line in gs.read_command("g.list", type="raster", quiet=True).splitlines()
+                for line in gs.read_command(
+                    "g.list", type="raster", quiet=True
+                ).splitlines()
             ]
             self.assertFalse(
                 [r for r in rasters if r.startswith("tmp_")],
@@ -192,8 +225,11 @@ class SlopeUncertaintyTest(unittest.TestCase):
     def test_07_report_metadata(self):
         """T9: JSON report contains required provenance metadata."""
         report = self.run_ok(
-            "slu_t_report", elevation="slu_plane", sigma_z=0.3,
-            iterations=4, seed=11,
+            "slu_t_report",
+            elevation="slu_plane",
+            sigma_z=0.3,
+            iterations=4,
+            seed=11,
         )
         self.assertEqual(report["module"], "r.slope.uncertainty")
         self.assertEqual(report["inputs"]["sigma_z"], 0.3)
@@ -211,7 +247,9 @@ class SlopeUncertaintyTest(unittest.TestCase):
     def test_08_generated_seed_is_recorded(self):
         """Omitting seed still produces a reproducible, recorded seed."""
         report = self.run_ok(
-            "slu_t_autoseed", elevation="slu_plane", sigma_z=0.2,
+            "slu_t_autoseed",
+            elevation="slu_plane",
+            sigma_z=0.2,
             iterations=2,
         )
         self.assertTrue(report["inputs"]["seed_generated"])
@@ -223,7 +261,12 @@ class SlopeUncertaintyTest(unittest.TestCase):
         for kwargs in (
             {"elevation": "slu_plane", "sigma_z": -1.0, "iterations": 2, "seed": 1},
             {"elevation": "slu_plane", "sigma_z": 0.5, "iterations": 1, "seed": 1},
-            {"elevation": "slu_nonexistent", "sigma_z": 0.5, "iterations": 2, "seed": 1},
+            {
+                "elevation": "slu_nonexistent",
+                "sigma_z": 0.5,
+                "iterations": 2,
+                "seed": 1,
+            },
         ):
             rc, _, _ = run_module("slu_t_bad", **kwargs)
             self.assertNotEqual(rc, 0, "Expected failure for {}".format(kwargs))
@@ -231,12 +274,18 @@ class SlopeUncertaintyTest(unittest.TestCase):
 
         # Output collision without --overwrite
         self.run_ok(
-            "slu_t_collision", elevation="slu_plane", sigma_z=0.0,
-            iterations=2, seed=1,
+            "slu_t_collision",
+            elevation="slu_plane",
+            sigma_z=0.0,
+            iterations=2,
+            seed=1,
         )
         rc, _, err = run_module(
-            "slu_t_collision", elevation="slu_plane", sigma_z=0.0,
-            iterations=2, seed=1,
+            "slu_t_collision",
+            elevation="slu_plane",
+            sigma_z=0.0,
+            iterations=2,
+            seed=1,
         )
         self.assertNotEqual(rc, 0)
         self.assertIn("already exists", err)

@@ -75,7 +75,7 @@ r.slope.aspect elevation=dem@PERMANENT slope=slope_det format=degrees precision=
   *Environmental Modelling & Software*, 21(5):710-732.
   DOI: 10.1016/j.envsoft.2005.02.003.
 - GRASS Development Team. *r.slope.aspect* manual,
-  https://grass.osgeo.org/grass-stable/manuals/r.slope.aspect.html
+  <https://grass.osgeo.org/grass-stable/manuals/r.slope.aspect.html>
 
 ## SEE ALSO
 
