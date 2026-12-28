@@ -5,7 +5,10 @@ derives legend entries (label, colour, symbol), so the legend never drifts from
 the map. Both vector renderers and raster colour ramps (including
 `default_color`) are supported. Use **extra_style=**
 (semicolon-separated files) to include overlay layer styles, each under its own
-group heading. Text output formats are JSON, a valid ps.map custom legend block
+group heading. The main style may declare `legend.subgroup` (a string
+or list of strings) for bold subgroup headings beneath the legend
+title, matching QGIS layer and band headings. Text output formats are
+JSON, a valid ps.map custom legend block
 built from rectangle and text instructions (GRASS 8.6 ps.map has no legend
 instruction), and *d.legend.vect* hints. The **-d** flag draws
 cartographic annotations directly onto the active headless PNG canvas
