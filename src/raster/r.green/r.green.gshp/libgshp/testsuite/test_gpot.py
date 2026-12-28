@@ -16,8 +16,7 @@ from __future__ import (
 
 import os
 import sys
-import unittest
-
+import numpy as np
 from numpy.testing import assert_almost_equal
 
 # gpot.py lives in the parent (libgshp) directory, which is not on sys.path
@@ -94,7 +93,11 @@ GROUT_CONDUCTIVITY = 2.0
 def assert_raster_no_difference(reference, actual, precision):
     with RasterRow(reference) as ref, RasterRow(actual) as act:
         for i_row, (r_row, a_row) in enumerate(zip(ref, act)):
-            diff = abs(r_row - a_row) > precision
+            # Convert to plain numpy arrays: RasterRow.__array_wrap__ can
+            # break arithmetic under numpy 2.x on older GRASS releases.
+            r_values = np.asarray(r_row, dtype=float)
+            a_values = np.asarray(a_row, dtype=float)
+            diff = abs(r_values - a_values) > precision
             if diff.any():
                 cols = diff.nonzero()
                 msg = (
@@ -102,7 +105,12 @@ def assert_raster_no_difference(reference, actual, precision):
                     "cols={cols}\nref: {ref}\nact:{act}"
                 )
                 raise AssertionError(
-                    msg.format(i_row=i_row, cols=cols, ref=r_row[cols], act=a_row[cols])
+                    msg.format(
+                        i_row=i_row,
+                        cols=cols,
+                        ref=r_values[cols],
+                        act=a_values[cols],
+                    )
                 )
 
 
@@ -206,9 +214,6 @@ class TestRasterGPot(TestCase):
         # TODO: clean
         cls.del_temp_region()
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_norm_time_hs(self):
         """Test time normalization function applied to raster for heating season"""
         # heating season
@@ -228,9 +233,6 @@ class TestRasterGPot(TestCase):
             precision=self.precision,
         )
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_norm_time_lt(self):
         """Test time normalization function applied to raster for lifetime"""
         # lifetime
@@ -254,9 +256,6 @@ class TestRasterGPot(TestCase):
     #                                       reference=norm_time_hs_ref,
     #                                       precision=self.precision)
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_norm_thermal_alteration(self):
         """Test normarl thermal alteration"""
         # out, tc, uc, us, execute=True, **kwargs)
@@ -272,9 +271,6 @@ class TestRasterGPot(TestCase):
             actual=self.gmax_comp, reference=self.gmax_ref, precision=self.precision
         )
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_power(self):
         """Test power function"""
         gpot.r_power(
@@ -293,9 +289,6 @@ class TestRasterGPot(TestCase):
             actual=self.power_comp, reference=self.power_ref, precision=self.precision
         )
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_energy(self):
         """Test energy function"""
         gpot.r_energy(
