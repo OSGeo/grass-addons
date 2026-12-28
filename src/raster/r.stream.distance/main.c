@@ -239,8 +239,8 @@ int main(int argc, char *argv[])
 
         if (out_diff_opt->answer) {
             ram_prep_null_elevation(distance, elevation);
-            ram_write_map(&map_elevation, out_diff_opt->answer, DCELL_TYPE, 1,
-                          -1);
+            ram_write_map(&map_elevation, out_diff_opt->answer, DCELL_TYPE, 0,
+                          0);
         }
 
         if (out_dist_opt->answer)
@@ -329,8 +329,8 @@ int main(int argc, char *argv[])
 
         if (out_diff_opt->answer) {
             seg_prep_null_elevation(distance, elevation);
-            seg_write_map(&map_elevation, out_diff_opt->answer, DCELL_TYPE, 1,
-                          -1);
+            seg_write_map(&map_elevation, out_diff_opt->answer, DCELL_TYPE, 0,
+                          0);
         }
 
         seg_release_map(&map_dirs);
