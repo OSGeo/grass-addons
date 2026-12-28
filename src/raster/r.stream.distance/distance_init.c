@@ -187,7 +187,7 @@ int ram_prep_null_elevation(DCELL **distance, DCELL **elevation)
     for (r = 0; r < nrows; ++r)
         for (c = 0; c < ncols; ++c)
             if (distance[r][c] == -1) {
-                elevation[r][c] = -1;
+                Rast_set_d_null_value(&elevation[r][c], 1);
             }
 
     return 0;
@@ -196,13 +196,15 @@ int ram_prep_null_elevation(DCELL **distance, DCELL **elevation)
 int seg_prep_null_elevation(SEGMENT *distance, SEGMENT *elevation)
 {
     int r, c;
-    DCELL distance_cell;
+    DCELL distance_cell, null_cell;
+
+    Rast_set_d_null_value(&null_cell, 1);
 
     for (r = 0; r < nrows; ++r)
         for (c = 0; c < ncols; ++c) {
             Segment_get(distance, &distance_cell, r, c);
             if (distance_cell == -1)
-                Segment_put(elevation, &distance_cell, r, c);
+                Segment_put(elevation, &null_cell, r, c);
         }
 
     return 0;
