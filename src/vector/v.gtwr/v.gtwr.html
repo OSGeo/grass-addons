@@ -1,157 +1,174 @@
-## DESCRIPTION
+<h2>DESCRIPTION</h2>
 
-*v.gtwr* calibrates a Geographically and Temporally Weighted Regression (GTWR)
-model from the attribute table of a vector map and appends the local results to
-a new output vector map. The input vector map is copied to **output** and is
-never modified.
+<p><em>v.gtwr</em> calibrates a Geographically and Temporally Weighted Regression
+(GTWR) model from the attribute table of a vector map and appends the local
+results to a new output vector map. The input vector map is copied to the
+<b>output</b> map and is never modified.</p>
 
-The model extends geographically weighted regression (GWR) with a temporal
-dimension:
+<p>The model extends geographically weighted regression (GWR) with a temporal
+dimension:</p>
 
-```
+<div class="code"><pre>
 y_i = b_0(u_i, v_i, t_i) + sum_k b_k(u_i, v_i, t_i) * x_ik + e_i
-```
+</pre></div>
 
-where `(u_i, v_i, t_i)` is the space-time location of observation `i`, and the
-local coefficient vector is estimated by weighted least squares
+<p>where <tt>(u_i, v_i, t_i)</tt> is the space-time location of observation
+<tt>i</tt>, and the local coefficient vector is estimated by weighted least
+squares</p>
 
-```
+<div class="code"><pre>
 b(u_i, v_i, t_i) = (X' W_i X)^(-1) X' W_i y
-```
+</pre></div>
 
-The spatiotemporal distance between observations `i` and `j` is
+<p>The spatiotemporal distance between observations <tt>i</tt> and <tt>j</tt> is</p>
 
-```
+<div class="code"><pre>
 d_ST(i, j) = sqrt( d_S(i, j)^2 + (tau * |t_i - t_j|)^2 )
-```
+</pre></div>
 
-where `d_S` is the spatial distance and `tau` is the time-to-space scale ratio
-(map units per time unit). `tau = 0` reduces the model to ordinary GWR using
-only spatial distance. Weights are `W_ij = K(d_ST(i, j) / b)` for a fixed
-bandwidth `b` in map units, or `W_ij = K(d_ST(i, j) / h_i)` with `h_i` being
-the distance to the k-th nearest spatiotemporal neighbour when **adaptive** is
-used. Available kernels `K` are *gaussian* (default), *bisquare*,
-*epanechnikov*, and *tricubic*; the compact kernels assign zero weight beyond
-the bandwidth.
+<p>where <tt>d_S</tt> is the spatial distance and <tt>tau</tt> is the
+time-to-space scale ratio (map units per time unit). <tt>tau = 0</tt> reduces
+the model to ordinary GWR using only spatial distance. Weights are
+<tt>W_ij = K(d_ST(i, j) / b)</tt> for a fixed bandwidth <tt>b</tt> in map units,
+or <tt>W_ij = K(d_ST(i, j) / h_i)</tt> with <tt>h_i</tt> being the distance to
+the k-th nearest spatiotemporal neighbour when <b>adaptive</b> is used.
+Available kernels <tt>K</tt> are <em>gaussian</em> (default), <em>bisquare</em>,
+<em>epanechnikov</em>, and <em>tricubic</em>; the compact kernels assign zero
+weight beyond the bandwidth.</p>
 
-## NOTES
+<h2>NOTES</h2>
 
-The module requires only *numpy* in addition to GRASS GIS itself. If *numpy*
-is missing, install it with:
+<p>The module requires only <em>numpy</em> in addition to GRASS GIS itself. If
+<em>numpy</em> is missing, install it with:</p>
 
-```
+<div class="code"><pre>
 python -m pip install numpy
-```
+</pre></div>
 
-An intercept is always included in the model. The **time_column** must contain
-either numeric values (for example years or time steps) or ISO-formatted dates
-and date-times (for example `2020-01-01` or `2020-01-01 12:00:00`). Date values
-are converted to days since the earliest observation; **ratio** is then
-expressed in map units per day (or km per day in a latitude-longitude project).
-NULL or mixed numeric/date values are rejected. A time column without variation
-cannot be used with GTWR; use *v.mgwr* with `model=gwr` instead.
+<p>An intercept is always included in the model. The <b>time_column</b> must
+contain either numeric values (for example years or time steps) or ISO-formatted
+dates and date-times (for example <tt>2020-01-01</tt> or
+<tt>2020-01-01 12:00:00</tt>). Date values are converted to days since the
+earliest observation; <b>ratio</b> is then expressed in map units per day (or km
+per day in a latitude-longitude project). NULL or mixed numeric/date values are
+rejected. A time column without variation cannot be used with GTWR; use
+<em>v.mgwr</em> with <tt>model=gwr</tt> instead.</p>
 
-Coordinates are taken from **x_column** and **y_column** when both are given.
-Otherwise the coordinates of feature centroids are read from *v.to.db -p*,
-which does not modify the attribute table. In a latitude-longitude project,
-great-circle (Haversine) distances in kilometres are used.
+<p>Coordinates are taken from <b>x_column</b> and <b>y_column</b> when both are
+given. Otherwise the coordinates of feature centroids are read from
+<tt>v.to.db -p</tt>, which does not modify the attribute table. In a
+latitude-longitude project, great-circle (Haversine) distances in kilometres are
+used.</p>
 
-If **bandwidth** or **ratio** is not specified, it is estimated automatically
-by minimizing **criterion**: leave-one-out cross-validation (*cv*, default) or
-the corrected Akaike information criterion (*aicc*). A coarse logarithmic grid
-over the free parameters is followed by local refinement. When **nprocs** is
-greater than one, candidate bandwidths are evaluated in parallel. Providing
-both **bandwidth** and **ratio** skips the search entirely.
+<p>If <b>bandwidth</b> or <b>ratio</b> is not specified, it is estimated
+automatically by minimizing <b>criterion</b>: leave-one-out cross-validation
+(<em>cv</em>, default) or the corrected Akaike information criterion
+(<em>aicc</em>). A coarse logarithmic grid over the free parameters is followed
+by local refinement. When <b>nprocs</b> is greater than one, candidate
+bandwidths are evaluated in parallel. Providing both <b>bandwidth</b> and
+<b>ratio</b> skips the search entirely.</p>
 
-The output vector map receives the following attribute columns:
+<p>The output vector map receives the following attribute columns:</p>
 
-- **gtwr_yhat**, **gtwr_resid**: local fitted values and residuals
-- **gtwr_b_intercept**, **gtwr_b_&lt;xcol&gt;**: local coefficient estimates
-- **gtwr_b_se_&lt;name&gt;**, **gtwr_b_t_&lt;name&gt;**: local standard errors
-  and t-values based on the sandwich covariance estimator with the global
-  error variance `sigma^2 = RSS / (n - tr(S))`
+<ul>
+  <li><b>gtwr_yhat</b>, <b>gtwr_resid</b>: local fitted values and residuals</li>
+  <li><tt>gtwr_b_intercept</tt>, <tt>gtwr_b_&lt;xcol&gt;</tt>: local coefficient
+    estimates</li>
+  <li><tt>gtwr_b_se_&lt;name&gt;</tt>, <tt>gtwr_b_t_&lt;name&gt;</tt>: local
+    standard errors and t-values based on the sandwich covariance estimator with
+    the global error variance <tt>sigma^2 = RSS / (n - tr(S))</tt></li>
+</ul>
 
-The **coefficient_prefix** option changes the `gtwr_b_` prefix of the
-coefficient, standard error and t-value columns.
+<p>The <b>coefficient_prefix</b> option changes the <tt>gtwr_b_</tt> prefix of
+the coefficient, standard error and t-value columns.</p>
 
-With the **-z** flag the predictors and the dependent variable are standardized
-internally before estimation. Fitted values and residuals are converted back to
-the original units of the dependent variable, while coefficients, standard
-errors, t-values, AIC and AICc refer to the standardized variables (the same
-convention as *v.mgwr*). Without **-z**, all results are in original units.
+<p>With the <b>-z</b> flag the predictors and the dependent variable are
+standardized internally before estimation. Fitted values and residuals are
+converted back to the original units of the dependent variable, while
+coefficients, standard errors, t-values, AIC and AICc refer to the standardized
+variables (the same convention as <em>v.mgwr</em>). Without <b>-z</b>, all
+results are in original units.</p>
 
-With **format=json**, diagnostics are printed as a JSON object containing the
-sample size, effective number of parameters `tr(S)`, selected bandwidth and
-ratio, RSS, CV score, AIC, AICc, R-squared, adjusted R-squared and sigma.
+<p>With <b>format=json</b>, diagnostics are printed as a JSON object containing
+the sample size, effective number of parameters <tt>tr(S)</tt>, selected
+bandwidth and ratio, RSS, CV score, AIC, AICc, R-squared, adjusted R-squared and
+sigma.</p>
 
-## EXAMPLES
+<h2>EXAMPLES</h2>
 
-GTWR of a dependent variable `y` on predictors `x1` and `x2`, with observation
-year stored in `year`, using automatically estimated bandwidth and time scale:
+<p>GTWR of a dependent variable <tt>y</tt> on predictors <tt>x1</tt> and
+<tt>x2</tt>, with observation year stored in <tt>year</tt>, using automatically
+estimated bandwidth and time scale:</p>
 
-```
+<div class="code"><pre>
 v.gtwr input=panel_points \
     dependent_column=y \
     independent_columns=x1,x2 \
     time_column=year \
     output=panel_gtwr
-```
+</pre></div>
 
-Fixing the spatiotemporal bandwidth and time-to-space ratio (in map units per
-year), and printing diagnostics as JSON:
+<p>Fixing the spatiotemporal bandwidth and time-to-space ratio (in map units per
+year), and printing diagnostics as JSON:</p>
 
-```
+<div class="code"><pre>
 v.gtwr format=json input=panel_points \
     dependent_column=y independent_columns=x1,x2 \
     time_column=year x_column=X y_column=Y \
     kernel=bisquare bandwidth=500 ratio=100 \
     output=panel_gtwr_fixed
-```
+</pre></div>
 
-Adaptive k-nearest-neighbour bandwidth with standardized variables and AICc
-bandwidth selection:
+<p>Adaptive k-nearest-neighbour bandwidth with standardized variables and AICc
+bandwidth selection:</p>
 
-```
+<div class="code"><pre>
 v.gtwr -z input=panel_points \
     dependent_column=y independent_columns=x1,x2 \
     time_column=year adaptive=30 criterion=aicc \
     output=panel_gtwr_adaptive
-```
+</pre></div>
 
-Inspect the estimated coefficients through time:
+<p>Inspect the estimated coefficients through time:</p>
 
-```
+<div class="code"><pre>
 v.db.select map=panel_gtwr \
     columns=cat,year,gtwr_yhat,gtwr_resid,gtwr_b_x1,gtwr_b_t_x1
-```
+</pre></div>
 
-## REQUIREMENTS
+<h2>REQUIREMENTS</h2>
 
-- *numpy*
+<ul>
+  <li><em>numpy</em></li>
+</ul>
 
-## REFERENCES
+<h2>REFERENCES</h2>
 
-Fotheringham, A. S., Crespo, R., and Yao, J. (2015). Geographical and
-temporal weighted regression (GTWR). *Geographical Analysis*, 47(4), 431-452.
-[doi:10.1111/gean.12071](https://doi.org/10.1111/gean.12071)
+<p>Fotheringham, A. S., Crespo, R., and Yao, J. (2015). Geographical and
+temporal weighted regression (GTWR). <em>Geographical Analysis</em>, 47(4),
+431-452.
+<a href="https://doi.org/10.1111/gean.12071">doi:10.1111/gean.12071</a></p>
 
-Huang, B., Wu, B., and Barry, M. (2010). Geographically and temporally
+<p>Huang, B., Wu, B., and Barry, M. (2010). Geographically and temporally
 weighted regression for modeling spatio-temporal variation in house prices.
-*International Journal of Geographical Information Science*, 24(3), 383-401.
-[doi:10.1080/13658810802672469](https://doi.org/10.1080/13658810802672469)
+<em>International Journal of Geographical Information Science</em>, 24(3),
+383-401.
+<a href="https://doi.org/10.1080/13658810802672469">doi:10.1080/13658810802672469</a></p>
 
-Brunsdon, C., Fotheringham, A. S., and Charlton, M. E. (1999).
+<p>Brunsdon, C., Fotheringham, A. S., and Charlton, M. E. (1999).
 Geographically weighted regression: modelling spatially varying relationships.
-*Geographical Analysis*, 31(3), 265-298.
+<em>Geographical Analysis</em>, 31(3), 265-298.</p>
 
-## SEE ALSO
+<h2>SEE ALSO</h2>
 
-*[v.mgwr](https://grass.osgeo.org/grass-stable/manuals/addons/v.mgwr.html)*,
-*[r.gwr](https://grass.osgeo.org/grass-stable/manuals/addons/r.gwr.html)*,
-*[v.to.db](https://grass.osgeo.org/grass-stable/manuals/v.to.db.html)*,
-*[v.db.addcolumn](https://grass.osgeo.org/grass-stable/manuals/v.db.addcolumn.html)*,
-*[db.execute](https://grass.osgeo.org/grass-stable/manuals/db.execute.html)*
+<em>
+<a href="https://grass.osgeo.org/grass-stable/manuals/addons/v.mgwr.html">v.mgwr</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/addons/r.gwr.html">r.gwr</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.to.db.html">v.to.db</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.db.addcolumn.html">v.db.addcolumn</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/db.execute.html">db.execute</a>
+</em>
 
-## AUTHOR
+<h2>AUTHOR</h2>
 
-Song Chenyang (宋晨阳)
+<p>Song Chenyang (宋晨阳)</p>
