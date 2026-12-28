@@ -30,17 +30,17 @@
         },
         {
             "name": "B3",
-            "wavelength_um": 0.660,
+            "wavelength_um": 0.66,
             "solar_irradiance": 1570.0
         },
         {
             "name": "B4",
-            "wavelength_um": 0.830,
+            "wavelength_um": 0.83,
             "solar_irradiance": 1120.0
         },
         {
             "name": "P5",
-            "wavelength_um": 0.590,
+            "wavelength_um": 0.59,
             "solar_irradiance": 1750.0,
             "resolution_m": 1,
             "is_pan": true

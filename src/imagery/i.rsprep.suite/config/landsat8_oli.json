@@ -57,7 +57,7 @@
         },
         {
             "name": "B8",
-            "wavelength_um": 0.590,
+            "wavelength_um": 0.59,
             "solar_irradiance": 1913.0,
             "resolution_m": 15,
             "is_pan": true

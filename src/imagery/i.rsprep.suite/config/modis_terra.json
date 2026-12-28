@@ -9,9 +9,9 @@
     "wv_capable": true,
     "wv_windows_um": [
         0.865,
-        1.640
+        1.64
     ],
-    "wv_absorption_um": 0.940,
+    "wv_absorption_um": 0.94,
     "cirrus_um": 1.375,
     "pan_band": null,
     "bowtie": {
@@ -51,17 +51,17 @@
         },
         {
             "name": "B5",
-            "wavelength_um": 1.240,
+            "wavelength_um": 1.24,
             "solar_irradiance": 971.0
         },
         {
             "name": "B6",
-            "wavelength_um": 1.640,
+            "wavelength_um": 1.64,
             "solar_irradiance": 830.0
         },
         {
             "name": "B7",
-            "wavelength_um": 2.130,
+            "wavelength_um": 2.13,
             "solar_irradiance": 475.0
         }
     ]
