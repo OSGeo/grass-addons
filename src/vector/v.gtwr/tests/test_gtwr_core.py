@@ -57,7 +57,7 @@ def test_kernel_weights():
     assert gtwr.kernel_weights(1.0, 2.0, "epanechnikov") == pytest.approx(0.75)
     assert gtwr.kernel_weights(0.0, 2.0, "tricubic") == pytest.approx(1.0)
     assert gtwr.kernel_weights(3.0, 2.0, "bisquare") == pytest.approx(0.0)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown kernel function"):
         gtwr.kernel_weights(1.0, 2.0, "unknown")
 
 
@@ -86,9 +86,9 @@ def test_parse_time_values():
     values, unit = gtwr.parse_time_values(["2020-01-01", "2020-01-03", "2020-01-11"])
     assert unit == "days"
     assert np.allclose(values, [0.0, 2.0, 10.0])
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="mixes numeric and date/time values"):
         gtwr.parse_time_values(["2000", "2020-01-01"])
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="NULL or missing values"):
         gtwr.parse_time_values(["2000", "NULL"])
 
 
@@ -103,7 +103,8 @@ def test_local_regression_consistency_and_llo():
     assert beta.shape == (len(y), 3)
     assert np.allclose(fitted, np.einsum("np,np->n", Z[:, 1:], beta))
     assert np.isfinite(fitted).all()
-    assert np.isfinite(hat).all() and (hat >= 0).all()
+    assert np.isfinite(hat).all()
+    assert (hat >= 0).all()
     assert np.isfinite(b_xx).all()
     assert not np.allclose(fitted, loo_fitted)
     assert np.mean((y - loo_fitted) ** 2) > np.mean((y - fitted) ** 2)
