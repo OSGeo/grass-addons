@@ -2097,6 +2097,9 @@ def qml_to_spec(path):
             "renderer": "single",
             "raster": {"colors": colors},
         }
+        default_color = _qml_raster_default_color(root)
+        if default_color:
+            spec["raster"]["default_color"] = default_color
         validate_spec(spec)
         return spec
     if palette is not None:
@@ -2140,6 +2143,9 @@ def qml_to_spec(path):
             "renderer": "single",
             "raster": {"colors": colors},
         }
+        default_color = _qml_raster_default_color(root)
+        if default_color:
+            spec["raster"]["default_color"] = default_color
         validate_spec(spec)
         return spec
     renderer = root.find("renderer-v2")
@@ -2291,6 +2297,27 @@ def _xml_hex(hex_color):
     return "#%02x%02x%02x" % (r, g, b)
 
 
+def _qml_raster_default_color(root):
+    """Read the GRASS-style out-of-range default colour from a QML raster pipe.
+
+    QGIS applies nodataColor to values outside the ramp only when clip="1";
+    otherwise out-of-range values are clamped to the nearest ramp endpoint.
+    """
+    rr = root.find("./pipe/rasterrenderer")
+    if rr is None:
+        return None
+    shader = rr.find("./rastershader/colorrampshader")
+    if shader is None or shader.get("clip") != "1":
+        return None
+    color = rr.get("nodataColor") or ""
+    if not color or color.lower() == "none":
+        return None
+    try:
+        return _xml_hex(color)
+    except (ValueError, StyleError):
+        return None
+
+
 def _dstyle_rule_expression(expr):
     """Normalize OGR-style '=' comparisons in QML rule filters to Python '=='.
 
@@ -2426,6 +2453,11 @@ def spec_to_qml(spec, path):
                     },
                 )
         else:
+            # GRASS r.colors uses default/nv for values outside the colour
+            # table.  QGIS only honours nodataColor for out-of-range values
+            # when clip="1"; otherwise it clamps to a ramp endpoint colour.
+            default_color = raster.get("default_color") or spec.get("default_color")
+            fallback = _xml_hex(default_color) if default_color else ""
             rr = ET.SubElement(
                 pipe,
                 "rasterrenderer",
@@ -2433,7 +2465,7 @@ def spec_to_qml(spec, path):
                     "band": "1",
                     "alphaBand": "-1",
                     "opacity": "1",
-                    "nodataColor": "",
+                    "nodataColor": fallback,
                     "type": "singlebandpseudocolor",
                     "classificationMin": str(lo),
                     "classificationMax": str(hi),
@@ -2447,7 +2479,7 @@ def spec_to_qml(spec, path):
                     "minimumValue": str(lo),
                     "maximumValue": str(hi),
                     "colorRampType": "INTERPOLATED",
-                    "clip": "0",
+                    "clip": "1" if fallback else "0",
                     "classificationMode": "3",
                     "labelPrecision": "6",
                 },
