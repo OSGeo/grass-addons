@@ -114,7 +114,7 @@ class TestGPot(TestCase):
 
 
 class TestRasterGPot(TestCase):
-    precision = 1e-7
+    precision = 1e-9
     base = "gpottest_"
     # gunittest copies testsuite/data/ to the test's own working directory
     # as data/, so the path is relative to that, not to testsuite/.
