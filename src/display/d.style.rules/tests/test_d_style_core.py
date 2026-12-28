@@ -4,6 +4,7 @@
 
 Compatible with both pytest and ``python3 -m unittest``.
 """
+
 import json
 import os
 import shutil
@@ -13,8 +14,11 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CORE_DIR = next(
-    (d for d in (os.path.dirname(HERE), os.path.dirname(os.path.dirname(HERE)))
-     if os.path.isfile(os.path.join(d, "d_style_core.py"))),
+    (
+        d
+        for d in (os.path.dirname(HERE), os.path.dirname(os.path.dirname(HERE)))
+        if os.path.isfile(os.path.join(d, "d_style_core.py"))
+    ),
     os.path.dirname(HERE),
 )
 sys.path.insert(0, CORE_DIR)
@@ -36,10 +40,16 @@ class TestStyleCore(unittest.TestCase):
             "attribute": "landuse",
             "symbol": {"color": "#4d4d4d", "width": 0.3},
             "categories": [
-                {"value": "forest", "label": "Forest",
-                 "symbol": {"fill_color": "#2b8c3e"}},
-                {"value": "water", "label": "Water",
-                 "symbol": {"fill_color": "#1c7ed6"}},
+                {
+                    "value": "forest",
+                    "label": "Forest",
+                    "symbol": {"fill_color": "#2b8c3e"},
+                },
+                {
+                    "value": "water",
+                    "label": "Water",
+                    "symbol": {"fill_color": "#1c7ed6"},
+                },
             ],
         }
 
@@ -113,9 +123,16 @@ class TestStyleCore(unittest.TestCase):
         self.assertEqual(core.mix_with_white("white", 0.5), "#ffffff")
 
     def test_raster_symbol_fill_color_consistency(self):
-        spec = {"version": "1.0", "name": "Landcover", "renderer": "single",
-                "raster": {"colors": [
-                    {"value": 1, "symbol": {"fill_color": "#123456"}, "label": "One"}]}}
+        spec = {
+            "version": "1.0",
+            "name": "Landcover",
+            "renderer": "single",
+            "raster": {
+                "colors": [
+                    {"value": 1, "symbol": {"fill_color": "#123456"}, "label": "One"}
+                ]
+            },
+        }
         self.assertEqual(core.compile_raster(spec, "dummy")["rules"][0][1], "#123456")
         self.assertEqual(core.legend_entries(spec)[0]["color"], "#123456")
         qml = os.path.join(self.tmpdir, "raster.qml")
@@ -126,9 +143,16 @@ class TestStyleCore(unittest.TestCase):
         self.assertIn("#123456", open(sld, encoding="utf-8").read())
 
     def test_categorical_legend_class_names(self):
-        spec = {"version": "1.0", "name": "Landcover", "renderer": "single",
-                "raster": {"categorical": True, "default_color": "#d9e2e8",
-                           "colors": [{"value": 1, "color": "#b2182b", "label": "Built"}]}}
+        spec = {
+            "version": "1.0",
+            "name": "Landcover",
+            "renderer": "single",
+            "raster": {
+                "categorical": True,
+                "default_color": "#d9e2e8",
+                "colors": [{"value": 1, "color": "#b2182b", "label": "Built"}],
+            },
+        }
         entries = core.legend_entries(spec, ["1\tBuilt", "2\tWater"])
         self.assertEqual([e["label"] for e in entries], ["Built", "Water"])
         self.assertEqual([e["color"] for e in entries], ["#b2182b", "#d9e2e8"])

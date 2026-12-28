@@ -1,10 +1,11 @@
 """Packaging and documentation tests for d.style.qml."""
+
 import ast
 import re
 from pathlib import Path
 
 MODULE_DIR = Path(__file__).resolve().parent.parent
-NAME = 'd.style.qml'
+NAME = "d.style.qml"
 
 
 def test_module_header_and_license():

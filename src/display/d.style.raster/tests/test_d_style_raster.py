@@ -1,10 +1,11 @@
 """Packaging and documentation tests for d.style.raster."""
+
 import ast
 import re
 from pathlib import Path
 
 MODULE_DIR = Path(__file__).resolve().parent.parent
-NAME = 'd.style.raster'
+NAME = "d.style.raster"
 
 
 def test_module_header_and_license():

@@ -15,36 +15,36 @@
 #
 #############################################################################
 #
-#%module
-#% description: Browse, preview and export GRASS native ASCII/SVG symbol catalogue.
-#% keyword: display
-#% keyword: symbol
-#% keyword: style
-#%end
-#%option
-#% key: pattern
-#% type: string
-#% description: Filter symbols by name substring or prefix (e.g. basic/, transport/)
-#% required: no
-#%end
-#%option
-#% key: output
-#% type: string
-#% gisprompt: new,file,file
-#% description: Export symbol catalogue as JSON or CSV
-#% required: no
-#%end
-#%option
-#% key: preview
-#% type: string
-#% gisprompt: new,file,file
-#% description: Export an offline HTML preview sheet of matching symbols
-#% required: no
-#%end
-#%flag
-#% key: l
-#% description: List matching symbols
-#%end
+# %module
+# % description: Browse, preview and export GRASS native ASCII/SVG symbol catalogue.
+# % keyword: display
+# % keyword: symbol
+# % keyword: style
+# %end
+# %option
+# % key: pattern
+# % type: string
+# % description: Filter symbols by name substring or prefix (e.g. basic/, transport/)
+# % required: no
+# %end
+# %option
+# % key: output
+# % type: string
+# % gisprompt: new,file,file
+# % description: Export symbol catalogue as JSON or CSV
+# % required: no
+# %end
+# %option
+# % key: preview
+# % type: string
+# % gisprompt: new,file,file
+# % description: Export an offline HTML preview sheet of matching symbols
+# % required: no
+# %end
+# %flag
+# % key: l
+# % description: List matching symbols
+# %end
 
 import csv
 import html
@@ -85,8 +85,10 @@ def _symbol_preview(path):
     if path.lower().endswith(".svg") or "<svg" in text[:200].lower():
         # Local symbol files are trusted, but strip executable script blocks
         # before embedding the markup into the offline HTML preview sheet.
-        return re.sub(r"<script\b[^>]*>.*?</script>", "", text, flags=re.I | re.S)
-    return "<pre class=\"native\">%s</pre>" % html.escape(text[:400])
+        return re.sub(
+            r"<script\b[^>]*>.*?</script>", "", text, flags=re.IGNORECASE | re.DOTALL
+        )
+    return '<pre class="native">%s</pre>' % html.escape(text[:400])
 
 
 def main():
@@ -113,8 +115,12 @@ def main():
                     w.writerow([sym, _symbol_path(root, sym)])
         else:
             with open(path, "w", encoding="utf-8") as fh:
-                json.dump({"count": len(symbols), "symbols": symbols},
-                          fh, ensure_ascii=False, indent=2)
+                json.dump(
+                    {"count": len(symbols), "symbols": symbols},
+                    fh,
+                    ensure_ascii=False,
+                    indent=2,
+                )
                 fh.write("\n")
         gs.message("Wrote catalogue -> %s" % path)
 
@@ -122,23 +128,29 @@ def main():
         cards = []
         for sym in symbols:
             preview = _symbol_preview(_symbol_path(root, sym))
-            cards.append('<div class="card"><div class="icon">%s</div><code>%s</code></div>'
-                         % (preview, html.escape(sym)))
-        page = ("<!DOCTYPE html><html lang=\"en\"><meta charset=\"utf-8\">"
-                "<title>GRASS Symbol Catalogue</title><style>body{font:13px system-ui,sans-serif;margin:20px}"
-                ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}"
-                ".card{border:1px solid #ddd;border-radius:6px;padding:8px;text-align:center}"
-                ".icon{height:56px;display:flex;align-items:center;justify-content:center;overflow:hidden}"
-                ".icon svg{max-width:36px;max-height:36px}"
-                ".native{font:9px monospace;text-align:left;margin:0;white-space:pre-wrap}</style>"
-                "<h3>GRASS Symbol Catalogue (%d)</h3><div class=\"grid\">%s</div></html>"
-                % (len(symbols), "\n".join(cards)))
+            cards.append(
+                '<div class="card"><div class="icon">%s</div><code>%s</code></div>'
+                % (preview, html.escape(sym))
+            )
+        page = (
+            '<!DOCTYPE html><html lang="en"><meta charset="utf-8">'
+            "<title>GRASS Symbol Catalogue</title><style>body{font:13px system-ui,sans-serif;margin:20px}"
+            ".grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}"
+            ".card{border:1px solid #ddd;border-radius:6px;padding:8px;text-align:center}"
+            ".icon{height:56px;display:flex;align-items:center;justify-content:center;overflow:hidden}"
+            ".icon svg{max-width:36px;max-height:36px}"
+            ".native{font:9px monospace;text-align:left;margin:0;white-space:pre-wrap}</style>"
+            '<h3>GRASS Symbol Catalogue (%d)</h3><div class="grid">%s</div></html>'
+            % (len(symbols), "\n".join(cards))
+        )
         with open(options["preview"], "w", encoding="utf-8") as fh:
             fh.write(page)
         gs.message("Wrote symbol preview -> %s" % options["preview"])
 
     if not gisbase or not os.path.isdir(root):
-        gs.warning("GISBASE symbol directory not found; set GISBASE to a GRASS installation")
+        gs.warning(
+            "GISBASE symbol directory not found; set GISBASE to a GRASS installation"
+        )
 
 
 if __name__ == "__main__":

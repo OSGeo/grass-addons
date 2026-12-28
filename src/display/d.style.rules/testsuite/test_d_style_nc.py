@@ -7,6 +7,7 @@ Run after installing all seven modules with g.extension:
     python3 -m grass.gunittest.main --location nc_spm --mapset user1 \
         --testsuite src/display/d.style.rules/testsuite
 """
+
 import json
 import os
 import shutil
@@ -35,31 +36,45 @@ class TestDStyleNC(TestCase):
         cls.from_sld = os.path.join(cls.tmpdir, "from_sld.sld")
 
         with open(cls.spec_vector, "w", encoding="utf-8") as fh:
-            json.dump({
-                "version": "1.0",
-                "name": "NC zipcodes",
-                "renderer": "categorized",
-                "attribute": "ZIPCODE",
-                "symbol": {"color": "#4d4d4d", "width": 0.3},
-                "categories": [
-                    {"value": "27511", "label": "Cary", "symbol": {"fill_color": "#2b8c3e"}},
-                    {"value": "27601", "label": "Raleigh", "symbol": {"fill_color": "#1c7ed6"}},
-                ],
-                "legend": {"title": "Zip codes"},
-            }, fh)
-        with open(cls.spec_raster, "w", encoding="utf-8") as fh:
-            json.dump({
-                "version": "1.0",
-                "name": "NC elevation",
-                "renderer": "raster",
-                "raster": {
-                    "colors": [
-                        {"value": 0, "color": "#f0f9e8"},
-                        {"value": 100, "color": "#41ab5d"},
-                        {"value": 150, "color": "#a50f15"},
-                    ]
+            json.dump(
+                {
+                    "version": "1.0",
+                    "name": "NC zipcodes",
+                    "renderer": "categorized",
+                    "attribute": "ZIPCODE",
+                    "symbol": {"color": "#4d4d4d", "width": 0.3},
+                    "categories": [
+                        {
+                            "value": "27511",
+                            "label": "Cary",
+                            "symbol": {"fill_color": "#2b8c3e"},
+                        },
+                        {
+                            "value": "27601",
+                            "label": "Raleigh",
+                            "symbol": {"fill_color": "#1c7ed6"},
+                        },
+                    ],
+                    "legend": {"title": "Zip codes"},
                 },
-            }, fh)
+                fh,
+            )
+        with open(cls.spec_raster, "w", encoding="utf-8") as fh:
+            json.dump(
+                {
+                    "version": "1.0",
+                    "name": "NC elevation",
+                    "renderer": "raster",
+                    "raster": {
+                        "colors": [
+                            {"value": 0, "color": "#f0f9e8"},
+                            {"value": 100, "color": "#41ab5d"},
+                            {"value": 150, "color": "#a50f15"},
+                        ]
+                    },
+                },
+                fh,
+            )
 
     @classmethod
     def tearDownClass(cls):
@@ -68,8 +83,12 @@ class TestDStyleNC(TestCase):
     def test_d_style_rules_compile(self):
         """d.style.rules compiles categorized rules into native d.vect calls."""
         self.assertModule(
-            "d.style.rules", map="zipcodes_wake", style=self.spec_vector,
-            flags="n", output=self.compiled, overwrite=True,
+            "d.style.rules",
+            map="zipcodes_wake",
+            style=self.spec_vector,
+            flags="n",
+            output=self.compiled,
+            overwrite=True,
         )
         with open(self.compiled, encoding="utf-8") as fh:
             commands = json.load(fh)
@@ -79,9 +98,14 @@ class TestDStyleNC(TestCase):
     def test_d_style_raster_exports(self):
         """d.style.raster exports SLD, QML and r.colors rules."""
         self.assertModule(
-            "d.style.raster", map="elevation", style=self.spec_raster,
-            flags="n", output_sld=self.sld, output_qml=self.qml,
-            output_rules=self.rules, overwrite=True,
+            "d.style.raster",
+            map="elevation",
+            style=self.spec_raster,
+            flags="n",
+            output_sld=self.sld,
+            output_qml=self.qml,
+            output_rules=self.rules,
+            overwrite=True,
         )
         for path in (self.sld, self.qml, self.rules):
             self.assertTrue(os.path.isfile(path) and os.path.getsize(path) > 0, path)
@@ -89,8 +113,10 @@ class TestDStyleNC(TestCase):
     def test_d_style_label_expression(self):
         """d.style.label safely compiles an expression label."""
         self.assertModule(
-            "d.style.label", map="zipcodes_wake",
-            expression="concat(NAME, ' (', ZIPCODE, ')')", flags="n",
+            "d.style.label",
+            map="zipcodes_wake",
+            expression="concat(NAME, ' (', ZIPCODE, ')')",
+            flags="n",
         )
 
     def test_d_style_symbol_catalogue(self):
@@ -104,24 +130,38 @@ class TestDStyleNC(TestCase):
         """d.style.qml converts spec -> QML and spec -> SLD without loss."""
         qml_path = os.path.join(self.tmpdir, "vector.qml")
         self.assertModule(
-            "d.style.qml", input=self.spec_vector, output=qml_path,
-            direction="style2qml", overwrite=True,
+            "d.style.qml",
+            input=self.spec_vector,
+            output=qml_path,
+            direction="style2qml",
+            overwrite=True,
         )
         self.assertModule(
-            "d.style.qml", input=qml_path, output=self.from_qml,
-            direction="qml2style", overwrite=True,
+            "d.style.qml",
+            input=qml_path,
+            output=self.from_qml,
+            direction="qml2style",
+            overwrite=True,
         )
         self.assertModule(
-            "d.style.qml", input=self.from_qml, output=self.from_sld,
-            direction="style2sld", overwrite=True,
+            "d.style.qml",
+            input=self.from_qml,
+            output=self.from_sld,
+            direction="style2sld",
+            overwrite=True,
         )
-        self.assertTrue(os.path.isfile(self.from_sld) and os.path.getsize(self.from_sld) > 0)
+        self.assertTrue(
+            os.path.isfile(self.from_sld) and os.path.getsize(self.from_sld) > 0
+        )
 
     def test_d_legend_auto_psmap(self):
         """d.legend.auto emits a valid ps.map custom legend block."""
         self.assertModule(
-            "d.legend.auto", style=self.spec_vector, format="psmap",
-            output=self.legend, overwrite=True,
+            "d.legend.auto",
+            style=self.spec_vector,
+            format="psmap",
+            output=self.legend,
+            overwrite=True,
         )
         with open(self.legend, encoding="utf-8") as fh:
             text = fh.read()
@@ -131,10 +171,15 @@ class TestDStyleNC(TestCase):
     def test_r_colors_palette(self):
         """r.colors.palette exports an HTML preview."""
         self.assertModule(
-            "r.colors.palette", palette="colorblind", n=7,
-            output=self.palette, overwrite=True,
+            "r.colors.palette",
+            palette="colorblind",
+            n=7,
+            output=self.palette,
+            overwrite=True,
         )
-        self.assertTrue(os.path.isfile(self.palette) and os.path.getsize(self.palette) > 0)
+        self.assertTrue(
+            os.path.isfile(self.palette) and os.path.getsize(self.palette) > 0
+        )
 
 
 if __name__ == "__main__":

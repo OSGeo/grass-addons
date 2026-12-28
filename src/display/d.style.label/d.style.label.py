@@ -15,85 +15,85 @@
 #
 #############################################################################
 #
-#%module
-#% description: Draw expression-driven labels with GRASS simulated-annealing placement.
-#% keyword: display
-#% keyword: vector
-#% keyword: labels
-#% keyword: style
-#%end
-#%option
-#% key: map
-#% type: string
-#% gisprompt: old,vector,vector
-#% description: Name of vector map to label
-#% required: yes
-#%end
-#%option
-#% key: style
-#% type: string
-#% gisprompt: old,file,file
-#% description: Style specification file (JSON or YAML)
-#% required: no
-#%end
-#%option
-#% key: expression
-#% type: string
-#% description: Label expression, e.g. concat(name, ' (', pop, ')')
-#% required: no
-#%end
-#%option
-#% key: column
-#% type: string
-#% description: Existing attribute column to use as label text
-#% required: no
-#%end
-#%option
-#% key: where
-#% type: string
-#% description: SQL WHERE condition limiting which features are labelled
-#% required: no
-#%end
-#%option
-#% key: font
-#% type: string
-#% description: FreeType font name from $GISBASE/etc/fontcap, or 'auto' to pick one
-#% answer: auto
-#% required: no
-#%end
-#%option
-#% key: size
-#% type: double
-#% description: Label size in map units (auto-estimated from current region if omitted)
-#% required: no
-#%end
-#%option
-#% key: size_px
-#% type: double
-#% description: Desired on-screen label height in pixels (converted to map units)
-#% required: no
-#%end
-#%option
-#% key: scale
-#% type: double
-#% description: Current map scale denominator for scale-dependent labels
-#% required: no
-#%end
-#%option
-#% key: label_map
-#% type: string
-#% description: Name of the temporary paint-label file
-#% answer: d.style_labels
-#% required: no
-#%end
-#%flag
-#% key: c
-#% description: Remove temporary attribute column created for an expression
-#%end
-#%flag
-#% key: n
-#% description: Dry run - print generated commands without executing
-#%end
+# %module
+# % description: Draw expression-driven labels with GRASS simulated-annealing placement.
+# % keyword: display
+# % keyword: vector
+# % keyword: labels
+# % keyword: style
+# %end
+# %option
+# % key: map
+# % type: string
+# % gisprompt: old,vector,vector
+# % description: Name of vector map to label
+# % required: yes
+# %end
+# %option
+# % key: style
+# % type: string
+# % gisprompt: old,file,file
+# % description: Style specification file (JSON or YAML)
+# % required: no
+# %end
+# %option
+# % key: expression
+# % type: string
+# % description: Label expression, e.g. concat(name, ' (', pop, ')')
+# % required: no
+# %end
+# %option
+# % key: column
+# % type: string
+# % description: Existing attribute column to use as label text
+# % required: no
+# %end
+# %option
+# % key: where
+# % type: string
+# % description: SQL WHERE condition limiting which features are labelled
+# % required: no
+# %end
+# %option
+# % key: font
+# % type: string
+# % description: FreeType font name from $GISBASE/etc/fontcap, or 'auto' to pick one
+# % answer: auto
+# % required: no
+# %end
+# %option
+# % key: size
+# % type: double
+# % description: Label size in map units (auto-estimated from current region if omitted)
+# % required: no
+# %end
+# %option
+# % key: size_px
+# % type: double
+# % description: Desired on-screen label height in pixels (converted to map units)
+# % required: no
+# %end
+# %option
+# % key: scale
+# % type: double
+# % description: Current map scale denominator for scale-dependent labels
+# % required: no
+# %end
+# %option
+# % key: label_map
+# % type: string
+# % description: Name of the temporary paint-label file
+# % answer: d.style_labels
+# % required: no
+# %end
+# %flag
+# % key: c
+# % description: Remove temporary attribute column created for an expression
+# %end
+# %flag
+# % key: n
+# % description: Dry run - print generated commands without executing
+# %end
 
 import os
 import sys
@@ -121,8 +121,9 @@ def _table_of(map_name):
 def _drop_column(table, map_name, column):
     """Drop a temporary label column using SQLite/PostgreSQL-safe SQL first."""
     try:
-        gs.run_command("db.execute",
-                       sql="ALTER TABLE %s DROP COLUMN %s" % (table, column))
+        gs.run_command(
+            "db.execute", sql="ALTER TABLE %s DROP COLUMN %s" % (table, column)
+        )
     except Exception:
         gs.run_command("v.db.dropcolumn", map=map_name, columns=column)
     gs.message("Removed temporary column <%s>" % column)
@@ -130,15 +131,20 @@ def _drop_column(table, map_name, column):
 
 def _ensure_temp_column(table, map_name, column):
     """Add the temporary label column, cleaning up any leftover from a crashed run."""
-    cols = [c.strip().lower() for c in
-            gs.read_command("db.columns", table=table).strip().splitlines()]
+    cols = [
+        c.strip().lower()
+        for c in gs.read_command("db.columns", table=table).strip().splitlines()
+    ]
     if column.lower() in cols:
-        gs.warning("Leftover temporary column <%s> found; dropping before rerun" % column)
+        gs.warning(
+            "Leftover temporary column <%s> found; dropping before rerun" % column
+        )
         _drop_column(table, map_name, column)
     # ALTER TABLE through db.execute works on both SQLite and PostgreSQL and
     # avoids launching v.db.addcolumn.py as a nested Python add-on.
-    gs.run_command("db.execute",
-                   sql="ALTER TABLE %s ADD COLUMN %s TEXT" % (table, column))
+    gs.run_command(
+        "db.execute", sql="ALTER TABLE %s ADD COLUMN %s TEXT" % (table, column)
+    )
 
 
 def _fontcap():
@@ -157,8 +163,7 @@ def _pick_font(preferred=None, from_spec=None):
     """Resolve a FreeType font against $GISBASE/etc/fontcap (v.label.sa needs TTF)."""
     entries = _fontcap()
     ttf_all = [e[0] for e in entries if e[2] == "1"]
-    ttf = [e[0] for e in entries
-           if e[2] == "1" and len(e) > 3 and os.path.isfile(e[3])]
+    ttf = [e[0] for e in entries if e[2] == "1" and len(e) > 3 and os.path.isfile(e[3])]
     if not ttf:
         ttf = ttf_all
     if not ttf:
@@ -168,8 +173,9 @@ def _pick_font(preferred=None, from_spec=None):
         return ttf[0]
     if chosen in ttf_all:
         return chosen
-    gs.warning("Font '%s' is not an available FreeType font; using '%s'"
-               % (chosen, ttf[0]))
+    gs.warning(
+        "Font '%s' is not an available FreeType font; using '%s'" % (chosen, ttf[0])
+    )
     return ttf[0]
 
 
@@ -191,8 +197,9 @@ def _label_count(table, column, cond_sql=None):
         out = gs.read_command(
             "db.select",
             sql="SELECT COUNT(*) FROM %s WHERE %s IS NOT NULL AND TRIM(%s) <> ''"
-                % (table, core._sql_ident(column), core._sql_ident(column)),
-            quiet=True).strip()
+            % (table, core._sql_ident(column), core._sql_ident(column)),
+            quiet=True,
+        ).strip()
         return int(out.splitlines()[-1].strip().split("|")[0])
     except (ValueError, IndexError, AttributeError, Exception):
         return 999
@@ -234,28 +241,38 @@ def main():
                 table = _table_of(options["map"])
                 _ensure_temp_column(table, options["map"], col)
                 temp_column = col  # track only once the column actually exists
-                gs.run_command("db.execute",
-                               sql="UPDATE %s SET %s = %s" % (table, temp_column, sql_expr))
+                gs.run_command(
+                    "db.execute",
+                    sql="UPDATE %s SET %s = %s" % (table, temp_column, sql_expr),
+                )
                 column = temp_column
             else:
                 column = "<expression column>"
-                gs.message("db.execute sql=\"UPDATE <table> SET %s = %s\"" % (column, sql_expr))
+                gs.message(
+                    'db.execute sql="UPDATE <table> SET %s = %s"' % (column, sql_expr)
+                )
         elif cond_sql and column:
             # where= must also take effect when labelling from an existing
             # attribute column: v.label.sa has no where parameter, so build
             # a temporary column whose text is NULL for excluded features.
             col_expr = "CASE WHEN %s THEN %s ELSE NULL END" % (
-                cond_sql, core._sql_ident(column))
+                cond_sql,
+                core._sql_ident(column),
+            )
             if not flags["n"]:
                 col = "dstyle_lbl"
                 table = _table_of(options["map"])
                 _ensure_temp_column(table, options["map"], col)
                 temp_column = col
-                gs.run_command("db.execute",
-                               sql="UPDATE %s SET %s = %s" % (table, temp_column, col_expr))
+                gs.run_command(
+                    "db.execute",
+                    sql="UPDATE %s SET %s = %s" % (table, temp_column, col_expr),
+                )
                 column = temp_column
             else:
-                gs.message("db.execute sql=\"UPDATE <table> SET dstyle_lbl = %s\"" % col_expr)
+                gs.message(
+                    'db.execute sql="UPDATE <table> SET dstyle_lbl = %s"' % col_expr
+                )
         elif not column:
             gs.fatal("Provide expression=, column=, or a label.expression in style=")
         if table is None and not flags["n"]:
@@ -265,7 +282,7 @@ def main():
         if size_px:
             size = core.label_size_map_units(float(size_px), gs)
         else:
-            size = (options["size"] or spec.get("label", {}).get("size"))
+            size = options["size"] or spec.get("label", {}).get("size")
         if not size:
             # v.label.sa size is in map units; default 100 is illegible on
             # regional extents. Scale it to roughly 80 pixels of the current region.
@@ -273,12 +290,18 @@ def main():
             size = max(float(reg["nsres"]), float(reg["ewres"])) * 80.0
         # g.parser supplies font=auto as its default answer; let an explicit
         # font in the style specification take precedence over that default.
-        pref_font = (options["font"] if options["font"]
-                     and options["font"].lower() != "auto" else None)
+        pref_font = (
+            options["font"]
+            if options["font"] and options["font"].lower() != "auto"
+            else None
+        )
         font = _pick_font(pref_font, spec.get("label", {}).get("font"))
         label_file = options["label_map"] or "d.style_labels"
         compiled = core.compile_label(
-            spec, map_name=options["map"], column=column, expression=expr,
+            spec,
+            map_name=options["map"],
+            column=column,
+            expression=expr,
             where=None,  # condition already baked into the generated column
             scale=float(options["scale"]) if options["scale"] else None,
             font=font,
@@ -293,8 +316,14 @@ def main():
         core.region_extent_warning("vector", options["map"], gs)
         for cmd in compiled["commands"]:
             args = dict(cmd["args"])
-            line = cmd["module"] + " " + " ".join("%s=%s" % (k, v) for k, v in args.items())
-            gs.message("%s%s" % (line, "   # %s" % cmd["label"] if cmd["label"] else ""))
+            line = (
+                cmd["module"]
+                + " "
+                + " ".join("%s=%s" % (k, v) for k, v in args.items())
+            )
+            gs.message(
+                "%s%s" % (line, "   # %s" % cmd["label"] if cmd["label"] else "")
+            )
             if flags["n"]:
                 continue
             if cmd["module"] == "v.label.sa":
@@ -311,8 +340,13 @@ def main():
                     gs.warning("v.label.sa produced no labels; falling back to v.label")
                 # v.label 8.6 deprecates color/background/border; the paint-label
                 # file is normalised by core.apply_label_style before d.labels.
-                fb = {"map": options["map"], "column": column,
-                      "labels": label_file, "font": font, "size": float(size)}
+                fb = {
+                    "map": options["map"],
+                    "column": column,
+                    "labels": label_file,
+                    "font": font,
+                    "size": float(size),
+                }
                 if cond_sql and temp_column:
                     fb["where"] = "%s IS NOT NULL" % core._sql_ident(temp_column)
                 elif cond_sql:
@@ -322,8 +356,10 @@ def main():
                 continue
             if cmd["module"] == "d.labels":
                 if not (core.label_file_size(label_file, gs) or 0) > 0:
-                    gs.fatal("No paint-label file <%s> was produced; cannot draw labels"
-                             % label_file)
+                    gs.fatal(
+                        "No paint-label file <%s> was produced; cannot draw labels"
+                        % label_file
+                    )
                 if not flags["n"]:
                     for cand in core.label_file_candidates(label_file, gs):
                         if os.path.isfile(cand):
@@ -335,8 +371,10 @@ def main():
             if flags["c"]:
                 _drop_column(table, options["map"], temp_column)
             else:
-                gs.warning("Temporary column <%s.%s> retained; rerun with -c to drop it"
-                           % (options["map"], temp_column))
+                gs.warning(
+                    "Temporary column <%s.%s> retained; rerun with -c to drop it"
+                    % (options["map"], temp_column)
+                )
 
 
 if __name__ == "__main__":

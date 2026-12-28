@@ -61,30 +61,90 @@ SPEC_VERSION = "1.0"
 RENDERERS = ("single", "categorized", "graduated", "rule-based")
 
 # Exact parameter names accepted by GRASS 8.6 d.vect (verified against manual)
-DVECT_PARAMS = frozenset((
-    "map", "layer", "display", "type", "cats", "where", "color", "fill_color",
-    "rgb_column", "zcolor", "width", "width_column", "width_scale", "icon",
-    "size", "size_column", "rotation_column", "icon_area", "icon_line",
-    "legend_label", "label_layer", "attribute_column", "label_color",
-    "label_bgcolor", "label_bcolor", "label_size", "font", "encoding",
-    "xref", "yref", "minreg", "maxreg",
-))
+DVECT_PARAMS = frozenset(
+    (
+        "map",
+        "layer",
+        "display",
+        "type",
+        "cats",
+        "where",
+        "color",
+        "fill_color",
+        "rgb_column",
+        "zcolor",
+        "width",
+        "width_column",
+        "width_scale",
+        "icon",
+        "size",
+        "size_column",
+        "rotation_column",
+        "icon_area",
+        "icon_line",
+        "legend_label",
+        "label_layer",
+        "attribute_column",
+        "label_color",
+        "label_bgcolor",
+        "label_bcolor",
+        "label_size",
+        "font",
+        "encoding",
+        "xref",
+        "yref",
+        "minreg",
+        "maxreg",
+    )
+)
 SYMBOL_KEYS = (
-    "color", "fill_color", "rgb_column", "zcolor", "width", "width_column",
-    "width_scale", "icon", "size", "size_column", "rotation_column",
-    "icon_area", "icon_line", "legend_label", "label_layer",
-    "attribute_column", "label_color", "label_bgcolor", "label_bcolor",
-    "label_size", "font", "encoding", "display", "type", "where", "cats",
-    "width_unit", "other_label",
+    "color",
+    "fill_color",
+    "rgb_column",
+    "zcolor",
+    "width",
+    "width_column",
+    "width_scale",
+    "icon",
+    "size",
+    "size_column",
+    "rotation_column",
+    "icon_area",
+    "icon_line",
+    "legend_label",
+    "label_layer",
+    "attribute_column",
+    "label_color",
+    "label_bgcolor",
+    "label_bcolor",
+    "label_size",
+    "font",
+    "encoding",
+    "display",
+    "type",
+    "where",
+    "cats",
+    "width_unit",
+    "other_label",
 )
 
 # Named colours accepted by v.label.sa (GRASS 8.6)
 GRASS_LABEL_COLORS = {
-    "aqua": (0, 255, 255), "black": (0, 0, 0), "blue": (0, 0, 255),
-    "brown": (165, 42, 42), "cyan": (0, 255, 255), "gray": (128, 128, 128),
-    "green": (0, 128, 0), "grey": (128, 128, 128), "indigo": (75, 0, 130),
-    "magenta": (255, 0, 255), "orange": (255, 165, 0), "purple": (128, 0, 128),
-    "red": (255, 0, 0), "violet": (238, 130, 238), "white": (255, 255, 255),
+    "aqua": (0, 255, 255),
+    "black": (0, 0, 0),
+    "blue": (0, 0, 255),
+    "brown": (165, 42, 42),
+    "cyan": (0, 255, 255),
+    "gray": (128, 128, 128),
+    "green": (0, 128, 0),
+    "grey": (128, 128, 128),
+    "indigo": (75, 0, 130),
+    "magenta": (255, 0, 255),
+    "orange": (255, 165, 0),
+    "purple": (128, 0, 128),
+    "red": (255, 0, 0),
+    "violet": (238, 130, 238),
+    "white": (255, 255, 255),
     "yellow": (255, 255, 0),
 }
 
@@ -101,6 +161,7 @@ class ExpressionError(StyleError):
 # GRASS session helpers: parser diagnostics, headless PNG compositing, region
 # ---------------------------------------------------------------------------
 
+
 def parse_args(gs):
     """Call grass.script.parser() with an actionable diagnostic on failure.
 
@@ -115,7 +176,8 @@ def parse_args(gs):
             "Failed to start GRASS 'g.parser' (%s). Run the module inside a "
             "real GRASS GIS session, or launch it with "
             "'grass --exec python <module.py> ...'; on Windows make sure "
-            "GISBASE/bin and GISBASE/lib are on PATH." % exc)
+            "GISBASE/bin and GISBASE/lib are on PATH." % exc
+        )
 
 
 def headless_render_file():
@@ -137,8 +199,9 @@ def reset_headless_render():
     path = headless_render_file()
     if not path:
         return
-    if (os.environ.get("GRASS_RENDER_FILE_READ", "").upper() == "TRUE"
-            and os.path.isfile(path)):
+    if os.environ.get(
+        "GRASS_RENDER_FILE_READ", ""
+    ).upper() == "TRUE" and os.path.isfile(path):
         return
     os.environ["GRASS_RENDER_FILE_READ"] = "FALSE"
     if os.path.isfile(path):
@@ -248,22 +311,40 @@ def region_extent_warning(kind, map_name, gs):
         reg = gs.region()
         info = gs.parse_command(module, map=map_name, flags="g", quiet=True)
         bounds = {
-            "n": float(info["north"]), "s": float(info["south"]),
-            "e": float(info["east"]), "w": float(info["west"]),
+            "n": float(info["north"]),
+            "s": float(info["south"]),
+            "e": float(info["east"]),
+            "w": float(info["west"]),
         }
     except (KeyError, TypeError, ValueError, AttributeError, OSError):
         return False
     cur = {k: float(reg[k]) for k in ("n", "s", "e", "w") if k in reg}
     if len(cur) != 4:
         return False
-    clipped = (cur["n"] < bounds["n"] - 1e-6 or cur["s"] > bounds["s"] + 1e-6 or
-               cur["e"] < bounds["e"] - 1e-6 or cur["w"] > bounds["w"] + 1e-6)
+    clipped = (
+        cur["n"] < bounds["n"] - 1e-6
+        or cur["s"] > bounds["s"] + 1e-6
+        or cur["e"] < bounds["e"] - 1e-6
+        or cur["w"] > bounds["w"] + 1e-6
+    )
     if clipped:
         gs.warning(
             "Current region clips <%s> (map: S=%g N=%g W=%g E=%g; region: "
             "S=%g N=%g W=%g E=%g). Consider 'g.region %s=%s -a' before rendering."
-            % (map_name, bounds["s"], bounds["n"], bounds["w"], bounds["e"],
-               cur["s"], cur["n"], cur["w"], cur["e"], kind, map_name))
+            % (
+                map_name,
+                bounds["s"],
+                bounds["n"],
+                bounds["w"],
+                bounds["e"],
+                cur["s"],
+                cur["n"],
+                cur["w"],
+                cur["e"],
+                kind,
+                map_name,
+            )
+        )
     return clipped
 
 
@@ -275,11 +356,13 @@ def label_file_candidates(name, gs=None):
         try:
             env = gs.gisenv()
             mapset = os.path.join(env["GISDBASE"], env["LOCATION_NAME"], env["MAPSET"])
-            candidates.extend([
-                os.path.join(mapset, "paint", "labels", name),  # GRASS 8.6
-                os.path.join(mapset, "paint", name),            # older layouts
-                os.path.join(mapset, name),
-            ])
+            candidates.extend(
+                [
+                    os.path.join(mapset, "paint", "labels", name),  # GRASS 8.6
+                    os.path.join(mapset, "paint", name),  # older layouts
+                    os.path.join(mapset, name),
+                ]
+            )
         except (KeyError, TypeError, AttributeError):
             pass
     candidates.append(name)
@@ -305,6 +388,7 @@ def label_file_size(name, gs=None):
 # ---------------------------------------------------------------------------
 # Specification loading / validation
 # ---------------------------------------------------------------------------
+
 
 def load_spec(path):
     """Load a JSON (or YAML, if PyYAML is available) style specification."""
@@ -342,12 +426,14 @@ def validate_spec(spec):
     if not isinstance(spec, dict):
         raise StyleError("Style specification must be a mapping/object")
     version = str(spec.get("version", SPEC_VERSION))
-    if version.split(".")[0] != SPEC_VERSION.split(".")[0]:
+    if version.split(".", maxsplit=1)[0] != SPEC_VERSION.split(".", maxsplit=1)[0]:
         raise StyleError("Unsupported style version: %s" % version)
     renderer = spec.get("renderer", "single")
     if renderer not in RENDERERS:
-        raise StyleError("Unknown renderer '%s'; expected one of %s"
-                         % (renderer, ", ".join(RENDERERS)))
+        raise StyleError(
+            "Unknown renderer '%s'; expected one of %s"
+            % (renderer, ", ".join(RENDERERS))
+        )
     if renderer in ("categorized", "graduated") and not spec.get("attribute"):
         raise StyleError("Renderer '%s' requires an 'attribute' field" % renderer)
     if renderer == "categorized" and not isinstance(spec.get("categories"), list):
@@ -407,13 +493,27 @@ def _iter_symbols(spec):
 # ---------------------------------------------------------------------------
 
 _SQL_OPS = {
-    ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/", ast.Mod: "%",
-    ast.Eq: "=", ast.NotEq: "!=", ast.Lt: "<", ast.LtE: "<=",
-    ast.Gt: ">", ast.GtE: ">=", ast.And: "AND", ast.Or: "OR",
+    ast.Add: "+",
+    ast.Sub: "-",
+    ast.Mult: "*",
+    ast.Div: "/",
+    ast.Mod: "%",
+    ast.Eq: "=",
+    ast.NotEq: "!=",
+    ast.Lt: "<",
+    ast.LtE: "<=",
+    ast.Gt: ">",
+    ast.GtE: ">=",
+    ast.And: "AND",
+    ast.Or: "OR",
 }
 _SQL_FUNCS = {
-    "lower": "LOWER", "upper": "UPPER", "length": "LENGTH",
-    "abs": "ABS", "round": "ROUND", "coalesce": "COALESCE",
+    "lower": "LOWER",
+    "upper": "UPPER",
+    "length": "LENGTH",
+    "abs": "ABS",
+    "round": "ROUND",
+    "coalesce": "COALESCE",
 }
 _PY_FUNCS = {
     "lower": lambda s: str(s).lower() if s is not None else "",
@@ -426,7 +526,12 @@ _PY_FUNCS = {
     "int": lambda v: int(v) if v is not None else 0,
     "float": lambda v: float(v) if v is not None else 0.0,
     "concat": lambda *args: "".join("" if a is None else str(a) for a in args),
-    "like": lambda s, p: bool(re.match("^" + re.escape(str(p)).replace("%", ".*").replace("_", ".") + "$", str(s or ""))),
+    "like": lambda s, p: bool(
+        re.match(
+            "^" + re.escape(str(p)).replace("%", ".*").replace("_", ".") + "$",
+            str(s or ""),
+        )
+    ),
 }
 
 
@@ -450,7 +555,8 @@ _PY_KEYWORDS = set(keyword.kwlist) | {"match", "case"}
 _SQL_WORDS = {"AND": "and", "OR": "or", "NOT": "not", "IN": "in", "IS": "is"}
 _LIKE_RE = re.compile(
     r"([A-Za-z_][A-Za-z0-9_]*)\s+LIKE\s+('(?:''|[^'])*'|\"(?:\"\"|[^\"])*\")",
-    re.IGNORECASE)
+    re.IGNORECASE,
+)
 _TOKEN_RE = re.compile(r"('(?:''|[^'])*'|\"(?:\"\"|[^\"])*\")|([A-Za-z_][A-Za-z0-9_]*)")
 
 
@@ -466,7 +572,7 @@ def _normalize_expression(expr):
     out = []
     last = 0
     for m in _TOKEN_RE.finditer(expr):
-        chunk = expr[last:m.start()]
+        chunk = expr[last : m.start()]
         out.append(re.sub(r"(?<![<>!=])=(?!=)", "==", chunk))
         lit, ident = m.group(1), m.group(2)
         if lit:
@@ -526,14 +632,28 @@ def _node_to_sql(node):
     if isinstance(node, ast.Name):
         return _sql_ident(_field_name(node.id))
     if isinstance(node, ast.BinOp) and type(node.op) in _SQL_OPS:
-        return "(%s %s %s)" % (_node_to_sql(node.left), _SQL_OPS[type(node.op)],
-                               _node_to_sql(node.right))
-    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.Not, ast.USub, ast.UAdd)):
-        op = "NOT " if isinstance(node.op, ast.Not) else ("-" if isinstance(node.op, ast.USub) else "+")
+        return "(%s %s %s)" % (
+            _node_to_sql(node.left),
+            _SQL_OPS[type(node.op)],
+            _node_to_sql(node.right),
+        )
+    if isinstance(node, ast.UnaryOp) and isinstance(
+        node.op, (ast.Not, ast.USub, ast.UAdd)
+    ):
+        op = (
+            "NOT "
+            if isinstance(node.op, ast.Not)
+            else ("-" if isinstance(node.op, ast.USub) else "+")
+        )
         return "(%s%s)" % (op, _node_to_sql(node.operand))
     if isinstance(node, ast.BoolOp) and type(node.op) in _SQL_OPS:
-        return "(" + (" %s " % _SQL_OPS[type(node.op)]).join(
-            _node_to_sql(v) for v in node.values) + ")"
+        return (
+            "("
+            + (" %s " % _SQL_OPS[type(node.op)]).join(
+                _node_to_sql(v) for v in node.values
+            )
+            + ")"
+        )
     if isinstance(node, ast.Compare):
         left = _node_to_sql(node.left)
         clauses = []
@@ -542,19 +662,28 @@ def _node_to_sql(node):
                 if not isinstance(comp, (ast.List, ast.Tuple, ast.Set)):
                     raise ExpressionError("IN requires a literal list")
                 items = ", ".join(_node_to_sql(e) for e in comp.elts)
-                clauses.append("%s %sIN (%s)" % (left, "NOT " if isinstance(op, ast.NotIn) else "", items))
+                clauses.append(
+                    "%s %sIN (%s)"
+                    % (left, "NOT " if isinstance(op, ast.NotIn) else "", items)
+                )
                 left = _node_to_sql(comp)
             elif isinstance(op, (ast.Is, ast.IsNot)):
                 is_const, val = _const_value(comp)
                 if not (is_const and val is None):
                     raise ExpressionError("Only IS NULL / IS NOT NULL are supported")
-                clauses.append("%s IS %sNULL" % (left, "NOT " if isinstance(op, ast.IsNot) else ""))
+                clauses.append(
+                    "%s IS %sNULL" % (left, "NOT " if isinstance(op, ast.IsNot) else "")
+                )
                 left = "NULL"
             elif type(op) in _SQL_OPS:
-                clauses.append("%s %s %s" % (left, _SQL_OPS[type(op)], _node_to_sql(comp)))
+                clauses.append(
+                    "%s %s %s" % (left, _SQL_OPS[type(op)], _node_to_sql(comp))
+                )
                 left = _node_to_sql(comp)
             else:
-                raise ExpressionError("Unsupported comparison operator: %s" % type(op).__name__)
+                raise ExpressionError(
+                    "Unsupported comparison operator: %s" % type(op).__name__
+                )
         return "(" + " AND ".join(clauses) + ")"
     if isinstance(node, ast.Call):
         if not isinstance(node.func, ast.Name):
@@ -565,9 +694,15 @@ def _node_to_sql(node):
         if fname == "like":
             if len(node.args) != 2:
                 raise ExpressionError("like() expects two arguments")
-            return "(%s LIKE %s)" % (_node_to_sql(node.args[0]), _node_to_sql(node.args[1]))
+            return "(%s LIKE %s)" % (
+                _node_to_sql(node.args[0]),
+                _node_to_sql(node.args[1]),
+            )
         if fname in _SQL_FUNCS:
-            return "%s(%s)" % (_SQL_FUNCS[fname], ", ".join(_node_to_sql(a) for a in node.args))
+            return "%s(%s)" % (
+                _SQL_FUNCS[fname],
+                ", ".join(_node_to_sql(a) for a in node.args),
+            )
         raise ExpressionError("Unsupported function '%s'" % fname)
     if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
         return "(" + ", ".join(_node_to_sql(e) for e in node.elts) + ")"
@@ -604,17 +739,24 @@ def _node_eval(node, row, tolerant=False):
         if l is None or r is None:
             return None
         try:
-            if isinstance(node.op, ast.Sub): return l - r
-            if isinstance(node.op, ast.Mult): return l * r
-            if isinstance(node.op, ast.Div): return l / r
-            if isinstance(node.op, ast.Mod): return l % r
+            if isinstance(node.op, ast.Sub):
+                return l - r
+            if isinstance(node.op, ast.Mult):
+                return l * r
+            if isinstance(node.op, ast.Div):
+                return l / r
+            if isinstance(node.op, ast.Mod):
+                return l % r
         except (TypeError, ZeroDivisionError) as exc:
             raise ExpressionError("Arithmetic error: %s" % exc)
     if isinstance(node, ast.UnaryOp):
         v = _node_eval(node.operand, row)
-        if isinstance(node.op, ast.Not): return not v
-        if isinstance(node.op, ast.USub): return -v
-        if isinstance(node.op, ast.UAdd): return +v
+        if isinstance(node.op, ast.Not):
+            return not v
+        if isinstance(node.op, ast.USub):
+            return -v
+        if isinstance(node.op, ast.UAdd):
+            return +v
     if isinstance(node, ast.BoolOp):
         values = [_node_eval(v, row) for v in node.values]
         return all(values) if isinstance(node.op, ast.And) else any(values)
@@ -629,12 +771,18 @@ def _node_eval(node, row, tolerant=False):
                 res = left in right
             elif isinstance(op, ast.NotIn):
                 res = left not in right
-            elif isinstance(op, ast.Eq): res = left == right
-            elif isinstance(op, ast.NotEq): res = left != right
-            elif isinstance(op, ast.Lt): res = left < right
-            elif isinstance(op, ast.LtE): res = left <= right
-            elif isinstance(op, ast.Gt): res = left > right
-            elif isinstance(op, ast.GtE): res = left >= right
+            elif isinstance(op, ast.Eq):
+                res = left == right
+            elif isinstance(op, ast.NotEq):
+                res = left != right
+            elif isinstance(op, ast.Lt):
+                res = left < right
+            elif isinstance(op, ast.LtE):
+                res = left <= right
+            elif isinstance(op, ast.Gt):
+                res = left > right
+            elif isinstance(op, ast.GtE):
+                res = left >= right
             else:
                 raise ExpressionError("Unsupported comparison operator")
             results.append(res)
@@ -645,8 +793,9 @@ def _node_eval(node, row, tolerant=False):
             raise ExpressionError("Unsupported function in expression")
         fname = node.func.id.lower()
         # coalesce() tolerates missing attributes, matching SQL semantics
-        return _PY_FUNCS[fname](*[_node_eval(a, row, tolerant=(fname == "coalesce"))
-                                  for a in node.args])
+        return _PY_FUNCS[fname](
+            *[_node_eval(a, row, tolerant=(fname == "coalesce")) for a in node.args]
+        )
     if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
         return [_node_eval(e, row) for e in node.elts]
     raise ExpressionError("Unsupported expression element: %s" % type(node).__name__)
@@ -663,6 +812,7 @@ def eval_expr(expr, row):
 # Colour helpers
 # ---------------------------------------------------------------------------
 
+
 def parse_color(value, default="#000000"):
     """Normalise a colour string to #rrggbb or GRASS 'r:g:b'."""
     if value is None:
@@ -672,7 +822,9 @@ def parse_color(value, default="#000000"):
         return "#" + s.lstrip("#").lower()
     if re.match(r"^#[0-9a-fA-F]{3}$", s):
         return "#" + "".join(c * 2 for c in s[1:]).lower()
-    m = re.match(r"^(\d{1,3})\s*[,:]\s*(\d{1,3})\s*[,:]\s*(\d{1,3})(?:\s*[,:]\s*\d{1,3})?$", s)
+    m = re.match(
+        r"^(\d{1,3})\s*[,:]\s*(\d{1,3})\s*[,:]\s*(\d{1,3})(?:\s*[,:]\s*\d{1,3})?$", s
+    )
     if m:
         return "#%02x%02x%02x" % tuple(min(255, int(x)) for x in m.groups())
     if s.lower() == "none":
@@ -690,7 +842,7 @@ def hex_to_rgb(value):
     if named is not None:
         return named
     if re.match(r"^#[0-9a-fA-F]{6}$", s):
-        return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
+        return tuple(int(s[i : i + 2], 16) for i in (1, 3, 5))
     return (0, 0, 0)
 
 
@@ -715,14 +867,16 @@ def to_grass_color(value):
 def nearest_grass_color(value):
     """Map a colour to the nearest named colour accepted by v.label.sa."""
     target = hex_to_rgb(value)
-    return min(GRASS_LABEL_COLORS,
-               key=lambda n: sum((a - b) ** 2 for a, b in
-                                 zip(GRASS_LABEL_COLORS[n], target)))
+    return min(
+        GRASS_LABEL_COLORS,
+        key=lambda n: sum((a - b) ** 2 for a, b in zip(GRASS_LABEL_COLORS[n], target)),
+    )
 
 
 # ---------------------------------------------------------------------------
 # Compilation: vector rules -> d.vect command sequence
 # ---------------------------------------------------------------------------
+
 
 def _merge_symbol(base, extra):
     out = dict(base or {})
@@ -730,14 +884,31 @@ def _merge_symbol(base, extra):
     return out
 
 
-def _symbol_to_dvect(symbol, map_name, layer=1, extra_where=None, extra_cats=None,
-                     dpi=None):
+def _dvect_mm_to_pixels(width_mm, dpi):
+    """Convert a QGIS millimetre stroke width to effective d.vect pixels.
+
+    GRASS' PNG driver renders thick lines in even-pixel steps (1, 2, 4, 6 ...),
+    while QGIS anti-aliases a millimetre width at the canvas DPI.  Plain
+    ``mm * dpi / 25.4`` truncation makes GRASS strokes visibly thinner (e.g.
+    0.26325 mm at 150 dpi = 1.56 px -> 1 px in GRASS).  Selecting the nearest
+    drawable step keeps the rendered thickness consistent across both engines
+    without altering the style specification.
+    """
+    px = float(width_mm) * float(dpi) / 25.4
+    steps = [1.0] + [2.0 * k for k in range(1, int(px / 2) + 3)]
+    return min(steps, key=lambda s: (abs(s - px), s))
+
+
+def _symbol_to_dvect(
+    symbol, map_name, layer=1, extra_where=None, extra_cats=None, dpi=None
+):
     """Map one symbol dict to d.vect arguments (GRASS 8.6 parameter names).
 
     ``width`` is in pixels for d.vect.  When a symbol carries
     ``width_unit: "mm"`` (the same unit QGIS uses for line_width), it is
-    converted with the active canvas DPI so a shared style file has the same
-    physical line weight in GRASS and QGIS.
+    converted with the active canvas DPI and snapped to the nearest drawable
+    GRASS pixel step so a shared style has the same visual line weight in
+    GRASS and QGIS.
     """
     sym = symbol or {}
     args = {"map": map_name, "layer": layer}
@@ -747,11 +918,24 @@ def _symbol_to_dvect(symbol, map_name, layer=1, extra_where=None, extra_cats=Non
     if sym.get("width") is not None:
         width = float(sym["width"])
         if str(sym.get("width_unit", "px")).lower() == "mm":
-            width = width * (dpi if dpi is not None else render_dpi()) / 25.4
+            width = _dvect_mm_to_pixels(width, dpi if dpi is not None else render_dpi())
         args["width"] = max(0.01, width)
-    color_keys = ("width_scale", "size", "icon", "icon_area", "icon_line",
-                  "legend_label", "label_layer", "attribute_column", "label_size",
-                  "font", "encoding", "display", "type", "zcolor")
+    color_keys = (
+        "width_scale",
+        "size",
+        "icon",
+        "icon_area",
+        "icon_line",
+        "legend_label",
+        "label_layer",
+        "attribute_column",
+        "label_size",
+        "font",
+        "encoding",
+        "display",
+        "type",
+        "zcolor",
+    )
     for key in color_keys:
         if key in sym and sym[key] is not None:
             args[key] = sym[key]
@@ -786,14 +970,30 @@ def _category_where(attribute, value):
 def _range_where(attribute, low, high, min_inclusive=True, max_inclusive=False):
     parts = []
     if low is not None:
-        parts.append("%s %s %s" % (_sql_ident(attribute), ">=" if min_inclusive else ">", _sql_quote(low)))
+        parts.append(
+            "%s %s %s"
+            % (_sql_ident(attribute), ">=" if min_inclusive else ">", _sql_quote(low))
+        )
     if high is not None:
-        parts.append("%s %s %s" % (_sql_ident(attribute), "<=" if max_inclusive else "<", _sql_quote(high)))
+        parts.append(
+            "%s %s %s"
+            % (_sql_ident(attribute), "<=" if max_inclusive else "<", _sql_quote(high))
+        )
     return " AND ".join(parts) if parts else "1=1"
 
 
-def compile_vector(spec, map_name, layer=1, where=None, cats=None, scale=None,
-                   opacity=None, dry_run=False, run=None, dpi=None):
+def compile_vector(
+    spec,
+    map_name,
+    layer=1,
+    where=None,
+    cats=None,
+    scale=None,
+    opacity=None,
+    dry_run=False,
+    run=None,
+    dpi=None,
+):
     """Compile a vector style spec into d.vect command dictionaries.
 
     Returns a list of dicts: {"module": "d.vect", "args": {...}, "label": ...}
@@ -813,13 +1013,23 @@ def compile_vector(spec, map_name, layer=1, where=None, cats=None, scale=None,
             merged_where = " AND ".join("(%s)" % p for p in parts)
         sym = _merge_symbol(base, symbol)
         if opacity is not None:
-            for key in ("color", "fill_color", "label_color",
-                        "label_bgcolor", "label_bcolor"):
+            for key in (
+                "color",
+                "fill_color",
+                "label_color",
+                "label_bgcolor",
+                "label_bcolor",
+            ):
                 if key in sym and sym[key] and sym[key] != "none":
                     sym[key] = mix_with_white(sym[key], opacity)
-        args = _symbol_to_dvect(sym, map_name, layer=layer,
-                                extra_where=merged_where, extra_cats=item_cats or cats,
-                                dpi=dpi)
+        args = _symbol_to_dvect(
+            sym,
+            map_name,
+            layer=layer,
+            extra_where=merged_where,
+            extra_cats=item_cats or cats,
+            dpi=dpi,
+        )
         commands.append({"module": "d.vect", "args": args, "label": label})
 
     if renderer == "single":
@@ -839,20 +1049,25 @@ def compile_vector(spec, map_name, layer=1, where=None, cats=None, scale=None,
                 val = item.get("value")
                 if val is not None and str(val).upper() != "NULL":
                     others.append("%s != %s" % (ident, _sql_quote(val)))
-            other_label = (base.get("other_label") or spec.get("other_label")
-                           or "Other")
+            other_label = base.get("other_label") or spec.get("other_label") or "Other"
             add({}, other_label, " OR ".join(others))
         for item in spec["categories"]:
-            add(item.get("symbol"), item.get("label", str(item.get("value"))),
-                _category_where(attr, item.get("value")))
+            add(
+                item.get("symbol"),
+                item.get("label", str(item.get("value"))),
+                _category_where(attr, item.get("value")),
+            )
 
     elif renderer == "graduated":
         attr = spec["attribute"]
         inc_min = bool(spec.get("min_inclusive", True))
         inc_max = bool(spec.get("max_inclusive", False))
         for item in spec["ranges"]:
-            add(item.get("symbol"), item.get("label", ""),
-                _range_where(attr, item.get("min"), item.get("max"), inc_min, inc_max))
+            add(
+                item.get("symbol"),
+                item.get("label", ""),
+                _range_where(attr, item.get("min"), item.get("max"), inc_min, inc_max),
+            )
 
     elif renderer == "rule-based":
         else_item = None
@@ -894,6 +1109,7 @@ def compile_vector(spec, map_name, layer=1, where=None, cats=None, scale=None,
 # Compilation: raster style -> r.colors rules + d.rast command
 # ---------------------------------------------------------------------------
 
+
 def _color_rule_key(value):
     """Canonical de-duplication key for r.colors rule values."""
     try:
@@ -909,8 +1125,12 @@ def _raster_color(item):
     legend and QML/SLD exporters must use the exact same resolution.
     """
     sym = (item or {}).get("symbol") or {}
-    return parse_color(sym.get("fill_color") or sym.get("color")
-                       or (item or {}).get("color") or "#000000")
+    return parse_color(
+        sym.get("fill_color")
+        or sym.get("color")
+        or (item or {}).get("color")
+        or "#000000"
+    )
 
 
 def _category_value(raw):
@@ -1026,13 +1246,13 @@ def compile_raster(spec, map_name, opacity=None, dry_run=False, run=None, gs=Non
             gs.warning("Could not read category labels of <%s>: %s" % (map_name, exc))
             cats = []
         rules = expand_categorical_rules(rules, default_color, cats)
-    commands = [{"module": "d.rast", "args": {"map": map_name},
-                 "label": spec.get("name", "")}]
+    commands = [
+        {"module": "d.rast", "args": {"map": map_name}, "label": spec.get("name", "")}
+    ]
     if run is not None and not dry_run:
         for cmd in commands:
             run(cmd["module"], **cmd["args"])
-    return {"rules": rules, "commands": commands,
-            "default_color": default_color}
+    return {"rules": rules, "commands": commands, "default_color": default_color}
 
 
 def write_color_rules(rules, path, default_color=None):
@@ -1064,6 +1284,7 @@ def write_color_rules(rules, path, default_color=None):
 # Compilation: label spec -> expression column + v.label.sa / d.labels
 # ---------------------------------------------------------------------------
 
+
 def apply_label_style(path, spec):
     """Inject label colour / background / border into a GRASS paint-label file.
 
@@ -1077,8 +1298,9 @@ def apply_label_style(path, spec):
     for key in ("color", "background", "border", "hcolor"):
         val = label.get(key)
         if val:
-            override[key] = ("none" if str(val).lower() == "none"
-                             else nearest_grass_color(val))
+            override[key] = (
+                "none" if str(val).lower() == "none" else nearest_grass_color(val)
+            )
     for key in ("opaque", "hwidth"):
         if label.get(key) is not None:
             override[key] = label[key]
@@ -1097,8 +1319,7 @@ def apply_label_style(path, spec):
         if not matched:
             lines.append(line)
     # Add any override keys missing from every block (e.g. opaque=).
-    present = set(line.split(":", 1)[0].strip()
-                  for line in lines if ":" in line)
+    present = set(line.split(":", 1)[0].strip() for line in lines if ":" in line)
     missing = [k for k in override if k not in present]
     if missing:
         out = []
@@ -1133,9 +1354,19 @@ def label_size_map_units(size_px, gs):
     return float(size_px) * height / canvas_h
 
 
-def compile_label(spec, map_name, column=None, expression=None, where=None,
-                  scale=None, font=None, labels=None, size=None,
-                  dry_run=False, run=None):
+def compile_label(
+    spec,
+    map_name,
+    column=None,
+    expression=None,
+    where=None,
+    scale=None,
+    font=None,
+    labels=None,
+    size=None,
+    dry_run=False,
+    run=None,
+):
     """Compile a label specification into GRASS labelling commands.
 
     v.label.sa (GRASS 8.6) has no where/priority parameter and requires font=,
@@ -1152,19 +1383,31 @@ def compile_label(spec, map_name, column=None, expression=None, where=None,
     if scale is not None:
         lo = label.get("min_scale")
         hi = label.get("max_scale")
-        if (lo is not None and scale < float(lo)) or (hi is not None and scale > float(hi)):
-            return {"expression": expr, "sql_expression": sql_expr,
-                    "column": column, "where": cond_sql, "commands": []}
+        if (lo is not None and scale < float(lo)) or (
+            hi is not None and scale > float(hi)
+        ):
+            return {
+                "expression": expr,
+                "sql_expression": sql_expr,
+                "column": column,
+                "where": cond_sql,
+                "commands": [],
+            }
     label_file = labels or "d.style_labels"
-    lab_args = {"map": map_name, "column": column or "",
-                "labels": label_file, "font": font or label.get("font") or "romans"}
+    lab_args = {
+        "map": map_name,
+        "column": column or "",
+        "labels": label_file,
+        "font": font or label.get("font") or "romans",
+    }
     if size is not None:
         lab_args["size"] = size
     for src in ("color", "background", "border", "hcolor"):
         val = label.get(src)
         if val:
-            lab_args[src] = ("none" if str(val).lower() == "none"
-                             else nearest_grass_color(val))
+            lab_args[src] = (
+                "none" if str(val).lower() == "none" else nearest_grass_color(val)
+            )
     for src in ("opaque", "hwidth"):
         if label.get(src) is not None:
             lab_args[src] = label[src]
@@ -1175,13 +1418,19 @@ def compile_label(spec, map_name, column=None, expression=None, where=None,
     if run is not None and not dry_run:
         for cmd in commands:
             run(cmd["module"], **cmd["args"])
-    return {"expression": expr, "sql_expression": sql_expr,
-            "column": column, "where": cond_sql, "commands": commands}
+    return {
+        "expression": expr,
+        "sql_expression": sql_expr,
+        "column": column,
+        "where": cond_sql,
+        "commands": commands,
+    }
 
 
 # ---------------------------------------------------------------------------
 # Legend entries derived from the active style
 # ---------------------------------------------------------------------------
+
 
 def legend_entries(spec, categories=None):
     """Derive legend entries (label, colour, symbol) from a style spec.
@@ -1210,12 +1459,23 @@ def legend_entries(spec, categories=None):
                 value = item.get("value")
                 if value is None:
                     value = item.get("min")
-                stops.append({"value": value,
-                              "color": _raster_color(item),
-                              "label": item.get("label", "")})
+                stops.append(
+                    {
+                        "value": value,
+                        "color": _raster_color(item),
+                        "label": item.get("label", ""),
+                    }
+                )
             stops.sort(key=lambda s: _color_rule_key(s["value"]))
-            return [{"kind": "ramp", "label": spec.get("name", ""),
-                     "color": stops[0]["color"], "stops": stops, "symbol": {}}]
+            return [
+                {
+                    "kind": "ramp",
+                    "label": spec.get("name", ""),
+                    "color": stops[0]["color"],
+                    "stops": stops,
+                    "symbol": {},
+                }
+            ]
         styled = set()
         for item in raster_colors:
             value = item.get("value")
@@ -1225,62 +1485,122 @@ def legend_entries(spec, categories=None):
             label = item.get("label")
             if not label:
                 label = cat_labels.get(_category_value(value)) or (
-                    str(value) if value is not None else "Other")
-            out.append({"label": label, "color": _raster_color(item),
-                        "value": value, "symbol": {}, "kind": "fill"})
+                    str(value) if value is not None else "Other"
+                )
+            out.append(
+                {
+                    "label": label,
+                    "color": _raster_color(item),
+                    "value": value,
+                    "symbol": {},
+                    "kind": "fill",
+                }
+            )
         default_color = raster.get("default_color") or spec.get("default_color")
         if default_color and raster.get("categorical") and cat_labels:
-            for key, cat_label in sorted(cat_labels.items(),
-                                         key=lambda kv: _color_rule_key(kv[0])):
+            for key, cat_label in sorted(
+                cat_labels.items(), key=lambda kv: _color_rule_key(kv[0])
+            ):
                 if _color_rule_key(key) in styled:
                     continue
                 styled.add(_color_rule_key(key))
-                out.append({"label": cat_label or "Other (%s)" % key,
-                            "color": parse_color(default_color),
-                            "value": key, "symbol": {}, "kind": "fill"})
+                out.append(
+                    {
+                        "label": cat_label or "Other (%s)" % key,
+                        "color": parse_color(default_color),
+                        "value": key,
+                        "symbol": {},
+                        "kind": "fill",
+                    }
+                )
         elif default_color:
-            out.append({"label": "Other", "color": parse_color(default_color),
-                        "value": None, "symbol": {}, "kind": "fill"})
+            out.append(
+                {
+                    "label": "Other",
+                    "color": parse_color(default_color),
+                    "value": None,
+                    "symbol": {},
+                    "kind": "fill",
+                }
+            )
         out.sort(key=lambda e: _color_rule_key(_category_value(e.get("value"))))
         return out
     if renderer == "single":
-        out.append({"label": spec.get("name", "Layer"),
-                    "color": parse_color(base.get("fill_color") or base.get("color", "#000000")),
-                    "symbol": base, "kind": "fill"})
+        out.append(
+            {
+                "label": spec.get("name", "Layer"),
+                "color": parse_color(
+                    base.get("fill_color") or base.get("color", "#000000")
+                ),
+                "symbol": base,
+                "kind": "fill",
+            }
+        )
     elif renderer == "categorized":
         for item in spec["categories"]:
             sym = _merge_symbol(base, item.get("symbol"))
-            out.append({"label": item.get("label", str(item.get("value"))),
-                        "color": parse_color(sym.get("fill_color") or sym.get("color", "#000000")),
-                        "symbol": sym, "kind": "fill"})
+            out.append(
+                {
+                    "label": item.get("label", str(item.get("value"))),
+                    "color": parse_color(
+                        sym.get("fill_color") or sym.get("color", "#000000")
+                    ),
+                    "symbol": sym,
+                    "kind": "fill",
+                }
+            )
         if spec.get("include_other"):
             other_label = base.get("other_label") or spec.get("other_label") or "Other"
-            out.append({"label": other_label,
-                        "color": parse_color(base.get("fill_color")
-                                             or base.get("color", "#000000")),
-                        "symbol": base, "kind": "fill"})
+            out.append(
+                {
+                    "label": other_label,
+                    "color": parse_color(
+                        base.get("fill_color") or base.get("color", "#000000")
+                    ),
+                    "symbol": base,
+                    "kind": "fill",
+                }
+            )
     elif renderer == "graduated":
         for item in spec["ranges"]:
             sym = _merge_symbol(base, item.get("symbol"))
             label = item.get("label") or "%s - %s" % (item.get("min"), item.get("max"))
-            out.append({"label": label,
-                        "color": parse_color(sym.get("fill_color") or sym.get("color", "#000000")),
-                        "symbol": sym, "kind": "fill"})
+            out.append(
+                {
+                    "label": label,
+                    "color": parse_color(
+                        sym.get("fill_color") or sym.get("color", "#000000")
+                    ),
+                    "symbol": sym,
+                    "kind": "fill",
+                }
+            )
     elif renderer == "rule-based":
         for item in spec["rules"]:
             sym = _merge_symbol(base, item.get("symbol"))
-            is_line = not sym.get("fill_color") and ("width" in sym or "line_color" in sym)
-            out.append({"label": item.get("label", item.get("expression", "else")),
-                        "color": parse_color(sym.get("fill_color") or sym.get("color", "#000000")),
-                        "symbol": sym, "kind": "line" if is_line else "fill"})
+            is_line = not sym.get("fill_color") and (
+                "width" in sym or "line_color" in sym
+            )
+            out.append(
+                {
+                    "label": item.get("label", item.get("expression", "else")),
+                    "color": parse_color(
+                        sym.get("fill_color") or sym.get("color", "#000000")
+                    ),
+                    "symbol": sym,
+                    "kind": "line" if is_line else "fill",
+                }
+            )
     return out
 
 
 def legend_entries_merged(specs, categories=None):
     """Merge legend entries of a main style and optional overlay styles.
 
-    Each additional style contributes a group heading (its legend.title or
-    name) followed by its own entries, mirroring QGIS' multi-layer legend.
+    The main style may declare ``legend.subgroup`` (a string or list of
+    strings) for bold subgroup headings beneath the legend title, mirroring
+    QGIS' layer / band headings.  Each additional style contributes a group
+    heading (its legend.title or name) followed by its own entries.
     ``categories`` applies to the first (main) raster style.
     """
     out = []
@@ -1288,8 +1608,23 @@ def legend_entries_merged(specs, categories=None):
         if idx > 0:
             group = (spec.get("legend") or {}).get("title") or spec.get("name")
             if group:
-                out.append({"kind": "group", "label": group,
-                            "color": "#000000", "symbol": {}})
+                out.append(
+                    {"kind": "group", "label": group, "color": "#000000", "symbol": {}}
+                )
+        else:
+            subgroup = (spec.get("legend") or {}).get("subgroup")
+            if subgroup:
+                labels = subgroup if isinstance(subgroup, (list, tuple)) else [subgroup]
+                for label in labels:
+                    if label:
+                        out.append(
+                            {
+                                "kind": "subgroup",
+                                "label": str(label),
+                                "color": "#000000",
+                                "symbol": {},
+                            }
+                        )
         out.extend(legend_entries(spec, categories if idx == 0 else None))
     return out
 
@@ -1303,17 +1638,29 @@ def legend_to_psmap(entries, title="Legend"):
     lines = ["text 2%% 5%% %s" % title, "  fontsize 14", "  end"]
     y = 8.0
     for entry in entries:
-        color = parse_color(entry["color"])
         label = str(entry["label"]).replace("\n", " ")
-        lines.extend([
-            "rectangle 2%% %g%% 4%% %g%%" % (y, y + 1.5),
-            "  fcolor %s" % color,
-            "  color 0:0:0",
-            "  end",
-            "text 5%% %g%% %s" % (y, label),
-            "  fontsize 10",
-            "  end",
-        ])
+        if entry.get("kind") in ("group", "subgroup"):
+            lines.extend(
+                [
+                    "text 2%% %g%% %s" % (y, label),
+                    "  fontsize 12",
+                    "  end",
+                ]
+            )
+            y += 2.5
+            continue
+        color = parse_color(entry["color"])
+        lines.extend(
+            [
+                "rectangle 2%% %g%% 4%% %g%%" % (y, y + 1.5),
+                "  fcolor %s" % color,
+                "  color 0:0:0",
+                "  end",
+                "text 5%% %g%% %s" % (y, label),
+                "  fontsize 10",
+                "  end",
+            ]
+        )
         y += 2.5
     return "\n".join(lines) + "\n"
 
@@ -1321,14 +1668,23 @@ def legend_to_psmap(entries, title="Legend"):
 def _png_font(size, bold=False):
     """Load a readable TrueType font for PNG legend annotations."""
     from PIL import ImageFont
+
     candidates = (
-        (r"C:/Windows/Fonts/msyhbd.ttc", r"C:/Windows/Fonts/arialbd.ttf",
-         r"C:/Windows/Fonts/msyh.ttc", r"C:/Windows/Fonts/arial.ttf",
-         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-        if bold else
-        (r"C:/Windows/Fonts/msyh.ttc", r"C:/Windows/Fonts/arial.ttf",
-         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"))
+        (
+            r"C:/Windows/Fonts/msyhbd.ttc",
+            r"C:/Windows/Fonts/arialbd.ttf",
+            r"C:/Windows/Fonts/msyh.ttc",
+            r"C:/Windows/Fonts/arial.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        )
+        if bold
+        else (
+            r"C:/Windows/Fonts/msyh.ttc",
+            r"C:/Windows/Fonts/arial.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        )
+    )
     for path in candidates:
         if os.path.isfile(path):
             try:
@@ -1353,14 +1709,18 @@ def _png_anchor(position, box_w, box_h, width, height, margin):
         y = height * float(position[1]) / 100.0
     else:
         x, y = corners["upper_right"]
-    return (int(max(margin, min(x, width - box_w - margin))),
-            int(max(margin, min(y, height - box_h - margin))))
+    return (
+        int(max(margin, min(x, width - box_w - margin))),
+        int(max(margin, min(y, height - box_h - margin))),
+    )
 
 
 def _ramp_color_at(stops, frac):
     """Interpolate a vertical gradient bar colour from ramp stops."""
-    ordered = sorted([s for s in stops if s.get("value") is not None],
-                     key=lambda s: float(s["value"]))
+    ordered = sorted(
+        [s for s in stops if s.get("value") is not None],
+        key=lambda s: float(s["value"]),
+    )
     if not ordered:
         return hex_to_rgb(stops[0]["color"]) if stops else (0, 0, 0)
     lo, hi = float(ordered[0]["value"]), float(ordered[-1]["value"])
@@ -1378,9 +1738,17 @@ def _ramp_color_at(stops, frac):
     return hex_to_rgb(ordered[-1]["color"])
 
 
-def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
-                       map_title=None, scalebar=None, north=False,
-                       scalebar_title="", dpi=None):
+def draw_legend_on_png(
+    path,
+    entries,
+    title="Legend",
+    position="upper_right",
+    map_title=None,
+    scalebar=None,
+    north=False,
+    scalebar_title="",
+    dpi=None,
+):
     """Draw legend, title banner, scale bar and north arrow on a headless PNG.
 
     GRASS' PNG driver has no native cartographic legend overlay for d.* modules.
@@ -1401,6 +1769,7 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
     margin = max(12, int(width * 0.018))
     f_title = _png_font(max(18, int(width * 0.020)), bold=True)
     f_head = _png_font(max(15, int(width * 0.016)), bold=True)
+    f_sub = _png_font(max(13, int(width * 0.0145)), bold=True)
     f_body = _png_font(max(13, int(width * 0.0135)))
     f_small = _png_font(max(11, int(width * 0.011)))
 
@@ -1410,8 +1779,12 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
     if map_title:
         banner_h = int(height * 0.064)
         d.rectangle([0, 0, width, banner_h], fill=(27, 42, 65, 255))
-        d.text((int(width * 0.025), int(banner_h * 0.20)),
-               str(map_title), font=f_title, fill=(255, 255, 255, 255))
+        d.text(
+            (int(width * 0.025), int(banner_h * 0.20)),
+            str(map_title),
+            font=f_title,
+            fill=(255, 255, 255, 255),
+        )
         top_offset = banner_h
 
     # Legend card supporting fill swatches, line strokes, group headings and
@@ -1431,6 +1804,8 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
             kind = entry.get("kind", "fill")
             if kind == "group":
                 return group_h
+            if kind == "subgroup":
+                return max(15, int(group_h * 0.85))
             if kind == "ramp":
                 return ramp_h - 8
             return row_h
@@ -1438,15 +1813,18 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
         max_label = 0
         for entry in entries:
             label = str(entry.get("label", ""))
-            font = f_head if entry.get("kind") == "group" else f_body
+            kind = entry.get("kind")
+            font = (
+                f_head if kind == "group" else (f_sub if kind == "subgroup" else f_body)
+            )
             box = d.textbbox((0, 0), label, font=font)
             max_label = max(max_label, box[2] - box[0])
         title_box = d.textbbox((0, 0), str(title), font=f_head)
-        box_w = min(int(width * 0.46),
-                    max(max_label, title_box[2] - title_box[0]) + swatch_w
-                    + gap * 3 + pad * 2)
-        box_h = (pad * 2 + int(height * 0.030)
-                 + sum(_entry_height(e) for e in entries))
+        box_w = min(
+            int(width * 0.46),
+            max(max_label, title_box[2] - title_box[0]) + swatch_w + gap * 3 + pad * 2,
+        )
+        box_h = pad * 2 + int(height * 0.030) + sum(_entry_height(e) for e in entries)
         # Many categorical classes (e.g. 15 land-cover types): compress row
         # spacing and body font so the legend card never overflows the canvas.
         avail_h = height - top_offset - 2 * margin
@@ -1456,50 +1834,73 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
             group_h = max(13, int(group_h * scale))
             ramp_h = max(24, int(ramp_h * scale))
             f_body = _png_font(max(10, int(f_body.size * scale)))
-            box_h = min(avail_h, pad * 2 + int(height * 0.030)
-                        + sum(_entry_height(e) for e in entries))
+            box_h = min(
+                avail_h,
+                pad * 2 + int(height * 0.030) + sum(_entry_height(e) for e in entries),
+            )
         x, y = _png_anchor(position, box_w, box_h, width, height, margin)
         y = max(y, top_offset + margin if top_offset else margin)
-        d.rectangle([x, y, x + box_w, y + box_h],
-                    fill=(255, 255, 255, 246),
-                    outline=(199, 210, 224, 255), width=1)
-        d.text((x + pad, y + pad * 0.75), str(title), font=f_head,
-               fill=(27, 42, 65, 255))
+        d.rectangle(
+            [x, y, x + box_w, y + box_h],
+            fill=(255, 255, 255, 246),
+            outline=(199, 210, 224, 255),
+            width=1,
+        )
+        d.text(
+            (x + pad, y + pad * 0.75), str(title), font=f_head, fill=(27, 42, 65, 255)
+        )
         line_y = y + pad + int(height * 0.028)
         for entry in entries:
             kind = entry.get("kind", "fill")
             sym = entry.get("symbol") or {}
             rgb = hex_to_rgb(parse_color(entry.get("color", "#000000")))
             label = str(entry.get("label", ""))
-            if kind == "group":
-                d.text((x + pad, line_y + 2), label, font=f_head,
-                       fill=(27, 42, 65, 255))
+            if kind in ("group", "subgroup"):
+                font = f_head if kind == "group" else f_sub
+                d.text((x + pad, line_y + 2), label, font=font, fill=(27, 42, 65, 255))
                 line_y += _entry_height(entry)
                 continue
             if kind == "ramp":
-                stops = sorted([s for s in (entry.get("stops") or [])
-                                if s.get("value") is not None],
-                               key=lambda s: _color_rule_key(s["value"]))
+                stops = sorted(
+                    [
+                        s
+                        for s in (entry.get("stops") or [])
+                        if s.get("value") is not None
+                    ],
+                    key=lambda s: _color_rule_key(s["value"]),
+                )
                 ramp_w = max(20, int(swatch_w * 1.1))
                 dh = _entry_height(entry)
                 if stops:
                     for row in range(dh):
                         frac = 1.0 - row / max(1, dh - 1)
                         c = _ramp_color_at(stops, frac)
-                        d.line([(x + pad, line_y + row),
-                                (x + pad + ramp_w, line_y + row)], fill=c + (255,))
-                    d.rectangle([x + pad, line_y, x + pad + ramp_w, line_y + dh],
-                                outline=(60, 70, 85, 220), width=1)
+                        d.line(
+                            [(x + pad, line_y + row), (x + pad + ramp_w, line_y + row)],
+                            fill=c + (255,),
+                        )
+                    d.rectangle(
+                        [x + pad, line_y, x + pad + ramp_w, line_y + dh],
+                        outline=(60, 70, 85, 220),
+                        width=1,
+                    )
                     tx = x + pad + ramp_w + gap
                     top, bottom = stops[-1], stops[0]
                     if top.get("label"):
-                        d.text((tx, line_y), str(top["label"]), font=f_body,
-                               fill=(30, 42, 58, 255))
+                        d.text(
+                            (tx, line_y),
+                            str(top["label"]),
+                            font=f_body,
+                            fill=(30, 42, 58, 255),
+                        )
                     if bottom.get("label"):
                         bb = d.textbbox((0, 0), str(bottom["label"]), font=f_body)
-                        d.text((tx, line_y + dh - (bb[3] - bb[1]) - 2),
-                               str(bottom["label"]), font=f_body,
-                               fill=(30, 42, 58, 255))
+                        d.text(
+                            (tx, line_y + dh - (bb[3] - bb[1]) - 2),
+                            str(bottom["label"]),
+                            font=f_body,
+                            fill=(30, 42, 58, 255),
+                        )
                 line_y += dh
                 continue
             if kind == "line":
@@ -1508,16 +1909,27 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
                     lw = lw * dpi / 25.4
                 lw = max(2, int(round(lw)))
                 ly = line_y + row_h // 2
-                d.line([(x + pad, ly), (x + pad + swatch_w, ly)],
-                       fill=rgb + (255,), width=lw)
+                d.line(
+                    [(x + pad, ly), (x + pad + swatch_w, ly)],
+                    fill=rgb + (255,),
+                    width=lw,
+                )
             else:
                 sx, sy = x + pad, line_y + (row_h - swatch_h) // 2
-                d.rectangle([sx, sy, sx + swatch_w, sy + swatch_h],
-                            fill=rgb + (255,), outline=(60, 70, 85, 220), width=1)
+                d.rectangle(
+                    [sx, sy, sx + swatch_w, sy + swatch_h],
+                    fill=rgb + (255,),
+                    outline=(60, 70, 85, 220),
+                    width=1,
+                )
             if len(label) > 48:
                 label = label[:47] + "…"
-            d.text((x + pad + swatch_w + gap, line_y + (row_h - f_body.size) // 2 - 2),
-                   label, font=f_body, fill=(30, 42, 58, 255))
+            d.text(
+                (x + pad + swatch_w + gap, line_y + (row_h - f_body.size) // 2 - 2),
+                label,
+                font=f_body,
+                fill=(30, 42, 58, 255),
+            )
             line_y += row_h
 
     # Four-segment scale bar with quartile ticks (QGIS layout style).
@@ -1531,19 +1943,26 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
             sb_w = max(bar_w + 60, int(width * 0.14))
             title_h = int(height * 0.024) if scalebar_title else 0
             sb_h = title_h + bar_h + int(height * 0.030)
-            sx, sy = _png_anchor(scalebar.get("at", "lower_left"),
-                                 sb_w, sb_h, width, height, margin)
-            d.rectangle([sx, sy, sx + sb_w, sy + sb_h],
-                        fill=(255, 255, 255, 240))
+            sx, sy = _png_anchor(
+                scalebar.get("at", "lower_left"), sb_w, sb_h, width, height, margin
+            )
+            d.rectangle([sx, sy, sx + sb_w, sy + sb_h], fill=(255, 255, 255, 240))
             if scalebar_title:
-                d.text((sx + 4, sy + 2), str(scalebar_title), font=f_small,
-                       fill=(27, 42, 65, 255))
+                d.text(
+                    (sx + 4, sy + 2),
+                    str(scalebar_title),
+                    font=f_small,
+                    fill=(27, 42, 65, 255),
+                )
             by = sy + title_h + 2
             seg = bar_w // 4
             for k in range(4):
-                d.rectangle([sx + k * seg, by, sx + (k + 1) * seg, by + bar_h],
-                            fill=(27, 42, 65, 255) if k % 2 == 0 else (255, 255, 255, 255),
-                            outline=(27, 42, 65, 255), width=1)
+                d.rectangle(
+                    [sx + k * seg, by, sx + (k + 1) * seg, by + bar_h],
+                    fill=(27, 42, 65, 255) if k % 2 == 0 else (255, 255, 255, 255),
+                    outline=(27, 42, 65, 255),
+                    width=1,
+                )
             for k in range(5):
                 val = distance * k / 4.0
                 txt = format(int(round(val)), ",") if val >= 1000 else "%g" % val
@@ -1554,9 +1973,12 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
                     tx = sx + sb_w - tw - 4
                 else:
                     tx = sx + int(bar_w * k / 4.0) - tw // 2
-                d.text((max(sx - 4, min(tx, sx + sb_w - tw - 2)),
-                        by + bar_h + 2), txt, font=f_small,
-                       fill=(27, 42, 65, 255))
+                d.text(
+                    (max(sx - 4, min(tx, sx + sb_w - tw - 2)), by + bar_h + 2),
+                    txt,
+                    font=f_small,
+                    fill=(27, 42, 65, 255),
+                )
 
     # Hollow double-outline north arrow (QGIS NorthArrow_04 style).
     if north:
@@ -1568,12 +1990,17 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
         waist = ny + int(na_h * 0.50)
         bottom = ny + int(na_h * 0.96)
         half = na_w // 2 - 2
-        outer = [(cx, tip), (cx + half, bottom),
-                 (cx, waist + int(na_h * 0.16)), (cx - half, bottom)]
+        outer = [
+            (cx, tip),
+            (cx + half, bottom),
+            (cx, waist + int(na_h * 0.16)),
+            (cx - half, bottom),
+        ]
         d.polygon(outer, fill=(255, 255, 255, 255))
         d.line(outer + [outer[0]], fill=(27, 42, 65, 255), width=2)
-        d.line([(cx, tip + int(na_h * 0.16)), (cx, waist)],
-               fill=(27, 42, 65, 255), width=1)
+        d.line(
+            [(cx, tip + int(na_h * 0.16)), (cx, waist)], fill=(27, 42, 65, 255), width=1
+        )
 
     out = Image.alpha_composite(im, overlay).convert("RGB")
     out.save(path, "PNG", optimize=True)
@@ -1583,6 +2010,7 @@ def draw_legend_on_png(path, entries, title="Legend", position="upper_right",
 # ---------------------------------------------------------------------------
 # QGIS QML <-> d.style specification
 # ---------------------------------------------------------------------------
+
 
 def _qml_color(props, key, default="#000000"):
     val = props.get(key)
@@ -1609,12 +2037,19 @@ def _qml_symbol(symbol_el):
             sym["fill_color" if "Fill" in cls else "color"] = _qml_color(props, "color")
         if "color" in props and "Fill" not in cls:
             sym["color"] = _qml_color(props, "color")
+        if "line_color" in props:
+            sym["color"] = _qml_color(props, "line_color")
         if "outline_color" in props:
             sym["color"] = _qml_color(props, "outline_color")
-        if "outline_width" in props:
+        if "outline_width" in props or "line_width" in props:
             try:
-                sym["width"] = float(props["outline_width"])
-            except ValueError:
+                sym["width"] = float(
+                    props.get("outline_width", props.get("line_width"))
+                )
+                unit = props.get("outline_width_unit", props.get("line_width_unit"))
+                if unit == "MM":
+                    sym["width_unit"] = "mm"
+            except (ValueError, TypeError):
                 pass
         if "size" in props:
             try:
@@ -1630,8 +2065,13 @@ def qml_to_spec(path):
     """Convert a QGIS QML layer style file into a d.style specification."""
     tree = ET.parse(path)
     root = tree.getroot()
-    # QGIS raster layer styles store a <colorramp> instead of <renderer-v2>.
-    ramp = root if root.tag == "colorramp" else root.find("colorramp")
+    # QGIS raster layer styles store <colorramp> or <colorPalette> inside <pipe>.
+    ramp = (
+        root
+        if root.tag == "colorramp"
+        else root.find("colorramp") or root.find("./pipe/rasterrenderer/colorramp")
+    )
+    palette = root.find("./pipe/rasterrenderer/colorPalette")
     if ramp is not None:
         stops = ramp.findall("./stops/color")
         colors = []
@@ -1651,9 +2091,55 @@ def qml_to_spec(path):
             if label:
                 entry["label"] = label
             colors.append(entry)
-        spec = {"version": SPEC_VERSION,
-                "name": os.path.splitext(os.path.basename(path))[0],
-                "renderer": "single", "raster": {"colors": colors}}
+        spec = {
+            "version": SPEC_VERSION,
+            "name": os.path.splitext(os.path.basename(path))[0],
+            "renderer": "single",
+            "raster": {"colors": colors},
+        }
+        validate_spec(spec)
+        return spec
+    if palette is not None:
+        colors = []
+        for i, pe in enumerate(palette.findall("paletteEntry")):
+            try:
+                val = float(pe.get("value", i))
+                val = int(val) if val.is_integer() else val
+            except (TypeError, ValueError):
+                val = pe.get("value", i)
+            entry = {"value": val, "color": pe.get("color", "#000000")}
+            if pe.get("label"):
+                entry["label"] = pe.get("label")
+            colors.append(entry)
+        spec = {
+            "version": SPEC_VERSION,
+            "name": os.path.splitext(os.path.basename(path))[0],
+            "renderer": "single",
+            "raster": {"categorical": True, "colors": colors},
+        }
+        validate_spec(spec)
+        return spec
+    shader = root.find("./pipe/rasterrenderer/rastershader/colorrampshader")
+    if shader is not None:
+        # Native QGIS singleband pseudocolor QML stores its stops as <item>
+        # elements inside <rastershader>/<colorrampshader>, not <colorramp>.
+        colors = []
+        for i, it in enumerate(shader.findall("item")):
+            try:
+                num = float(it.get("value", i))
+                value = int(num) if num.is_integer() else num
+            except (TypeError, ValueError):
+                value = it.get("value", i)
+            entry = {"value": value, "color": it.get("color", "#000000")}
+            if it.get("label"):
+                entry["label"] = it.get("label")
+            colors.append(entry)
+        spec = {
+            "version": SPEC_VERSION,
+            "name": os.path.splitext(os.path.basename(path))[0],
+            "renderer": "single",
+            "raster": {"colors": colors},
+        }
         validate_spec(spec)
         return spec
     renderer = root.find("renderer-v2")
@@ -1663,31 +2149,64 @@ def qml_to_spec(path):
     symbols = {}
     for sym_el in renderer.findall("./symbols/symbol"):
         symbols[sym_el.get("name")] = _qml_symbol(sym_el)
-    spec = {"version": SPEC_VERSION, "name": os.path.splitext(os.path.basename(path))[0]}
+    spec = {
+        "version": SPEC_VERSION,
+        "name": os.path.splitext(os.path.basename(path))[0],
+    }
     if rtype == "categorizedSymbol":
         spec["renderer"] = "categorized"
         spec["attribute"] = renderer.get("attr")
         cats = []
+        other = None
         for cat in renderer.findall("./categories/category"):
-            cats.append({"value": cat.get("value"), "label": cat.get("label"),
-                         "symbol": symbols.get(cat.get("symbol"), {})})
+            sym = symbols.get(cat.get("symbol"), {})
+            if cat.get("value") in (None, ""):
+                # QGIS stores the "all other values" class with an empty value,
+                # matching NULL/unmatched features.  GRASS SQLite does not
+                # match NULL with `= ''`, so representing it as a plain
+                # category leaves those polygons unfilled.  Emit it as the
+                # complement base symbol instead (inverse of spec_to_qml).
+                other = {"label": cat.get("label", "Other"), "symbol": sym}
+            else:
+                cats.append(
+                    {
+                        "value": cat.get("value"),
+                        "label": cat.get("label"),
+                        "symbol": sym,
+                    }
+                )
         spec["categories"] = cats
+        if other is not None:
+            spec["include_other"] = True
+            base = dict(spec.get("symbol") or {})
+            base.update(other["symbol"])
+            base["other_label"] = other["label"]
+            spec["symbol"] = base
     elif rtype == "graduatedSymbol":
         spec["renderer"] = "graduated"
         spec["attribute"] = renderer.get("attr")
         ranges = []
         for rng in renderer.findall("./ranges/range"):
-            ranges.append({"min": rng.get("lower"), "max": rng.get("upper"),
-                           "label": rng.get("label"),
-                           "symbol": symbols.get(rng.get("symbol"), {})})
+            ranges.append(
+                {
+                    "min": rng.get("lower"),
+                    "max": rng.get("upper"),
+                    "label": rng.get("label"),
+                    "symbol": symbols.get(rng.get("symbol"), {}),
+                }
+            )
         spec["ranges"] = ranges
     elif rtype == "RuleRenderer":
         spec["renderer"] = "rule-based"
         rules = []
         for rule in renderer.findall("./rules/rule"):
-            rules.append({"expression": rule.get("filter"),
-                          "label": rule.get("label"),
-                          "symbol": symbols.get(rule.get("symbol"), {})})
+            rules.append(
+                {
+                    "expression": _dstyle_rule_expression(rule.get("filter")),
+                    "label": rule.get("label"),
+                    "symbol": symbols.get(rule.get("symbol"), {}),
+                }
+            )
         spec["rules"] = rules
     elif rtype == "singleSymbol":
         spec["renderer"] = "single"
@@ -1697,11 +2216,63 @@ def qml_to_spec(path):
         raise StyleError("Unsupported QML renderer type: %s" % rtype)
     labeling = root.find("labeling")
     if labeling is not None:
+        ts = labeling.find("./settings/text-style")
         field = labeling.find("./fieldName")
-        if field is not None and field.get("expr"):
-            spec["label"] = {"expression": field.get("expr")}
+        expr = (
+            field.get("expr")
+            if field is not None and field.get("expr")
+            else (ts.get("fieldName") if ts is not None else None)
+        )
+        label = _qml_label_spec(expr, ts)
+        if label:
+            spec["label"] = label
     validate_spec(spec)
     return spec
+
+
+def _qml_label_spec(expr, ts):
+    """Translate a QGIS labeling fieldName into d.style label settings."""
+    label = {}
+    if expr:
+        # QGIS saves conditional labels as
+        # CASE WHEN <cond> THEN "COL" ELSE NULL END; d.style keeps the
+        # column and the predicate separately so the SQL compiler can
+        # convert <cond> safely.
+        m = re.match(
+            r"^\s*CASE\s+WHEN\s+(.*?)\s+THEN\s+\"?([A-Za-z_][A-Za-z0-9_]*)"
+            r"\"?\s+ELSE\s+NULL\s+END\s*$",
+            expr,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if m:
+            label["column"] = m.group(2)
+            label["where"] = re.sub(
+                r'"([A-Za-z_][A-Za-z0-9_]*)"', r"\1", m.group(1)
+            ).strip()
+        else:
+            m2 = re.match(r'^\s*"?([A-Za-z_][A-Za-z0-9_]*)"?\s*$', expr)
+            if m2:
+                label["column"] = m2.group(1)
+            else:
+                label["expression"] = expr
+    if ts is not None:
+        if ts.get("textColor"):
+            label["color"] = _qml_color({"c": ts.get("textColor")}, "c")
+        if ts.get("fontSize") and ts.get("fontSizeUnit", "Pixel") == "Pixel":
+            try:
+                label["size_px"] = float(ts.get("fontSize"))
+            except ValueError:
+                pass
+        bg = ts.find("background")
+        if bg is not None and bg.get("shapeDraw") in ("1", "true"):
+            label["background"] = _qml_color(
+                {"bg": bg.get("shapeFillColor", "#ffffff")}, "bg"
+            )
+            label["border"] = _qml_color(
+                {"bd": bg.get("shapeBorderColor", "#4a5568")}, "bd"
+            )
+            label["opaque"] = "yes"
+    return label
 
 
 def _xml_color(hex_color):
@@ -1712,55 +2283,399 @@ def _xml_color(hex_color):
     return "%d,%d,%d,255" % (r, g, b)
 
 
-def spec_to_qml(spec, path):
-    """Convert a d.style specification into a QGIS QML layer style file."""
-    validate_spec(spec)
-    if spec.get("raster", {}).get("colors"):
-        cols = spec["raster"]["colors"]
-        return write_palette_qml(
-            [_raster_color(c) for c in cols], path,
-            values=[c.get("value", i) for i, c in enumerate(cols)],
-            labels=[c.get("label", "") for c in cols])
-    renderer = spec.get("renderer", "single")
-    root = ET.Element("qgis", {"version": "3.34.0"})
-    rtype = {"single": "singleSymbol", "categorized": "categorizedSymbol",
-             "graduated": "graduatedSymbol", "rule-based": "RuleRenderer"}[renderer]
-    r_el = ET.SubElement(root, "renderer-v2", {"type": rtype, "attr": spec.get("attribute", "")})
-    syms_el = ET.SubElement(r_el, "symbols")
+def _xml_hex(hex_color):
+    c = parse_color(hex_color)
+    if c == "none":
+        return "#000000"
+    r, g, b = hex_to_rgb(c)
+    return "#%02x%02x%02x" % (r, g, b)
 
-    def add_symbol(name, sym, is_fill=True):
-        s = ET.SubElement(syms_el, "symbol", {"name": str(name), "type": "fill" if is_fill else "line"})
-        lay = ET.SubElement(s, "layer", {"class": "SimpleFill" if is_fill else "SimpleLine", "pass": "0"})
-        for k, v in (("color", sym.get("fill_color") if is_fill else sym.get("color")),
-                     ("outline_color", sym.get("color")),
-                     ("outline_width", sym.get("width"))):
-            if v is not None:
-                ET.SubElement(lay, "prop", {"k": k, "v": _xml_color(v) if "color" in k else str(v)})
+
+def _dstyle_rule_expression(expr):
+    """Normalize OGR-style '=' comparisons in QML rule filters to Python '=='.
+
+    Inverse of _qgis_rule_filter(); ignores quoted literals and !/</> operators.
+    """
+    s = str(expr or "")
+    out = []
+    quote = None
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        if quote:
+            out.append(ch)
+            if ch == quote and (i == 0 or s[i - 1] != "\\"):
+                quote = None
+            i += 1
+        elif ch in ("'", '"'):
+            quote = ch
+            out.append(ch)
+            i += 1
+        elif (
+            ch == "="
+            and (i == 0 or s[i - 1] not in "=!<>")
+            and (i + 1 >= len(s) or s[i + 1] != "=")
+        ):
+            out.append("==")
+            i += 1
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _qgis_rule_filter(expr):
+    """Normalize '==' to '=' for QGIS 3.18 RuleRenderer filter attributes.
+
+    QGIS 3.18's QgsRuleBasedRenderer parses the rule "filter" attribute with
+    OGR-style SQL comparison ('='), not the QGIS expression engine ('==').
+    Emitting '==' loads without error but silently matches zero features.
+    Only comparisons outside quoted string literals are rewritten.
+    """
+    s = str(expr)
+    out = []
+    quote = None
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        if quote:
+            out.append(ch)
+            if ch == quote and (i == 0 or s[i - 1] != "\\"):
+                quote = None
+            i += 1
+        elif ch in ("'", '"'):
+            quote = ch
+            out.append(ch)
+            i += 1
+        elif ch == "=" and i + 1 < len(s) and s[i + 1] == "=":
+            out.append("=")
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def spec_to_qml(spec, path):
+    """Convert a d.style specification into a loadable QGIS layer style file.
+
+    Vector styles emit a single <renderer-v2> with exactly one container for
+    categories / ranges / rules (QGIS ignores repeated containers). Raster
+    styles emit a <pipe> with either a paletted color table or a
+    singlebandpseudocolor ramp, retaining dstyle_value / dstyle_label on the
+    embedded <colorramp> for lossless QML -> spec -> SLD roundtrips.
+    """
+    validate_spec(spec)
+    raster = spec.get("raster") or {}
+    cols = raster.get("colors") or []
+    if cols:
+        values = [c.get("value", i) for i, c in enumerate(cols)]
+        labels = [c.get("label", "") for c in cols]
+        nums = None
+        try:
+            nums = [float(v) for v in values]
+        except (TypeError, ValueError):
+            nums = None
+        lo = min(nums) if nums else 0.0
+        hi = max(nums) if nums else 1.0
+        root = ET.Element("qgis", {"version": "3.18.0"})
+        pipe = ET.SubElement(root, "pipe")
+        if raster.get("categorical"):
+            rr = ET.SubElement(
+                pipe,
+                "rasterrenderer",
+                {
+                    "band": "1",
+                    "alphaBand": "-1",
+                    "opacity": "1",
+                    "nodataColor": "",
+                    "type": "paletted",
+                },
+            )
+            pal = ET.SubElement(rr, "colorPalette")
+            default_color = raster.get("default_color")
+            numeric = True
+            ints = []
+            try:
+                for v in values:
+                    iv = int(float(v))
+                    numeric = numeric and float(v) == iv
+                    ints.append(iv)
+            except (TypeError, ValueError):
+                numeric = False
+            entries = {}
+            if default_color and numeric and ints:
+                for iv in range(min(ints), max(ints) + 1):
+                    entries[iv] = (iv, "", _xml_hex(default_color))
+            for i, c in enumerate(cols):
+                key = ints[i] if numeric else values[i]
+                entries[key] = (values[i], labels[i], _xml_hex(_raster_color(c)))
+            for key in sorted(
+                entries,
+                key=lambda x: (0, x) if isinstance(x, (int, float)) else (1, str(x)),
+            ):
+                val, lab_txt, col = entries[key]
+                ET.SubElement(
+                    pal,
+                    "paletteEntry",
+                    {
+                        "alpha": "255",
+                        "value": str(val),
+                        "label": str(lab_txt),
+                        "color": col,
+                    },
+                )
+        else:
+            rr = ET.SubElement(
+                pipe,
+                "rasterrenderer",
+                {
+                    "band": "1",
+                    "alphaBand": "-1",
+                    "opacity": "1",
+                    "nodataColor": "",
+                    "type": "singlebandpseudocolor",
+                    "classificationMin": str(lo),
+                    "classificationMax": str(hi),
+                },
+            )
+            shader = ET.SubElement(rr, "rastershader")
+            cs = ET.SubElement(
+                shader,
+                "colorrampshader",
+                {
+                    "minimumValue": str(lo),
+                    "maximumValue": str(hi),
+                    "colorRampType": "INTERPOLATED",
+                    "clip": "0",
+                    "classificationMode": "3",
+                    "labelPrecision": "6",
+                },
+            )
+            for i, c in enumerate(cols):
+                ET.SubElement(
+                    cs,
+                    "item",
+                    {
+                        "alpha": "255",
+                        "value": str(values[i]),
+                        "label": str(labels[i]),
+                        "color": _xml_hex(_raster_color(c)),
+                    },
+                )
+            ramp = ET.SubElement(
+                rr, "colorramp", {"name": "d.style", "type": "gradient"}
+            )
+            stops = ET.SubElement(ramp, "stops")
+            span = hi - lo
+            for i, c in enumerate(cols):
+                pos = (
+                    ((nums[i] - lo) / span)
+                    if (nums is not None and span > 0)
+                    else (i / float(max(1, len(cols) - 1)))
+                )
+                st = ET.SubElement(
+                    stops,
+                    "color",
+                    {"name": _xml_hex(_raster_color(c)), "pos": repr(pos)},
+                )
+                if values[i] is not None:
+                    st.set("dstyle_value", str(values[i]))
+                if labels[i]:
+                    st.set("dstyle_label", str(labels[i]))
+        ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+        return path
+
+    renderer = spec.get("renderer", "single")
+    rtype = {
+        "single": "singleSymbol",
+        "categorized": "categorizedSymbol",
+        "graduated": "graduatedSymbol",
+        "rule-based": "RuleRenderer",
+    }[renderer]
+    root = ET.Element("qgis", {"version": "3.18.0"})
+    r_el = ET.SubElement(
+        root, "renderer-v2", {"type": rtype, "attr": spec.get("attribute", "")}
+    )
+    syms_el = ET.SubElement(r_el, "symbols")
+    base_sym = spec.get("symbol") or {}
+    rule_syms = [r.get("symbol") or {} for r in spec.get("rules", [])]
+    is_line = spec.get("geometry") == "line" or (
+        renderer in ("single", "rule-based")
+        and not any(s.get("fill_color") for s in [base_sym] + rule_syms)
+    )
+
+    def add_symbol(name, sym):
+        if is_line:
+            s = ET.SubElement(syms_el, "symbol", {"name": str(name), "type": "line"})
+            lay = ET.SubElement(s, "layer", {"class": "SimpleLine", "pass": "0"})
+            for k, v in (
+                ("line_color", sym.get("color")),
+                ("line_width", sym.get("width")),
+                ("line_width_unit", "MM" if sym.get("width_unit") == "mm" else None),
+                ("line_style", "solid"),
+            ):
+                if v is not None:
+                    ET.SubElement(
+                        lay,
+                        "prop",
+                        {"k": k, "v": _xml_color(v) if k == "line_color" else str(v)},
+                    )
+        else:
+            s = ET.SubElement(syms_el, "symbol", {"name": str(name), "type": "fill"})
+            lay = ET.SubElement(s, "layer", {"class": "SimpleFill", "pass": "0"})
+            for k, v in (
+                ("color", sym.get("fill_color")),
+                ("outline_color", sym.get("color")),
+                ("outline_width", sym.get("width")),
+                ("outline_width_unit", "MM" if sym.get("width_unit") == "mm" else None),
+                ("outline_style", "solid" if sym.get("color") else None),
+            ):
+                if v is not None:
+                    ET.SubElement(
+                        lay,
+                        "prop",
+                        {"k": k, "v": _xml_color(v) if "color" in k else str(v)},
+                    )
 
     if renderer == "single":
-        add_symbol("0", spec.get("symbol", {}))
+        add_symbol("0", base_sym)
     elif renderer == "categorized":
         for i, item in enumerate(spec["categories"]):
-            add_symbol(str(i), _merge_symbol(spec.get("symbol"), item.get("symbol")))
-            cat = ET.SubElement(ET.SubElement(r_el, "categories"), "category",
-                                {"symbol": str(i), "value": str(item.get("value")),
-                                 "label": str(item.get("label", ""))})
+            add_symbol(str(i), _merge_symbol(base_sym, item.get("symbol")))
+        cats_el = ET.SubElement(r_el, "categories")
+        for i, item in enumerate(spec["categories"]):
+            ET.SubElement(
+                cats_el,
+                "category",
+                {
+                    "symbol": str(i),
+                    "value": str(item.get("value")),
+                    "label": str(item.get("label", "")),
+                },
+            )
+        if spec.get("include_other"):
+            idx = len(spec["categories"])
+            add_symbol(str(idx), base_sym)
+            ET.SubElement(
+                cats_el,
+                "category",
+                {
+                    "symbol": str(idx),
+                    "value": "",
+                    "label": str(base_sym.get("other_label", "Other")),
+                },
+            )
     elif renderer == "graduated":
         for i, item in enumerate(spec["ranges"]):
-            add_symbol(str(i), _merge_symbol(spec.get("symbol"), item.get("symbol")))
-            ET.SubElement(ET.SubElement(r_el, "ranges"), "range",
-                          {"symbol": str(i), "lower": str(item.get("min", "")),
-                           "upper": str(item.get("max", "")),
-                           "label": str(item.get("label", ""))})
+            add_symbol(str(i), _merge_symbol(base_sym, item.get("symbol")))
+        ranges_el = ET.SubElement(r_el, "ranges")
+        for i, item in enumerate(spec["ranges"]):
+            ET.SubElement(
+                ranges_el,
+                "range",
+                {
+                    "symbol": str(i),
+                    "lower": str(item.get("min", "")),
+                    "upper": str(item.get("max", "")),
+                    "label": str(item.get("label", "")),
+                },
+            )
     elif renderer == "rule-based":
         for i, item in enumerate(spec["rules"]):
-            add_symbol(str(i), _merge_symbol(spec.get("symbol"), item.get("symbol")))
-            ET.SubElement(ET.SubElement(r_el, "rules"), "rule",
-                          {"symbol": str(i), "filter": item.get("expression", ""),
-                           "label": str(item.get("label", ""))})
-    if spec.get("label", {}).get("expression"):
-        lab = ET.SubElement(root, "labeling", {"type": "simple"})
-        ET.SubElement(lab, "fieldName", {"expr": spec["label"]["expression"]})
+            add_symbol(str(i), _merge_symbol(base_sym, item.get("symbol")))
+        # QGIS 3.18 QgsRuleBasedRenderer uses stable "key" attributes and
+        # OGR-style '=' comparisons in rule filters (see _qgis_rule_filter).
+        rules_el = ET.SubElement(r_el, "rules", {"key": "{dstyle-root}"})
+        for i, item in enumerate(spec["rules"]):
+            ET.SubElement(
+                rules_el,
+                "rule",
+                {
+                    "key": "{dstyle-rule-%d}" % i,
+                    "symbol": str(i),
+                    "filter": _qgis_rule_filter(item.get("expression", "")),
+                    "label": str(item.get("label", "")),
+                },
+            )
+    lab = spec.get("label") or {}
+    expr = lab.get("expression")
+    if not expr and lab.get("column"):
+        col = '"%s"' % str(lab["column"]).replace('"', '""')
+        expr = (
+            "CASE WHEN %s THEN %s ELSE NULL END" % (lab["where"], col)
+            if lab.get("where")
+            else col
+        )
+    if not expr:
+        expr = spec.get("attribute")
+    if lab and expr:
+        labeling = ET.SubElement(root, "labeling", {"type": "simple"})
+        settings = ET.SubElement(labeling, "settings")
+        ts = ET.SubElement(
+            settings,
+            "text-style",
+            {
+                "fieldName": str(expr),
+                "isExpression": "1"
+                if (lab.get("expression") or lab.get("where"))
+                else "0",
+                "textColor": _xml_color(lab.get("color", "#000000")),
+                "fontSize": str(lab.get("size_px", 12)),
+                "fontSizeUnit": "Pixel",
+                "fontFamily": "Arial",
+            },
+        )
+        if lab.get("background"):
+            ET.SubElement(
+                ts,
+                "background",
+                {
+                    "shapeDraw": "1",
+                    "shapeType": "0",
+                    "shapeFillColor": _xml_color(lab["background"]),
+                    "shapeBorderColor": _xml_color(lab.get("border", "#4a5568")),
+                    "shapeBorderWidth": "0.35",
+                    "shapeBorderWidthUnit": "MM",
+                    "shapeSizeX": "1.6",
+                    "shapeSizeY": "1.6",
+                    "shapeSizeUnit": "MM",
+                },
+            )
+        ET.SubElement(
+            settings,
+            "placement",
+            {
+                "placement": "1",
+                "placementFlags": "10",
+                "polygonPlacementFlags": "2",
+                "priority": "10",
+                "dist": "0",
+                "distUnits": "MM",
+                "offsetUnits": "MM",
+                "centroidInside": "0",
+                "centroidWhole": "0",
+                "fitInPolygonOnly": "0",
+                "preserveRotation": "1",
+            },
+        )
+        ET.SubElement(
+            settings,
+            "rendering",
+            {
+                "drawLabels": "1",
+                "displayAll": "0",
+                "obstacle": "1",
+                "obstacleType": "1",
+                "obstacleFactor": "1",
+                "maxNumLabels": "2000",
+                "minFeatureSize": "0",
+                "fontMinPixelSize": "0",
+                "fontMaxPixelSize": "10000",
+                "scaleVisibility": "0",
+                "upsidedownLabels": "0",
+            },
+        )
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
     return path
 
@@ -1812,15 +2727,21 @@ def _sld_filter_expr(node):
 def _sld_symbol(rule):
     """Extract a d.style symbol dict from an SLD Rule."""
     sym = {}
-    for tag, fill_key in (("PolygonSymbolizer", "fill_color"), ("PointSymbolizer", "fill_color")):
+    for tag, fill_key in (
+        ("PolygonSymbolizer", "fill_color"),
+        ("PointSymbolizer", "fill_color"),
+    ):
         el = rule.find(_sld_tag(tag))
         if el is None:
             continue
         # Standard SLD nests <CssParameter name="fill"> inside <Fill>;
         # also accept a direct child for compatibility with our own output.
         fill_el = el.find(_sld_tag("Fill"))
-        css_list = (fill_el.findall(_sld_tag("CssParameter")) if fill_el is not None
-                    else el.findall(_sld_tag("CssParameter")))
+        css_list = (
+            fill_el.findall(_sld_tag("CssParameter"))
+            if fill_el is not None
+            else el.findall(_sld_tag("CssParameter"))
+        )
         for css in css_list:
             if css.get("name") == "fill":
                 sym[fill_key] = parse_color(css.text)
@@ -1863,12 +2784,19 @@ def sld_to_spec(path):
                 value = int(num) if num.is_integer() else num
             except (TypeError, ValueError):
                 value = raw_q
-            colors.append({"value": value,
-                           "color": parse_color(entry.get("color", "#000000")),
-                           "label": entry.get("label", "")})
-        spec = {"version": SPEC_VERSION,
-                "name": os.path.splitext(os.path.basename(path))[0],
-                "renderer": "single", "raster": {"colors": colors}}
+            colors.append(
+                {
+                    "value": value,
+                    "color": parse_color(entry.get("color", "#000000")),
+                    "label": entry.get("label", ""),
+                }
+            )
+        spec = {
+            "version": SPEC_VERSION,
+            "name": os.path.splitext(os.path.basename(path))[0],
+            "renderer": "single",
+            "raster": {"colors": colors},
+        }
         validate_spec(spec)
         return spec
     rules = []
@@ -1876,13 +2804,22 @@ def sld_to_spec(path):
         title = rule.find(_sld_tag("Title"))
         filt = rule.find(_ogc_tag("Filter"))
         expr = _sld_filter_expr(filt)
-        rules.append({"expression": expr, "label": title.text if title is not None else "",
-                      "symbol": _sld_symbol(rule), "else": not expr})
+        rules.append(
+            {
+                "expression": expr,
+                "label": title.text if title is not None else "",
+                "symbol": _sld_symbol(rule),
+                "else": not expr,
+            }
+        )
     if not rules:
         raise StyleError("No <Rule> elements found in SLD")
-    spec = {"version": SPEC_VERSION,
-            "name": os.path.splitext(os.path.basename(path))[0],
-            "renderer": "rule-based", "rules": rules}
+    spec = {
+        "version": SPEC_VERSION,
+        "name": os.path.splitext(os.path.basename(path))[0],
+        "renderer": "rule-based",
+        "rules": rules,
+    }
     validate_spec(spec)
     return spec
 
@@ -1904,8 +2841,7 @@ def spec_to_sld(spec, path):
         sym = ET.SubElement(rule, _sld_tag("RasterSymbolizer"))
         cmap = ET.SubElement(sym, _sld_tag("ColorMap"))
         for item in raster_colors:
-            attrs = {"quantity": str(item.get("value")),
-                     "color": _raster_color(item)}
+            attrs = {"quantity": str(item.get("value")), "color": _raster_color(item)}
             if item.get("label"):
                 attrs["label"] = str(item["label"])
             ET.SubElement(cmap, _sld_tag("ColorMapEntry"), attrs)
@@ -1918,18 +2854,39 @@ def spec_to_sld(spec, path):
         entries.append((None, spec.get("name", "Layer"), spec.get("symbol", {})))
     elif renderer == "categorized":
         for item in spec["categories"]:
-            entries.append(("%s = %s" % (spec["attribute"], _sql_quote(item.get("value"))),
-                            item.get("label", ""), _merge_symbol(spec.get("symbol"), item.get("symbol"))))
+            entries.append(
+                (
+                    "%s = %s" % (spec["attribute"], _sql_quote(item.get("value"))),
+                    item.get("label", ""),
+                    _merge_symbol(spec.get("symbol"), item.get("symbol")),
+                )
+            )
     elif renderer == "graduated":
         for item in spec["ranges"]:
             lo = item.get("min")
             hi = item.get("max")
-            expr = "%s >= %s AND %s < %s" % (spec["attribute"], lo, spec["attribute"], hi)
-            entries.append((expr, item.get("label", ""), _merge_symbol(spec.get("symbol"), item.get("symbol"))))
+            expr = "%s >= %s AND %s < %s" % (
+                spec["attribute"],
+                lo,
+                spec["attribute"],
+                hi,
+            )
+            entries.append(
+                (
+                    expr,
+                    item.get("label", ""),
+                    _merge_symbol(spec.get("symbol"), item.get("symbol")),
+                )
+            )
     else:
         for item in spec["rules"]:
-            entries.append((item.get("expression") if not item.get("else") else None,
-                            item.get("label", ""), _merge_symbol(spec.get("symbol"), item.get("symbol"))))
+            entries.append(
+                (
+                    item.get("expression") if not item.get("else") else None,
+                    item.get("label", ""),
+                    _merge_symbol(spec.get("symbol"), item.get("symbol")),
+                )
+            )
 
     for expr, label, sym in entries:
         rule = ET.SubElement(feature, _sld_tag("Rule"))
@@ -1938,22 +2895,35 @@ def spec_to_sld(spec, path):
             # Translate simple SQL comparison into OGC Filter
             m = re.match(r'^\(?\s*"?(\w+)"?\s*(>=|<=|!=|>|<|=)\s*(.+?)\s*\)?$', expr)
             if m:
-                op = {"=": "PropertyIsEqualTo", "!=": "PropertyIsNotEqualTo",
-                      ">": "PropertyIsGreaterThan", ">=": "PropertyIsGreaterThanOrEqualTo",
-                      "<": "PropertyIsLessThan", "<=": "PropertyIsLessThanOrEqualTo"}[m.group(2)]
+                op = {
+                    "=": "PropertyIsEqualTo",
+                    "!=": "PropertyIsNotEqualTo",
+                    ">": "PropertyIsGreaterThan",
+                    ">=": "PropertyIsGreaterThanOrEqualTo",
+                    "<": "PropertyIsLessThan",
+                    "<=": "PropertyIsLessThanOrEqualTo",
+                }[m.group(2)]
                 filt = ET.SubElement(rule, _ogc_tag("Filter"))
                 cmp_el = ET.SubElement(filt, _ogc_tag(op))
                 ET.SubElement(cmp_el, _ogc_tag("PropertyName")).text = m.group(1)
-                ET.SubElement(cmp_el, _ogc_tag("Literal")).text = m.group(3).strip("'\"")
+                ET.SubElement(cmp_el, _ogc_tag("Literal")).text = m.group(3).strip(
+                    "'\""
+                )
         poly = ET.SubElement(rule, _sld_tag("PolygonSymbolizer"))
         if sym.get("fill_color"):
-            ET.SubElement(poly, _sld_tag("CssParameter"), {"name": "fill"}).text = parse_color(sym["fill_color"])
+            ET.SubElement(
+                poly, _sld_tag("CssParameter"), {"name": "fill"}
+            ).text = parse_color(sym["fill_color"])
         if sym.get("color") or sym.get("width"):
             stroke = ET.SubElement(poly, _sld_tag("Stroke"))
             if sym.get("color"):
-                ET.SubElement(stroke, _sld_tag("CssParameter"), {"name": "stroke"}).text = parse_color(sym["color"])
+                ET.SubElement(
+                    stroke, _sld_tag("CssParameter"), {"name": "stroke"}
+                ).text = parse_color(sym["color"])
             if sym.get("width"):
-                ET.SubElement(stroke, _sld_tag("CssParameter"), {"name": "stroke-width"}).text = str(sym["width"])
+                ET.SubElement(
+                    stroke, _sld_tag("CssParameter"), {"name": "stroke-width"}
+                ).text = str(sym["width"])
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
     return path
 
@@ -1963,18 +2933,73 @@ def spec_to_sld(spec, path):
 # ---------------------------------------------------------------------------
 
 PALETTES = {
-    "viridis": ["#440154", "#482878", "#3e4989", "#31688e", "#26828e",
-                "#1f9e89", "#35b779", "#6ece58", "#b5de2b", "#fde725"],
-    "plasma": ["#0d0887", "#46039f", "#7201a8", "#9c179e", "#bd3786",
-               "#d8576b", "#ed7953", "#fb9f3a", "#fdca26", "#f0f921"],
-    "blues": ["#f7fbff", "#deebf7", "#c6dbef", "#9ecae1", "#6baed6",
-              "#4292c6", "#2171b5", "#08519c", "#08306b"],
-    "greens": ["#f7fcf5", "#e5f5e0", "#c7e9c0", "#a1d99b", "#74c476",
-               "#41ab5d", "#238b45", "#006d2c", "#00441b"],
-    "set3": ["#8dd3c7", "#ffffb3", "#bebada", "#fb8072", "#80b1d3",
-             "#fdb462", "#b3de69", "#fccde5", "#d9d9d9", "#bc80bd"],
-    "colorblind": ["#0072b2", "#e69f00", "#009e73", "#d55e00", "#cc79a7",
-                   "#56b4e9", "#f0e442"],
+    "viridis": [
+        "#440154",
+        "#482878",
+        "#3e4989",
+        "#31688e",
+        "#26828e",
+        "#1f9e89",
+        "#35b779",
+        "#6ece58",
+        "#b5de2b",
+        "#fde725",
+    ],
+    "plasma": [
+        "#0d0887",
+        "#46039f",
+        "#7201a8",
+        "#9c179e",
+        "#bd3786",
+        "#d8576b",
+        "#ed7953",
+        "#fb9f3a",
+        "#fdca26",
+        "#f0f921",
+    ],
+    "blues": [
+        "#f7fbff",
+        "#deebf7",
+        "#c6dbef",
+        "#9ecae1",
+        "#6baed6",
+        "#4292c6",
+        "#2171b5",
+        "#08519c",
+        "#08306b",
+    ],
+    "greens": [
+        "#f7fcf5",
+        "#e5f5e0",
+        "#c7e9c0",
+        "#a1d99b",
+        "#74c476",
+        "#41ab5d",
+        "#238b45",
+        "#006d2c",
+        "#00441b",
+    ],
+    "set3": [
+        "#8dd3c7",
+        "#ffffb3",
+        "#bebada",
+        "#fb8072",
+        "#80b1d3",
+        "#fdb462",
+        "#b3de69",
+        "#fccde5",
+        "#d9d9d9",
+        "#bc80bd",
+    ],
+    "colorblind": [
+        "#0072b2",
+        "#e69f00",
+        "#009e73",
+        "#d55e00",
+        "#cc79a7",
+        "#56b4e9",
+        "#f0e442",
+    ],
 }
 
 
@@ -1985,8 +3010,10 @@ def generate_palette(name=None, hex_colors=None, n=7, reverse=False):
     elif name:
         key = name.lower()
         if key not in PALETTES:
-            raise StyleError("Unknown palette '%s'; available: %s"
-                             % (name, ", ".join(sorted(PALETTES))))
+            raise StyleError(
+                "Unknown palette '%s'; available: %s"
+                % (name, ", ".join(sorted(PALETTES)))
+            )
         colors = list(PALETTES[key])
     else:
         colors = list(PALETTES["viridis"])
@@ -1994,7 +3021,10 @@ def generate_palette(name=None, hex_colors=None, n=7, reverse=False):
         if len(colors) == 1:
             colors = colors * n
         else:
-            colors = [colors[int(round(i * (len(colors) - 1) / max(1, n - 1)))] for i in range(n)]
+            colors = [
+                colors[int(round(i * (len(colors) - 1) / max(1, n - 1)))]
+                for i in range(n)
+            ]
     if reverse:
         colors.reverse()
     return colors
@@ -2058,12 +3088,16 @@ def write_palette_html(colors, path, title="d.style palette"):
     """Write a standalone offline HTML preview of a colour palette."""
     swatches = "\n".join(
         '<div class="sw"><div class="box" style="background:%s"></div>'
-        '<span>%s</span></div>' % (c, c) for c in colors)
-    html = ("<!DOCTYPE html><html lang=\"zh\"><meta charset=\"utf-8\">"
-            "<title>%s</title><style>body{font:14px system-ui,sans-serif;margin:24px}"
-            ".wrap{display:flex;gap:10px;flex-wrap:wrap}.sw{width:90px;text-align:center}"
-            ".box{height:56px;border-radius:6px;border:1px solid #ddd}</style>"
-            "<h3>%s</h3><div class=\"wrap\">%s</div></html>" % (title, title, swatches))
+        "<span>%s</span></div>" % (c, c)
+        for c in colors
+    )
+    html = (
+        '<!DOCTYPE html><html lang="zh"><meta charset="utf-8">'
+        "<title>%s</title><style>body{font:14px system-ui,sans-serif;margin:24px}"
+        ".wrap{display:flex;gap:10px;flex-wrap:wrap}.sw{width:90px;text-align:center}"
+        ".box{height:56px;border-radius:6px;border:1px solid #ddd}</style>"
+        '<h3>%s</h3><div class="wrap">%s</div></html>' % (title, title, swatches)
+    )
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(html)
     return path
@@ -2072,6 +3106,7 @@ def write_palette_html(colors, path, title="d.style palette"):
 # ---------------------------------------------------------------------------
 # Symbol catalogue
 # ---------------------------------------------------------------------------
+
 
 def list_symbols(gisbase=None, kind=None):
     """Scan $GISBASE/etc/symbol for GRASS native (extensionless) or SVG symbols."""

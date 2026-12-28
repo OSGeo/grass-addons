@@ -15,69 +15,69 @@
 #
 #############################################################################
 #
-#%module
-#% description: Generate colour palettes and export r.colors rules, CPT, GPL, QML or HTML preview.
-#% keyword: display
-#% keyword: color
-#% keyword: style
-#%end
-#%option
-#% key: palette
-#% type: string
-#% description: Named palette (viridis, plasma, blues, greens, set3, colorblind)
-#% options: viridis,plasma,blues,greens,set3,colorblind
-#% answer: viridis
-#% required: no
-#%end
-#%option
-#% key: colors
-#% type: string
-#% description: Comma-separated HEX colours overriding palette=
-#% required: no
-#%end
-#%option
-#% key: n
-#% type: integer
-#% description: Number of colours to generate (resampled from the palette)
-#% answer: 7
-#% required: no
-#%end
-#%option
-#% key: min
-#% type: double
-#% description: Minimum raster value for generated r.colors rules
-#% answer: 0
-#% required: no
-#%end
-#%option
-#% key: max
-#% type: double
-#% description: Maximum raster value for generated r.colors rules
-#% answer: 100
-#% required: no
-#%end
-#%option
-#% key: output
-#% type: string
-#% gisprompt: new,file,file
-#% description: Output file (.rules/.cpt/.gpl/.qml/.html/.json)
-#% required: no
-#%end
-#%option
-#% key: apply
-#% type: string
-#% gisprompt: old,cell,raster
-#% description: Apply the generated colour rules to this raster map
-#% required: no
-#%end
-#%flag
-#% key: r
-#% description: Reverse colour order
-#%end
-#%flag
-#% key: p
-#% description: Print colour list to stdout
-#%end
+# %module
+# % description: Generate colour palettes and export r.colors rules, CPT, GPL, QML or HTML preview.
+# % keyword: display
+# % keyword: color
+# % keyword: style
+# %end
+# %option
+# % key: palette
+# % type: string
+# % description: Named palette (viridis, plasma, blues, greens, set3, colorblind)
+# % options: viridis,plasma,blues,greens,set3,colorblind
+# % answer: viridis
+# % required: no
+# %end
+# %option
+# % key: colors
+# % type: string
+# % description: Comma-separated HEX colours overriding palette=
+# % required: no
+# %end
+# %option
+# % key: n
+# % type: integer
+# % description: Number of colours to generate (resampled from the palette)
+# % answer: 7
+# % required: no
+# %end
+# %option
+# % key: min
+# % type: double
+# % description: Minimum raster value for generated r.colors rules
+# % answer: 0
+# % required: no
+# %end
+# %option
+# % key: max
+# % type: double
+# % description: Maximum raster value for generated r.colors rules
+# % answer: 100
+# % required: no
+# %end
+# %option
+# % key: output
+# % type: string
+# % gisprompt: new,file,file
+# % description: Output file (.rules/.cpt/.gpl/.qml/.html/.json)
+# % required: no
+# %end
+# %option
+# % key: apply
+# % type: string
+# % gisprompt: old,cell,raster
+# % description: Apply the generated colour rules to this raster map
+# % required: no
+# %end
+# %flag
+# % key: r
+# % description: Reverse colour order
+# %end
+# %flag
+# % key: p
+# % description: Print colour list to stdout
+# %end
 
 import json
 import os
@@ -99,10 +99,15 @@ except ImportError:
 
 def main():
     options, flags = core.parse_args(gs)
-    hex_colors = [c.strip() for c in options["colors"].split(",")] if options["colors"] else None
+    hex_colors = (
+        [c.strip() for c in options["colors"].split(",")] if options["colors"] else None
+    )
     colors = core.generate_palette(
-        name=options["palette"], hex_colors=hex_colors,
-        n=int(options["n"]) if options["n"] else 7, reverse=bool(flags["r"]))
+        name=options["palette"],
+        hex_colors=hex_colors,
+        n=int(options["n"]) if options["n"] else 7,
+        reverse=bool(flags["r"]),
+    )
     if flags["p"] or not options["output"]:
         for i, col in enumerate(colors):
             gs.message("%d: %s" % (i, col))
@@ -110,8 +115,10 @@ def main():
     vmin = float(options["min"])
     vmax = float(options["max"])
     span = max(1, len(colors) - 1)
-    rules = [(vmin + (vmax - vmin) * i / float(span), col, "")
-             for i, col in enumerate(colors)]
+    rules = [
+        (vmin + (vmax - vmin) * i / float(span), col, "")
+        for i, col in enumerate(colors)
+    ]
 
     out = options["output"]
     rules_path = None
@@ -128,9 +135,16 @@ def main():
             core.write_palette_html(colors, out)
         elif ext == ".json":
             with open(out, "w", encoding="utf-8") as fh:
-                json.dump({"palette": options["palette"], "colors": colors,
-                           "rules": [{"value": v, "color": c} for v, c, _l in rules]},
-                          fh, ensure_ascii=False, indent=2)
+                json.dump(
+                    {
+                        "palette": options["palette"],
+                        "colors": colors,
+                        "rules": [{"value": v, "color": c} for v, c, _l in rules],
+                    },
+                    fh,
+                    ensure_ascii=False,
+                    indent=2,
+                )
                 fh.write("\n")
         else:
             core.write_color_rules(rules, out)

@@ -15,38 +15,38 @@
 #
 #############################################################################
 #
-#%module
-#% description: Convert styles between GRASS d.style specifications, QGIS QML and OGC SLD.
-#% keyword: display
-#% keyword: style
-#% keyword: qgis
-#%end
-#%option
-#% key: input
-#% type: string
-#% gisprompt: old,file,file
-#% description: Input file (.json/.yaml/.qml/.sld)
-#% required: yes
-#%end
-#%option
-#% key: output
-#% type: string
-#% gisprompt: new,file,file
-#% description: Output file (.json/.qml/.sld)
-#% required: yes
-#%end
-#%option
-#% key: direction
-#% type: string
-#% description: Conversion direction (auto detects from extensions if omitted)
-#% options: auto,qml2style,style2qml,style2sld,sld2style
-#% answer: auto
-#% required: no
-#%end
-#%flag
-#% key: p
-#% description: Pretty-print the resulting style specification to stdout
-#%end
+# %module
+# % description: Convert styles between GRASS d.style specifications, QGIS QML and OGC SLD.
+# % keyword: display
+# % keyword: style
+# % keyword: qgis
+# %end
+# %option
+# % key: input
+# % type: string
+# % gisprompt: old,file,file
+# % description: Input file (.json/.yaml/.qml/.sld)
+# % required: yes
+# %end
+# %option
+# % key: output
+# % type: string
+# % gisprompt: new,file,file
+# % description: Output file (.json/.qml/.sld)
+# % required: yes
+# %end
+# %option
+# % key: direction
+# % type: string
+# % description: Conversion direction (auto detects from extensions if omitted)
+# % options: auto,qml2style,style2qml,style2sld,sld2style
+# % answer: auto
+# % required: no
+# %end
+# %flag
+# % key: p
+# % description: Pretty-print the resulting style specification to stdout
+# %end
 
 import json
 import os
@@ -77,15 +77,21 @@ def main():
     if direction == "auto":
         pair = (_ext(src), _ext(dst))
         mapping = {
-            (".qml", ".json"): "qml2style", (".qml", ".yaml"): "qml2style",
-            (".json", ".qml"): "style2qml", (".yaml", ".qml"): "style2qml",
-            (".json", ".sld"): "style2sld", (".yaml", ".sld"): "style2sld",
-            (".sld", ".json"): "sld2style", (".sld", ".yaml"): "sld2style",
+            (".qml", ".json"): "qml2style",
+            (".qml", ".yaml"): "qml2style",
+            (".json", ".qml"): "style2qml",
+            (".yaml", ".qml"): "style2qml",
+            (".json", ".sld"): "style2sld",
+            (".yaml", ".sld"): "style2sld",
+            (".sld", ".json"): "sld2style",
+            (".sld", ".yaml"): "sld2style",
         }
         direction = mapping.get(pair)
         if not direction:
-            gs.fatal("Cannot infer direction for %s -> %s; set direction= explicitly"
-                     % (pair[0], pair[1]))
+            gs.fatal(
+                "Cannot infer direction for %s -> %s; set direction= explicitly"
+                % (pair[0], pair[1])
+            )
 
     try:
         spec = _convert(direction, src, dst)
@@ -99,7 +105,9 @@ def main():
 def _convert(direction, src, dst):
     """Perform one conversion; return the parsed spec for -p when applicable."""
     if direction in ("qml2style", "sld2style"):
-        spec = core.qml_to_spec(src) if direction == "qml2style" else core.sld_to_spec(src)
+        spec = (
+            core.qml_to_spec(src) if direction == "qml2style" else core.sld_to_spec(src)
+        )
         if _ext(dst) in (".yaml", ".yml"):
             try:
                 import yaml

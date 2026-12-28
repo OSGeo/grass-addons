@@ -15,73 +15,73 @@
 #
 #############################################################################
 #
-#%module
-#% description: Render a vector map using a declarative rule-based style specification.
-#% keyword: display
-#% keyword: vector
-#% keyword: style
-#%end
-#%option
-#% key: map
-#% type: string
-#% gisprompt: old,vector,vector
-#% description: Name of vector map to render
-#% required: yes
-#%end
-#%option
-#% key: style
-#% type: string
-#% gisprompt: old,file,file
-#% description: Style specification file (JSON or YAML)
-#% required: yes
-#%end
-#%option
-#% key: layer
-#% type: integer
-#% description: Layer number of the vector map
-#% answer: 1
-#% required: no
-#%end
-#%option
-#% key: where
-#% type: string
-#% description: Additional SQL WHERE condition applied to every rule
-#% required: no
-#%end
-#%option
-#% key: cats
-#% type: string
-#% description: Additional category list applied to every rule
-#% required: no
-#%end
-#%option
-#% key: scale
-#% type: double
-#% description: Current map scale denominator for scale-dependent rules
-#% required: no
-#%end
-#%option
-#% key: opacity
-#% type: double
-#% description: Approximate opacity (0-1) pre-blended onto white
-#% options: 0-1
-#% required: no
-#%end
-#%option
-#% key: output
-#% type: string
-#% gisprompt: new,file,file
-#% description: Save the compiled command list as JSON
-#% required: no
-#%end
-#%flag
-#% key: n
-#% description: Dry run - print generated d.vect commands without executing
-#%end
-#%flag
-#% key: f
-#% description: Fit computational region aspect to the headless PNG canvas (headless only)
-#%end
+# %module
+# % description: Render a vector map using a declarative rule-based style specification.
+# % keyword: display
+# % keyword: vector
+# % keyword: style
+# %end
+# %option
+# % key: map
+# % type: string
+# % gisprompt: old,vector,vector
+# % description: Name of vector map to render
+# % required: yes
+# %end
+# %option
+# % key: style
+# % type: string
+# % gisprompt: old,file,file
+# % description: Style specification file (JSON or YAML)
+# % required: yes
+# %end
+# %option
+# % key: layer
+# % type: integer
+# % description: Layer number of the vector map
+# % answer: 1
+# % required: no
+# %end
+# %option
+# % key: where
+# % type: string
+# % description: Additional SQL WHERE condition applied to every rule
+# % required: no
+# %end
+# %option
+# % key: cats
+# % type: string
+# % description: Additional category list applied to every rule
+# % required: no
+# %end
+# %option
+# % key: scale
+# % type: double
+# % description: Current map scale denominator for scale-dependent rules
+# % required: no
+# %end
+# %option
+# % key: opacity
+# % type: double
+# % description: Approximate opacity (0-1) pre-blended onto white
+# % options: 0-1
+# % required: no
+# %end
+# %option
+# % key: output
+# % type: string
+# % gisprompt: new,file,file
+# % description: Save the compiled command list as JSON
+# % required: no
+# %end
+# %flag
+# % key: n
+# % description: Dry run - print generated d.vect commands without executing
+# %end
+# %flag
+# % key: f
+# % description: Fit computational region aspect to the headless PNG canvas (headless only)
+# %end
 
 import json
 import os
@@ -155,8 +155,10 @@ def main():
         core.region_extent_warning("vector", options["map"], gs)
     if flags["n"] or options["output"]:
         for cmd in commands:
-            gs.message("%s%s" % (fmt_cmd(cmd),
-                                 "   # %s" % cmd["label"] if cmd["label"] else ""))
+            gs.message(
+                "%s%s"
+                % (fmt_cmd(cmd), "   # %s" % cmd["label"] if cmd["label"] else "")
+            )
     if options["output"]:
         with open(options["output"], "w", encoding="utf-8") as fh:
             json.dump(commands, fh, ensure_ascii=False, indent=2)
