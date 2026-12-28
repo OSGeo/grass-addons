@@ -25,7 +25,7 @@ The exit code is 1 when no addon is compiled or more than MAX_FAILED
 left, so that the addons of a broken build are not published.
 """
 
-import datetime
+import datetime as dt
 import hashlib
 import os
 import shutil
@@ -105,7 +105,7 @@ def main():
     shutil.make_archive(str(logs), "zip", directory, "logs")
     remove_tree(logs)
 
-    now = datetime.datetime.now(datetime.timezone.utc)
+    now = dt.datetime.now(dt.timezone.utc)
     info += [
         f"addons_commit={os.environ.get('GITHUB_SHA', '')}",
         f"build_date={now.strftime('%Y-%m-%dT%H:%M:%SZ')}",
