@@ -250,8 +250,10 @@ SUFFIXES = ["_chm"]
 # after this tile.
 gs.run_command(
     "r.in.pdal",
-    input=LAZ, output=OUTPUT + "_dtm",
-    method="mean", resolution=0.5,
+    input=LAZ,
+    output=OUTPUT + "_dtm",
+    method="mean",
+    resolution=0.5,
     class_filter="2",
     flags="o",
 )
@@ -259,8 +261,10 @@ gs.run_command(
 # Intermediate DSM (first returns, highest surface). Also not in SUFFIXES.
 gs.run_command(
     "r.in.pdal",
-    input=LAZ, output=OUTPUT + "_dsm",
-    method="max", resolution=0.5,
+    input=LAZ,
+    output=OUTPUT + "_dsm",
+    method="max",
+    resolution=0.5,
     return_filter="first",
     flags="o",
 )
