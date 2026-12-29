@@ -142,9 +142,10 @@ def main():
     gs.message("Deleting areas of less than %s cells.. " % th)
     gs.run_command("r.area", input="r_clump", output="r_flood_th", lesser=th, flags="b")
 
-    # New flood map
+    # r.clump also labels patches of zeros, so check the original flood mask.
     gs.mapcalc(
-        "$r_flood_map = $rast1 / $rast1", r_flood_map=r_flood_map, rast1="r_flood_th"
+        "$r_flood_map = if(r_flood && r_flood_th, 1, null())",
+        r_flood_map=r_flood_map,
     )
 
     # Cleaning up
