@@ -1,0 +1,175 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>v.gtwr</em> calibrates a Geographically and Temporally Weighted Regression
+(GTWR) model from the attribute table of a vector map and appends the local
+results to a new output vector map. The input vector map is copied to the
+<b>output</b> map and is never modified.</p>
+
+<p>The model extends geographically weighted regression (GWR) with a temporal
+dimension:</p>
+
+<div class="code"><pre>
+y_i = b_0(u_i, v_i, t_i) + sum_k b_k(u_i, v_i, t_i) * x_ik + e_i
+</pre></div>
+
+<p>where <tt>(u_i, v_i, t_i)</tt> is the space-time location of observation
+<tt>i</tt>, and the local coefficient vector is estimated by weighted least
+squares</p>
+
+<div class="code"><pre>
+b(u_i, v_i, t_i) = (X' W_i X)^(-1) X' W_i y
+</pre></div>
+
+<p>The spatiotemporal distance between observations <tt>i</tt> and <tt>j</tt> is</p>
+
+<div class="code"><pre>
+d_ST(i, j) = sqrt( d_S(i, j)^2 + (tau * |t_i - t_j|)^2 )
+</pre></div>
+
+<p>where <tt>d_S</tt> is the spatial distance and <tt>tau</tt> is the
+time-to-space scale ratio (map units per time unit). <tt>tau = 0</tt> reduces
+the model to ordinary GWR using only spatial distance. Weights are
+<tt>W_ij = K(d_ST(i, j) / b)</tt> for a fixed bandwidth <tt>b</tt> in map units,
+or <tt>W_ij = K(d_ST(i, j) / h_i)</tt> with <tt>h_i</tt> being the distance to
+the k-th nearest spatiotemporal neighbour when <b>adaptive</b> is used.
+Available kernels <tt>K</tt> are <em>gaussian</em> (default), <em>bisquare</em>,
+<em>epanechnikov</em>, and <em>tricubic</em>; the compact kernels assign zero
+weight beyond the bandwidth.</p>
+
+<h2>NOTES</h2>
+
+<p>The module requires only <em>numpy</em> in addition to GRASS GIS itself. If
+<em>numpy</em> is missing, install it with:</p>
+
+<div class="code"><pre>
+python -m pip install numpy
+</pre></div>
+
+<p>An intercept is always included in the model. The <b>time_column</b> must
+contain either numeric values (for example years or time steps) or ISO-formatted
+dates and date-times (for example <tt>2020-01-01</tt> or
+<tt>2020-01-01 12:00:00</tt>). Date values are converted to days since the
+earliest observation; <b>ratio</b> is then expressed in map units per day (or km
+per day in a latitude-longitude project). NULL or mixed numeric/date values are
+rejected. A time column without variation cannot be used with GTWR; use
+<em>v.mgwr</em> with <tt>model=gwr</tt> instead.</p>
+
+<p>Coordinates are taken from <b>x_column</b> and <b>y_column</b> when both are
+given. Otherwise the coordinates of feature centroids are read from
+<tt>v.to.db -p</tt>, which does not modify the attribute table. In a
+latitude-longitude project, great-circle (Haversine) distances in kilometres are
+used.</p>
+
+<p>If <b>bandwidth</b> or <b>ratio</b> is not specified, it is estimated
+automatically by minimizing <b>criterion</b>: leave-one-out cross-validation
+(<em>cv</em>, default) or the corrected Akaike information criterion
+(<em>aicc</em>). A coarse logarithmic grid over the free parameters is followed
+by local refinement. When <b>nprocs</b> is greater than one, candidate
+bandwidths are evaluated in parallel. Providing both <b>bandwidth</b> and
+<b>ratio</b> skips the search entirely.</p>
+
+<p>The output vector map receives the following attribute columns:</p>
+
+<ul>
+  <li><b>gtwr_yhat</b>, <b>gtwr_resid</b>: local fitted values and residuals</li>
+  <li><tt>gtwr_b_intercept</tt>, <tt>gtwr_b_&lt;xcol&gt;</tt>: local coefficient
+    estimates</li>
+  <li><tt>gtwr_b_se_&lt;name&gt;</tt>, <tt>gtwr_b_t_&lt;name&gt;</tt>: local
+    standard errors and t-values based on the sandwich covariance estimator with
+    the global error variance <tt>sigma^2 = RSS / (n - tr(S))</tt></li>
+</ul>
+
+<p>The <b>coefficient_prefix</b> option changes the <tt>gtwr_b_</tt> prefix of
+the coefficient, standard error and t-value columns.</p>
+
+<p>With the <b>-z</b> flag the predictors and the dependent variable are
+standardized internally before estimation. Fitted values and residuals are
+converted back to the original units of the dependent variable, while
+coefficients, standard errors, t-values, AIC and AICc refer to the standardized
+variables (the same convention as <em>v.mgwr</em>). Without <b>-z</b>, all
+results are in original units.</p>
+
+<p>With <b>format=json</b>, diagnostics are printed as a JSON object containing
+the sample size, effective number of parameters <tt>tr(S)</tt>, selected
+bandwidth and ratio, RSS, CV score, AIC, AICc, R-squared, adjusted R-squared and
+sigma.</p>
+
+<h2>EXAMPLES</h2>
+
+<p>GTWR of a dependent variable <tt>y</tt> on predictors <tt>x1</tt> and
+<tt>x2</tt>, with observation year stored in <tt>year</tt>, using automatically
+estimated bandwidth and time scale:</p>
+
+<div class="code"><pre>
+v.gtwr input=panel_points \
+    dependent_column=y \
+    independent_columns=x1,x2 \
+    time_column=year \
+    output=panel_gtwr
+</pre></div>
+
+<p>Fixing the spatiotemporal bandwidth and time-to-space ratio (in map units per
+year), and printing diagnostics as JSON:</p>
+
+<div class="code"><pre>
+v.gtwr format=json input=panel_points \
+    dependent_column=y independent_columns=x1,x2 \
+    time_column=year x_column=X y_column=Y \
+    kernel=bisquare bandwidth=500 ratio=100 \
+    output=panel_gtwr_fixed
+</pre></div>
+
+<p>Adaptive k-nearest-neighbour bandwidth with standardized variables and AICc
+bandwidth selection:</p>
+
+<div class="code"><pre>
+v.gtwr -z input=panel_points \
+    dependent_column=y independent_columns=x1,x2 \
+    time_column=year adaptive=30 criterion=aicc \
+    output=panel_gtwr_adaptive
+</pre></div>
+
+<p>Inspect the estimated coefficients through time:</p>
+
+<div class="code"><pre>
+v.db.select map=panel_gtwr \
+    columns=cat,year,gtwr_yhat,gtwr_resid,gtwr_b_x1,gtwr_b_t_x1
+</pre></div>
+
+<h2>REQUIREMENTS</h2>
+
+<ul>
+  <li><em>numpy</em></li>
+</ul>
+
+<h2>REFERENCES</h2>
+
+<p>Fotheringham, A. S., Crespo, R., and Yao, J. (2015). Geographical and
+temporal weighted regression (GTWR). <em>Geographical Analysis</em>, 47(4),
+431-452.
+<a href="https://doi.org/10.1111/gean.12071">doi:10.1111/gean.12071</a></p>
+
+<p>Huang, B., Wu, B., and Barry, M. (2010). Geographically and temporally
+weighted regression for modeling spatio-temporal variation in house prices.
+<em>International Journal of Geographical Information Science</em>, 24(3),
+383-401.
+<a href="https://doi.org/10.1080/13658810802672469">doi:10.1080/13658810802672469</a></p>
+
+<p>Brunsdon, C., Fotheringham, A. S., and Charlton, M. E. (1996).
+Geographically weighted regression: a method for exploring spatial
+nonstationarity. <em>Geographical Analysis</em>, 28(4), 281-298.
+<a href="https://doi.org/10.1111/j.1538-4632.1996.tb00936.x">doi:10.1111/j.1538-4632.1996.tb00936.x</a></p>
+
+<h2>SEE ALSO</h2>
+
+<em>
+<a href="https://grass.osgeo.org/grass-stable/manuals/addons/v.mgwr.html">v.mgwr</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/addons/r.gwr.html">r.gwr</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.to.db.html">v.to.db</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.db.addcolumn.html">v.db.addcolumn</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/db.execute.html">db.execute</a>
+</em>
+
+<h2>AUTHOR</h2>
+
+<p>Song Chenyang (宋晨阳)</p>
