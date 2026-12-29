@@ -1,0 +1,31 @@
+{
+  "features": [
+    {
+      "properties": {
+        "capacity": 50
+      },
+      "geometry": {
+        "coordinates": [
+          118.96,
+          42.262
+        ],
+        "type": "Point"
+      },
+      "type": "Feature"
+    },
+    {
+      "properties": {
+        "capacity": 30
+      },
+      "geometry": {
+        "coordinates": [
+          118.985,
+          42.268
+        ],
+        "type": "Point"
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}

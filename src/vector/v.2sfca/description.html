@@ -1,0 +1,43 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>v.2sfca</em> implements the Two-Step Floating Catchment Area (2SFCA)
+method to measure spatial accessibility of demand locations to public service
+facilities.</p>
+
+<p>In the first step, for each facility <i>j</i> a supply-demand ratio
+<i>R<sub>j</sub></i> is computed as the facility capacity divided by the
+(population-weighted) demand within its catchment. In the second step, the
+accessibility <i>A<sub>i</sub></i> of each demand location <i>i</i> is the sum
+of the ratios of all facilities whose catchment contains <i>i</i>.</p>
+
+<h2>NOTES</h2>
+
+<ul>
+<li>The computational region and the input vector maps must be in a projected
+(coordinate) reference system in which distances are measured in meters;
+distances are computed as Euclidean distances in the map projection.</li>
+<li>An optional gravity distance-decay kernel (<code>1/d&sup2;</code>) can be
+applied within the catchment radius; the default is a hard cutoff.</li>
+<li>An optional precomputed walking-network distance matrix (pickle,
+<code>network_dist</code>) replaces Euclidean distances. Pairs unreachable on the
+network are kept at infinity and are treated as inaccessible; the demand and
+supply maps must carry a stable <code>idx</code> column matching the matrix
+indices. When the option is omitted, Euclidean distances are used.</li>
+<li>The demand map carries a population/weight column; the supply map carries a
+capacity column. When real capacity (beds, places) is unavailable, a proxy
+weight by facility category may be used; this approximation must be documented.</li>
+</ul>
+
+<h2>REFERENCES</h2>
+
+<p>Luo, W., &amp; Wang, F. (2003). Spatial accessibility to primary care in
+Illinois: A two-step floating catchment area method.
+<i>Environment and Planning B</i>, 30(4), 537&ndash;551.</p>
+
+<h2>SEE ALSO</h2>
+
+<p><em>v.huff</em>, <em>v.distance</em>, <em>v.vect.stats</em></p>
+
+<h2>AUTHOR</h2>
+
+<p>Graduate project, Human Geography &amp; Urban-Rural Planning.</p>

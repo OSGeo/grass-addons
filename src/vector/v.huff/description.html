@@ -1,0 +1,42 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>v.huff</em> implements the Huff gravity model to estimate the probability
+that each demand location chooses among competing facilities. The probability
+of choosing facility <i>j</i> from demand location <i>i</i> is</p>
+
+<p align="center">
+P<sub>ij</sub> = ( A<sub>j</sub> &middot; d<sub>ij</sub><sup>-&beta;</sup> ) /
+&Sigma;<sub>k</sub> ( A<sub>k</sub> &middot; d<sub>ik</sub><sup>-&beta;</sup> )
+</p>
+
+<p>where A<sub>j</sub> is facility attractiveness, d<sub>ij</sub> the distance,
+and &beta; the friction-of-distance exponent. The most likely facility and its
+probability are written back to the demand map.</p>
+
+<h2>NOTES</h2>
+
+<ul>
+<li>Input maps must be in a projected CRS measuring distances in meters; distances
+are Euclidean in the map projection.</li>
+<li>An optional precomputed walking-network distance matrix (pickle,
+<code>network_dist</code>) replaces Euclidean distances. Pairs unreachable on the
+network are kept at infinity; the demand and supply maps must carry a stable
+<code>idx</code> column matching the matrix indices. When omitted, Euclidean
+distances are used.</li>
+<li>An optional distance cutoff excludes facilities beyond the given radius.</li>
+<li>When real facility attractiveness (size, capacity) is unavailable, a
+category-based proxy weight may be used; document the approximation.</li>
+</ul>
+
+<h2>REFERENCES</h2>
+
+<p>Huff, D. L. (1964). Defining and estimating a trading area.
+<i>Journal of Marketing</i>, 28(3), 34&ndash;38.</p>
+
+<h2>SEE ALSO</h2>
+
+<p><em>v.2sfca</em>, <em>v.distance</em></p>
+
+<h2>AUTHOR</h2>
+
+<p>Graduate project, Human Geography &amp; Urban-Rural Planning.</p>
