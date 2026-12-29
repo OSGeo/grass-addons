@@ -140,9 +140,10 @@ weighted regression for modeling spatio-temporal variation in house prices.
 *International Journal of Geographical Information Science*, 24(3), 383-401.
 [doi:10.1080/13658810802672469](https://doi.org/10.1080/13658810802672469)
 
-Brunsdon, C., Fotheringham, A. S., and Charlton, M. E. (1999).
-Geographically weighted regression: modelling spatially varying relationships.
-*Geographical Analysis*, 31(3), 265-298.
+Brunsdon, C., Fotheringham, A. S., and Charlton, M. E. (1996).
+Geographically weighted regression: a method for exploring spatial
+nonstationarity. *Geographical Analysis*, 28(4), 281-298.
+[doi:10.1111/j.1538-4632.1996.tb00936.x](https://doi.org/10.1111/j.1538-4632.1996.tb00936.x)
 
 ## SEE ALSO
 
