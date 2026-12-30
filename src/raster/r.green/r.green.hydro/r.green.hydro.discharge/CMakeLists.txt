@@ -1,4 +1,4 @@
-project(r.green.hydro.discharge)
+project(r.green.hydro.discharge LANGUAGES NONE)
 
 include(build_addon)
 

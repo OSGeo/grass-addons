@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.vect.stats.multi)
+project(v.vect.stats.multi LANGUAGES NONE)
 
 include(build_addon)
 

@@ -238,6 +238,24 @@ r.in.ssurgo -s \
     desgnmaster="A"
 </pre></div>
 
+Python (<code>grass.script</code>):
+
+<div class="code"><pre>
+gs.run_command(
+    "r.in.ssurgo",
+    ssurgo_path="gSSURGO_NC.zip",
+    soils="soils",
+    hydgrp="hydgrp",
+    ksat_r="ksat_r",
+    hzdept_r=0,
+    hzdepb_r=100,
+    desgnmaster="A",
+    flags="s",
+)
+</pre></div>
+
+Python (<code>grass.tools</code>):
+
 <div class="code"><pre>
 tools.r_in_ssurgo(
     ssurgo_path="../data/gSSURGO_CONUS.zip",

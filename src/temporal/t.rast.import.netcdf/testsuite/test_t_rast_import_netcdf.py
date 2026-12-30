@@ -23,6 +23,11 @@ from grass.gunittest.case import TestCase
 from grass.gunittest.gmodules import SimpleModule
 from grass.gunittest.main import test
 
+# The seNorge data host often rate-limits or blocks requests from CI runners.
+skip_climate_download = unittest.skip(
+    "Downloads from thredds.met.no are often blocked on CI runners"
+)
+
 
 class TestNetCDFImport(TestCase):
     """The main (and only) test case for the t.rast.import.netcdf module."""
@@ -82,6 +87,7 @@ class TestNetCDFImport(TestCase):
             if strds in {self.output_climate, self.output_chirps}:
                 self.runModule("t.remove", flags="rdf", inputs=strds)
 
+    @skip_climate_download
     def test_climate_print_extended(self) -> None:
         """Check that extended metadata is printed."""
         self.assertModule(
@@ -97,6 +103,7 @@ class TestNetCDFImport(TestCase):
             nprocs=2,
         )
 
+    @skip_climate_download
     def test_climate_print_grass(self) -> None:
         """Check that grass metadata is printed."""
         self.assertModule(
@@ -112,6 +119,7 @@ class TestNetCDFImport(TestCase):
             nprocs=2,
         )
 
+    @skip_climate_download
     def test_climate_output_created(self) -> None:
         """Check that output is created with r.in.gdal."""
         self.assertModule(
@@ -161,6 +169,7 @@ class TestNetCDFImport(TestCase):
             sep="=",
         )
 
+    @skip_climate_download
     def test_climate_output_no_labels_only_start(self) -> None:
         """Check that output is created without semantic labels and only start time."""
         self.assertModule(
@@ -207,6 +216,7 @@ class TestNetCDFImport(TestCase):
             sep="=",
         )
 
+    @skip_climate_download
     def test_climate_output_no_labels_only_end(self) -> None:
         """Check that output is created without semantic labels and only end time."""
         self.assertModule(

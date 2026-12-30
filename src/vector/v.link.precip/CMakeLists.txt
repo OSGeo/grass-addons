@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.link.precip)
+project(v.link.precip LANGUAGES NONE)
 
 include(build_addon)
 

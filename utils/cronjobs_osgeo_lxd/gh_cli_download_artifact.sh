@@ -28,7 +28,7 @@
 # - GitHub CLI api: https://cli.github.com/manual/gh_api
 # - GitHub workflow runs: https://docs.github.com/en/rest/actions/workflow-runs?apiVersion=2022-11-28#list-workflow-runs-for-a-workflow
 
-# branch parameter: "main" or "releasebranch_8_5"
+# branch parameter: "main" or "releasebranch_8_6"
 
 MYBRANCH=$1
 [ -z "$MYBRANCH" ] && MYBRANCH="main"
@@ -37,7 +37,7 @@ MYBRANCH=$1
 OWNER="OSGeo"
 REPO="grass"
 #
-REPO_LOCAL="$HOME/src/$MYBRANCH/"       # e.g., neteler@grasslxd:~/src/main/ or ~/src/releasebranch_8_5/
+REPO_LOCAL="$HOME/src/$MYBRANCH/"       # e.g., neteler@grasslxd:~/src/main/ or ~/src/releasebranch_8_6/
 WORKFLOW_NAME="documentation.yml"  # or the workflow filename/id
 ARTIFACT_NAME="mkdocs-site" # the name of the artifact
 ZIP_OUTPUT="${MYBRANCH}.zip"  # must match the path expected by fetch_unpack_manual_GHA.sh

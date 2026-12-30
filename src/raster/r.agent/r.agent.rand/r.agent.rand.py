@@ -38,7 +38,6 @@ COPYRIGHT:    (C) 2011 by Michael Lustenberger and the GRASS Development Team
 # %option
 # % key: rounds
 # % type: integer
-# % gisprompt: number
 # % description: Number of iterations/rounds to run
 # % answer: 999
 # % options: 0-999999
@@ -47,7 +46,6 @@ COPYRIGHT:    (C) 2011 by Michael Lustenberger and the GRASS Development Team
 # %option
 # % key: mark
 # % type: integer
-# % gisprompt: number
 # % description: Mark each step an agent takes
 # % options: 0-<max integer on system would make sense>
 # % required : no
@@ -55,7 +53,6 @@ COPYRIGHT:    (C) 2011 by Michael Lustenberger and the GRASS Development Team
 # %option
 # % key: maxagents
 # % type: integer
-# % gisprompt: number
 # % description: Maximum amount of agents that may live concurrently (x*y)
 # % options: 0-<the bigger the playground, the more space they have>
 # % required : no
@@ -63,7 +60,6 @@ COPYRIGHT:    (C) 2011 by Michael Lustenberger and the GRASS Development Team
 # %option
 # % key: agentslife
 # % type: integer
-# % gisprompt: number
 # % description: Time to live for an agent
 # % options: 0-<max integer on system would make sense>
 # % required : no
@@ -71,7 +67,6 @@ COPYRIGHT:    (C) 2011 by Michael Lustenberger and the GRASS Development Team
 # %option
 # % key: agentfreedom
 # % type: integer
-# % gisprompt: number
 # % description: Number of possible directions the ant can take (4 or 8)
 # % options: 4,8
 # % required : no

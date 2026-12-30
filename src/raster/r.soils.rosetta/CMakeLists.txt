@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(r.soils.rosetta)
+project(r.soils.rosetta LANGUAGES NONE)
 
 include(build_addon)
 

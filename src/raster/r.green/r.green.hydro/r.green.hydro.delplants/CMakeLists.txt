@@ -1,4 +1,4 @@
-project(r.green.hydro.delplants)
+project(r.green.hydro.delplants LANGUAGES NONE)
 
 include(build_addon)
 

@@ -12,7 +12,7 @@ Modified by Ondrej Pesek
 
 import os
 import random
-import datetime
+import datetime as dt
 import re
 import math
 import logging
@@ -2590,7 +2590,7 @@ class MaskRCNN:
         """
         # Set date and epoch counter as if starting a new model
         self.epoch = 0
-        now = datetime.datetime.now()
+        now = dt.datetime.now()
 
         # If we have a model path with date and epochs use them
         if model_path:
@@ -2601,7 +2601,7 @@ class MaskRCNN:
             regex = r".*[/\\][\w-]+(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})[/\\]mask\_rcnn\_[\w-]+(\d{4})\.h5"
             m = re.match(regex, model_path)
             if m:
-                now = datetime.datetime(
+                now = dt.datetime(
                     int(m.group(1)),
                     int(m.group(2)),
                     int(m.group(3)),

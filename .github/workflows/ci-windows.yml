@@ -26,13 +26,12 @@ jobs:
     name: Build for GRASS ${{ matrix.grass-ref }}
     runs-on: windows-2022
     strategy:
-      # Build against the GRASS versions users get from OSGeo4W: the tag of
-      # the released version for the grass package and main for the nightly
-      # grass-dev package. GRASS is compiled here with the same toolchain
-      # and OSGeo4W libraries as those packages.
+      # Build against the GRASS versions users get from OSGeo4W: the tags of
+      # the released versions for the grass package and main for the nightly
+      # grass-dev package. GRASS is built here with the same script,
+      # toolchain and OSGeo4W libraries as those packages.
       matrix:
         grass-ref:
-          - "8.5.0"
           - main
       fail-fast: false
     steps:
@@ -56,13 +55,13 @@ jobs:
           persist-credentials: false
 
       - name: MSYS2 setup
-        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884 # v2.32.0
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         id: msys2
         with:
           path-type: inherit
           location: D:\
           update: true
-          msystem: MINGW64
+          msystem: UCRT64
           install: >-
             bison
             diffutils
@@ -84,13 +83,12 @@ jobs:
             libtre
             libwinpthread-git
             openblas
-            pcre
             pkgconf
             toolchain
             zlib
 
       - name: Setup OSGeo4W environment
-        uses: echoix/setup-OSGeo4W@1e711832882e03603e9013181a87885b10af8a98 # v0.3.0
+        uses: echoix/setup-OSGeo4W@6ffb35b216b236a891a68eda2fc36368d42cd1a3 # v0.4.0
         id: osgeo4w
         with:
           package-dir: "D:/OSGeo4W_pkg"
@@ -121,37 +119,39 @@ jobs:
           echo "MAKEFLAGS=-j$(nproc)" >> "${GITHUB_ENV}"
         shell: msys2 {0}
 
-      - name: Compile GRASS
+      - name: Build and install GRASS
         working-directory: grass
         shell: msys2 {0}
-        # The OSGeo4W build script is called directly (not through
-        # .github/workflows/build_osgeo4w.sh) to avoid the UNITTEST additions
-        # which would end up in the package.
+        # GRASS is built and installed into the OSGeo4W tree by the script
+        # which builds the OSGeo4W packages.
         run: |
-          # The 8.5.0 tag predates the move of the cairo headers to
-          # include/cairo in OSGeo4W (fixed on main in OSGeo/grass#7507).
-          # Apply the same one-line change as the OSGeo4W grass package
-          # recipe does; it is a no-op on newer sources.
-          sed -i 's#\(--with-cairo-includes=${OSGEO4W_ROOT_MSYS}/include\) #\1/cairo #' \
-              mswindows/osgeo4w/build_osgeo4w.sh
           export OSGEO4W_ROOT_MSYS=/c/OSGeo4W
-          export SRC=$(pwd)
-          mswindows/osgeo4w/build_osgeo4w.sh
 
-      - name: Install GRASS into the OSGeo4W tree
+          # The script creates import libraries with the MSVC tools, which
+          # it finds through VCPATH.
+          vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+          vs_path=$("$vswhere" -latest -products '*' \
+              -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 \
+              -property installationPath | tr -d '\r')
+          vs_path=$(cygpath -u "$vs_path")
+          vc_version=$(tr -d '[:space:]' \
+              <"${vs_path}/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt")
+          export VCPATH="${vs_path}/VC/Tools/MSVC/${vc_version}/bin/HostX64/x64"
+          # The tools are needed only after the compilation, so check them now.
+          if ! [ -x "${VCPATH}/dumpbin.exe" ]; then
+            echo "::error::dumpbin.exe not found in ${VCPATH}"
+            exit 1
+          fi
+
+          # With CI set, mklibs.sh, which the script calls, adds the MSVC
+          # tools of one fixed version to PATH. Without it, only the tools
+          # from VCPATH are used, as in the OSGeo4W build.
+          env -u CI bash mswindows/osgeo4w/package.sh
+
+      - name: Add what the addons need to the installed GRASS
         working-directory: grass
         shell: msys2 {0}
-        # Mirrors the install and packaging preparation steps of
-        # mswindows/osgeo4w/package.sh used by the wingrass-maintenance-scripts
-        # builds (except for the MSVC .lib files which need Visual Studio and
-        # are not part of the standalone installer).
         run: |
-          export PATH=/c/OSGeo4W/bin:/usr/bin:/mingw64/bin
-          export PYTHONHOME=/c/OSGeo4W/apps/Python312
-          # Recreate etc/fontcap in the dist tree; build_osgeo4w.sh removes it
-          # but make install requires it and cannot rebuild it itself.
-          make -C general/g.mkfontcap
-          make install
           ver=$(sed -n '/^INST_DIR[ \t]*=/{s/^.*grass//; p}' include/Make/Platform.make)
           echo "GRASS_VER=${ver}" >> "${GITHUB_ENV}"
           prefix=/c/OSGeo4W/apps/grass/grass${ver}
@@ -161,14 +161,6 @@ jobs:
           # g.extension expects.
           echo "GRASS_VERSION=$(cut -d ' ' -f 1 ${prefix}/etc/VERSIONNUMBER)" >> "${GITHUB_ENV}"
           echo "GRASS_COMMIT=$(git rev-parse HEAD)" >> "${GITHUB_ENV}"
-          mv ${prefix}/include/grass/config.h ${prefix}/include/grass/config.h.mingw
-          cp mswindows/osgeo4w/config.h.switch ${prefix}/include/grass/config.h
-          cp mswindows/osgeo4w/config.h.vc ${prefix}/include/grass
-          mv ${prefix}/etc/grass.py ${prefix}/etc/grass${ver}.py
-          cp -uv $(find ${prefix} -iname "*.dll" -o -iname "*.exe" \
-              | PATH=${prefix}/lib:/c/OSGeo4W/bin:/mingw64/bin:/usr/bin xargs ldd \
-              | sed -ne 's#^.* => \(/mingw64/bin/.*\) (.*)$#\1#p' \
-              | sort -u) ${prefix}/bin
           cp scripts/windows_launch.bat scripts/windows_sh_launch.bat ${prefix}/scripts/
           # Linking an executable needs the manifest templates and the icon
           # from the source tree (see include/Make/Compile.make), which
@@ -196,62 +188,18 @@ jobs:
             exit 1
           fi
 
-          export PATH=/c/OSGeo4W/bin:/usr/bin:/mingw64/bin
+          export PATH=/c/OSGeo4W/bin:/usr/bin:/ucrt64/bin
           export PYTHONHOME=/c/OSGeo4W/apps/Python312
 
           grass-addons/.github/workflows/windows_addons_compile.sh $SRC_ADDONS $SRC_GRASS $DST_DIR 1
 
-          # A few addons do not compile on Windows, which is accepted. When
-          # many fail or none is compiled, the build is taken as broken and
-          # fails here, so that its addons are not published and the server
-          # keeps the ones from the previous build.
-          built=$(grep -c 'SUCCESS$' "$DST_DIR/logs/index.log" || true)
-          failed=$(grep -c 'FAILED$' "$DST_DIR/logs/index.log" || true)
-          echo "$built addons compiled, $failed failed to compile"
-          sed -n 's/^\(.*[^ ]\) *FAILED$/  \1/p' "$DST_DIR/logs/index.log"
-          error=""
-          if [ "$built" -eq 0 ]; then
-            error="No addon was compiled"
-          elif [ "$failed" -gt "$MAX_FAILED" ]; then
-            error="$failed addons failed to compile, at most $MAX_FAILED are accepted"
-          fi
-          if [ -n "$error" ]; then
-            echo "::error::$error"
-            # Only the logs are left for the artifact of the failed build.
-            find "$DST_DIR" -mindepth 1 -maxdepth 1 ! -name logs -exec rm -rf {} +
-            exit 1
-          fi
-
-          cd $DST_DIR
-          for d in `ls -d */`; do
-            mod=${d%%/}
-            if [ $mod == "logs" ] ; then
-              continue
-            fi
-            cd $mod
-            echo $mod
-            for f in `ls bin/*.bat 2> /dev/null` ; do
-              echo $f
-              sed "s/GISBASE/GRASS_ADDON_BASE/" $f > tmp
-              mv tmp $f
-            done
-            rm -rf grass-addons
-            zip -r ../$mod.zip *
-            cd ..
-            rm -rf $mod
-            md5sum $mod.zip > ${mod}.md5sum
-          done
-          # Keep the per-addon build logs as one archive next to the addons.
-          zip -r logs.zip logs
-          rm -rf logs
-          {
-            echo "grass_version=${GRASS_VERSION}"
-            echo "grass_ref=${GRASS_REF}"
-            echo "grass_commit=${GRASS_COMMIT}"
-            echo "arch=${arch}"
-            echo "addons_commit=${GITHUB_SHA}"
-            echo "build_date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          } > build-info.txt
+          # Checks that the build is not broken and makes the ZIP files.
+          python3 grass-addons/.github/workflows/windows_addons_package.py \
+              "$DST_DIR" \
+              "grass_version=${GRASS_VERSION}" \
+              "grass_ref=${GRASS_REF}" \
+              "grass_commit=${GRASS_COMMIT}" \
+              "arch=${arch}"
 
       - name: Run pytest tests
         timeout-minutes: 20
@@ -341,18 +289,116 @@ jobs:
           path: addons
           retention-days: 3
 
+  build-conda:
+    name: Build for GRASS ${{ matrix.grass-version }} from conda
+    runs-on: windows-2022
+    strategy:
+      # Build against the GRASS packages users get from conda-forge. They
+      # are built with MSVC and CMake against the conda libraries, so the
+      # addons compiled for OSGeo4W do not work with them.
+      matrix:
+        grass-version:
+          - "8.6.0"
+      fail-fast: false
+    steps:
+      # The job is skipped, not failed, while the GRASS version is not on
+      # conda-forge yet, so that it starts building with the first run
+      # after the release.
+      - name: Set up conda
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
+        with:
+          miniforge-version: latest
+          activate-environment: grass
+          # The packaging script needs Python 3.12 or newer.
+          python-version: "3.13"
+          channels: conda-forge
+          conda-remove-defaults: true
+
+      - name: Check that GRASS is on conda-forge
+        id: available
+        shell: bash -el {0}
+        env:
+          GRASS_VERSION: ${{ matrix.grass-version }}
+        run: |
+          if conda search --override-channels -c conda-forge \
+              "grass=${GRASS_VERSION}" > /dev/null 2>&1; then
+            echo "found=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "::notice::GRASS ${GRASS_VERSION} is not on conda-forge yet, the addons are not built"
+            echo "found=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Checkout addons
+        if: ${{ steps.available.outputs.found == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: grass-addons
+          persist-credentials: false
+
+      # The headers for MSVC are not installed with GRASS.
+      - name: Checkout the MSVC headers of GRASS
+        if: ${{ steps.available.outputs.found == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OSGeo/grass
+          ref: ${{ matrix.grass-version }}
+          path: grass-src
+          sparse-checkout: msvc
+          persist-credentials: false
+
+      - name: Install GRASS and the build tools
+        if: ${{ steps.available.outputs.found == 'true' }}
+        shell: bash -el {0}
+        env:
+          GRASS_VERSION: ${{ matrix.grass-version }}
+        run: |
+          conda install -y -q "grass=${GRASS_VERSION}" cmake ninja git c-compiler cxx-compiler
+          conda list
+
+      - name: Compile GRASS Addons
+        if: ${{ steps.available.outputs.found == 'true' }}
+        shell: bash
+        # The batch file sets up the conda environment with its compiler.
+        run: >-
+          cmd //C "grass-addons\\.github\\workflows\\conda_addons_compile.bat"
+          grass grass-src grass-addons\\src addons
+
+      - name: Package GRASS Addons
+        if: ${{ steps.available.outputs.found == 'true' }}
+        shell: bash -el {0}
+        env:
+          # Fewer addons build with CMake and MSVC (39 failed in a test).
+          MAX_FAILED: "50"
+        # g.extension looks for the addons of GRASS from conda in
+        # conda-<subdir>, for example conda-win-64.
+        run: |
+          version="$(conda list --full-name grass --json |
+              python -c 'import json, sys; print(json.load(sys.stdin)[0]["version"])')"
+          python grass-addons/.github/workflows/windows_addons_package.py \
+              addons \
+              "grass_version=${version}" \
+              "platform=conda-$(conda config --show subdir | cut -d ' ' -f 2)"
+
+      - name: Make GRASS Addons available
+        if: ${{ always() && steps.available.outputs.found == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grass-addons-windows-conda-${{ matrix.grass-version }}
+          path: addons
+          retention-days: 3
+
   publish:
     name: Bundle addons and publish pre-release
-    # The addons are published as one ZIP file per GRASS version on a
-    # pre-release created for each nightly build. A cronjob on
+    # The addons are published as one ZIP file per GRASS version and
+    # platform on a pre-release created for each nightly build. A cronjob on
     # grass.osgeo.org downloads the newest ZIP files and unpacks them to
     # where g.extension on Windows looks for them, so no token is needed on
     # the server.
     #
     # The job runs also when one of the builds failed, so that the addons for
-    # the other GRASS version are still published.
+    # the other GRASS versions and platforms are still published.
     if: ${{ !cancelled() }}
-    needs: build
+    needs: [build, build-conda]
     runs-on: ubuntu-slim
     permissions:
       contents: write
@@ -370,12 +416,12 @@ jobs:
         shell: bash
     steps:
       - name: Download the addons built for each GRASS version
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: grass-addons-windows-*
           path: artifacts
 
-      - name: Bundle the addons by GRASS version
+      - name: Bundle the addons by GRASS version and platform
         id: bundle
         run: |
           shopt -s nullglob
@@ -385,12 +431,19 @@ jobs:
             # build-info.txt is written at the very end of a build, so an
             # artifact without it comes from a build which failed.
             version=""
+            platform=""
             arch=""
             if [[ -f "${dir}build-info.txt" ]]; then
               version="$(sed -n 's/^grass_version=//p' "${dir}build-info.txt")"
+              # The builds for conda name their platform. The others give
+              # the CPU architecture and are for OSGeo4W.
+              platform="$(sed -n 's/^platform=//p' "${dir}build-info.txt")"
               arch="$(sed -n 's/^arch=//p' "${dir}build-info.txt")"
+              if [[ -z "${platform}" && -n "${arch}" ]]; then
+                platform="osgeo4w-${arch}"
+              fi
             fi
-            if [[ -z "${version}" || -z "${arch}" ]]; then
+            if [[ -z "${version}" || -z "${platform}" ]]; then
               echo "::warning::Skipping the incomplete build in ${dir}"
               continue
             fi
@@ -399,7 +452,7 @@ jobs:
             # and carries the distribution and the CPU architecture the
             # addons are compiled for, so that bundles for other, incompatible
             # builds of the same GRASS version can be added later.
-            bundle="grass-${version}-addons-windows-osgeo4w-${arch}.zip"
+            bundle="grass-${version}-addons-windows-${platform}.zip"
             (cd "${dir}" && zip -q -r -0 "${bundles}/${bundle}" .)
             (cd "${bundles}" && sha256sum "${bundle}" > "${bundle}.sha256")
           done
@@ -408,7 +461,7 @@ jobs:
 
       # The tag is unique for each build. The server takes the newest
       # pre-release with this tag prefix which contains the ZIP file for
-      # the given GRASS version.
+      # the given GRASS version and platform.
       - name: Create the pre-release
         if: ${{ env.PUBLISH == 'true' && steps.bundle.outputs.count != '0' }}
         env:
@@ -420,7 +473,7 @@ jobs:
           {
             echo "Automated build of GRASS addons for Windows from ${short_sha}."
             echo "Each ZIP file contains all addons compiled for one GRASS"
-            echo "version. To install addons, use g.extension in GRASS."
+            echo "version and platform. To install addons, use g.extension in GRASS."
             for bundle in bundles/*.zip; do
               echo
               echo "$(basename "${bundle}"):"
