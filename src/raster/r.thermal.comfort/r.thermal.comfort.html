@@ -115,28 +115,28 @@
 </ul>
 <h2>METHOD</h2>
 <h3>Sky view factor</h3>
-<p>For each of <code>360 / horizon_step</code> azimuths, <code>r.horizon</code> yields the horizon elevation angle <code>alpha_i</code>. Following Zaksek et al. (2011), the sky view factor is</p>
-<pre><code>SVF = 1 - (1 / N) * sum_i sin^2(alpha_i)</code></pre>
-<p><code>SVF</code> is 1 for an unobstructed horizontal surface and approaches 0 in a deeply enclosed canyon. <code>svf_method=r.skyview</code> uses the addon implementation of the same relation.</p>
+<p>For each of <code>360 / horizon_step</code> azimuths, <code>r.horizon</code> yields the horizon elevation angle <code>gamma_i</code>. Following Zaksek et al. (2011, Eq. 4), the sky view factor is</p>
+<pre><code>SVF = 1 - (1 / N) * sum_i sin(max(gamma_i, 0))</code></pre>
+<p>Negative horizon angles are clamped to zero, exactly as in the <code>r.skyview</code> addon, so <code>svf_method=horizon</code> and <code>svf_method=r.skyview</code> implement the same relation. <code>SVF</code> is 1 for an unobstructed horizontal surface and approaches 0 in a deeply enclosed canyon.</p>
 <h3>Short-wave radiation</h3>
-<p><code>r.sun</code> is executed in <b>mode 1</b> (instantaneous irradiance, W/m2) at the specified <code>day</code> and <code>time</code>, using <code>dsm</code> as elevation and the land-cover albedo raster (when available) as <code>albedo</code>. Mode 1 is required because this module maps a specific date/time; mode 2 of <code>r.sun</code> integrates over the entire day and returns Wh/m2/day, which cannot represent a single-hour condition. Terrain and obstacle shadowing is enabled by default in <code>r.sun</code>.</p>
+<p><code>r.sun</code> is executed in <b>mode 1</b> (instantaneous irradiance, W/m2) at the specified <code>day</code> and <code>time</code>, using <code>dsm</code> as elevation, slope and aspect derived from <code>dsm</code> by <code>r.slope.aspect</code>, and the land-cover albedo raster (when available) as <code>albedo</code>. Passing slope and aspect avoids the horizontal-surface default (<code>slope_value=0</code>, <code>aspect_value=270</code>), so beam irradiance accounts for slope orientation and ground-reflected irradiance (<code>refl_rad</code>) is computed for the actual terrain geometry. Mode 1 is required because this module maps a specific date/time; mode 2 of <code>r.sun</code> integrates over the entire day and returns Wh/m2/day, which cannot represent a single-hour condition. Terrain and obstacle shadowing is enabled by default in <code>r.sun</code>.</p>
 <h3>Mean radiant temperature</h3>
-<p>The standing human is approximated as a cylinder with an upper hemisphere (sky and obstacles) and a lower hemisphere (ground):</p>
-<pre><code>F_sky    = 0.5 * SVF
-F_built  = 0.5 * (1 - SVF)
-F_ground = 0.5</code></pre>
+<p>The standing human is represented by the six-directional angle factors of Hoppe (1992), Thorsson et al. (2007) and Holmer et al. (2008): 0.22 for each of the four lateral directions (0.88 total), 0.06 upward, and 0.06 downward. The upward directions see a mixture of sky and obstacles according to SVF, lateral directions see obstacle surfaces, and downward directions see the ground:</p>
+<pre><code>F_sky    = 0.06 * SVF
+F_built  = 0.06 * (1 - SVF) + 0.88
+F_ground = 0.06</code></pre>
 <p>Surface temperature <code>T_g</code> is taken from <code>lst</code> if provided; otherwise it is estimated from a simplified surface energy balance:</p>
-<pre><code>T_g = T_a + (a_g * (I_beam + I_diff)) / (5.7 + 3.8 * v + 4 * eps_g * sigma * (T_a + 273.15)^3)</code></pre>
-<p>where <code>a_g</code> is albedo, <code>eps_g = 0.95</code>, <code>v</code> is wind speed [m/s], and <code>sigma = 5.670374419e-8 W m-2 K-4</code>. Obstacle surface temperature is approximated as <code>T_b = T_a + f_obstacle * (T_g - T_a)</code>. Effective sky temperature uses Brutsaert (1975) sky emissivity:</p>
+<pre><code>T_g = T_a + ((1 - a_g) * (I_beam + I_diff)) / (5.7 + 3.8 * v + 4 * eps_g * sigma * (T_a + 273.15)^3)</code></pre>
+<p>where <code>a_g</code> is albedo (absorbed short-wave is <code>(1 - a_g) * (I_beam + I_diff)</code>), <code>eps_g = 0.95</code>, <code>v</code> is wind speed [m/s], and <code>sigma = 5.670374419e-8 W m-2 K-4</code>. Obstacle surface temperature is approximated as <code>T_b = T_a + f_obstacle * (T_g - T_a)</code>. Effective sky temperature uses Brutsaert (1975) sky emissivity:</p>
 <pre><code>eps_sky = min(1, 1.24 * (e_a / T_aK)^(1/7))
 T_sky   = T_aK * eps_sky^(1/4)</code></pre>
 <p>with vapour pressure <code>e_a</code> [hPa] derived from <code>T_a</code> and <code>RH</code> using the WMO saturation vapour pressure polynomial.</p>
 <p>Following ISO 7726 and Thorsson et al. (2007), MRT [K] is obtained by combining long-wave view-factor terms and absorbed short-wave radiation:</p>
 <pre><code>MRT_K = [ F_sky * T_sky^4 + F_built * T_b^4 + F_ground * T_g^4
-          + a_body * (0.25 * I_beam + 0.5 * (I_diff + I_refl))
+          + a_body * (0.28 * I_beam + 0.5 * (I_diff + I_refl))
             / (eps_body * sigma) ]^(1/4)
 MRT   = MRT_K - 273.15</code></pre>
-<p>with <code>a_body = 0.70</code> (short-wave absorptivity) and <code>eps_body = 0.97</code> (long-wave emissivity). The 0.25 and 0.50 factors are the effective human projection factors for beam and hemispherical diffuse/reflected radiation.</p>
+<p>with <code>a_body = 0.70</code> (short-wave absorptivity) and <code>eps_body = 0.97</code> (long-wave emissivity). The 0.28 factor is the azimuth-averaged projected-area factor of a standing cylinder (Holmer et al. 2008); 0.50 is the effective hemispherical projection factor for diffuse and ground-reflected short-wave radiation.</p>
 <h3>UTCI and thermal stress classes</h3>
 <p>UTCI is evaluated with the official 6th-order approximation polynomial of Brode et al. (2012), using <code>T_a</code>, <code>MRT</code>, wind speed at 10 m (clamped to the model minimum of 0.5 m/s), and vapour pressure derived from <code>T_a</code> and <code>RH</code>. The polynomial is embedded in the module (211 monomial terms); no external Python package is required. It reproduces <code>pythermalcomfort.models.utci</code> to within floating-point rounding.</p>
 <p>UTCI values are classified into the 10 standard thermal stress levels:</p>
@@ -182,11 +182,13 @@ r.thermal.comfort dsm=city_dsm landcover=lc \
 <pre><code>r.univar map=dutci_trees
 r.colors map=dutci_trees color=gyr</code></pre>
 <h2>SEE ALSO</h2>
-<p><em>r.bioclim</em>, <em>r.colors</em>, <em>r.horizon</em>, <em>r.mapcalc</em>, <em>r.skyview</em>, <em>r.sun</em></p>
+<p><em>r.sun</em>, <em>r.horizon</em>, <em>r.skyview</em>, <em>r.mapcalc</em>, <em>r.colors</em>, <em>r.bioclim</em></p>
 <h2>REFERENCES</h2>
 <ul>
 <li>Brode, P., Fiala, D., Blazejczyk, K., et al. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). <em>International Journal of Biometeorology</em>, 56, 481-494.</li>
 <li>Brutsaert, W. (1975). On a derivable formula for long-wave radiation from clear skies. <em>Water Resources Research</em>, 11(5), 742-748.</li>
+<li>Holmer, B., Lindberg, F., &amp; Thorsson, S. (2008). A new methodology for calculating mean radiant temperature in outdoor urban environments. <em>Proceedings of the 7th International Conference on Urban Climate (ICUC7)</em>.</li>
+<li>Hoppe, P. (1992). The mean radiant temperature of a subject exposed to the solar radiation - a fundamental problem of outdoor thermal comfort. <em>International Journal of Biometeorology</em>, 36, 149-154.</li>
 <li>ISO 7726 (2001). Ergonomics of the thermal environment - Instruments for measuring physical quantities.</li>
 <li>Thorsson, S., Lindberg, F., Eliasson, I., &amp; Holmer, B. (2007). Modelling the thermal climate in a high-latitude city. <em>International Journal of Climatology</em>, 27, 1181-1197.</li>
 <li>Zaksek, K., Ostir, K., &amp; Kokalj, Z. (2011). Sky-view factor as a relief visualization technique. <em>Remote Sensing</em>, 3(2), 398-415.</li>

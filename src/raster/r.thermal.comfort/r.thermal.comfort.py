@@ -274,8 +274,14 @@ except ImportError:  # Allow importing the numerical core outside GRASS for test
 STEFAN_BOLTZMANN = 5.670374419e-8  # W m-2 K-4 (CODATA 2018)
 BODY_ALBEDO = 0.70  # short-wave absorptivity of clothed human / black globe
 BODY_EMISSIVITY = 0.97  # long-wave emissivity of human skin / clothing
-DIRECT_PROJECTION = 0.25  # effective human projection factor for beam irradiance
-DIFFUSE_PROJECTION = 0.50  # effective human projection factor for hemispherical diffuse
+# Six-directional angle factors for a standing person (Hoppe 1992; Thorsson
+# et al. 2007; Holmer et al. 2008): 0.22 per lateral direction, 0.06 up/down.
+SIX_DIR_LATERAL_WEIGHT = 0.22
+SIX_DIR_VERTICAL_WEIGHT = 0.06
+# Azimuth-averaged projected-area factor of a standing cylinder (0.28) and
+# effective hemispherical projection factor for diffuse/reflected short-wave.
+DIRECT_PROJECTION = 0.28
+DIFFUSE_PROJECTION = 0.50
 TREE_OBSTACLE_FACTOR = 0.20  # canopy surface temperature excess relative to air
 
 # UTCI thermal stress classes (Brode et al. 2012): upper UTCI bound, class code,
@@ -659,11 +665,12 @@ def estimate_surface_temperature(
     """
     ta = np.asarray(ta, dtype=float)
     v = np.maximum(np.asarray(wind_speed, dtype=float), 0.5)
-    albedo = np.asarray(albedo, dtype=float)
+    albedo = np.clip(np.asarray(albedo, dtype=float), 0.0, 1.0)
     global_rad = np.maximum(np.asarray(global_rad, dtype=float), 0.0)
     h_conv = 5.7 + 3.8 * v
     h_rad = 4.0 * emissivity * STEFAN_BOLTZMANN * np.power(ta + 273.15, 3)
-    return ta + (albedo * global_rad) / (h_conv + h_rad)
+    # Absorbed short-wave radiation is (1 - albedo) * global_rad.
+    return ta + ((1.0 - albedo) * global_rad) / (h_conv + h_rad)
 
 
 def compute_mrt(
@@ -680,23 +687,30 @@ def compute_mrt(
     body_albedo=BODY_ALBEDO,
     body_emissivity=BODY_EMISSIVITY,
 ):
-    """Mean radiant temperature [deg C] from radiation fluxes and view factors.
+    """Mean radiant temperature [deg C] from six-directional radiation fluxes.
 
-    The standing human is approximated as a cylinder with an upper (sky/building)
-    hemisphere and a lower (ground) hemisphere:
+    The standing human is represented by the six-directional angle factors of
+    Hoppe (1992), Thorsson et al. (2007) and Holmer et al. (2008): 0.22 for
+    each of the four lateral directions (0.88 total), 0.06 upward, and 0.06
+    downward. The upward directions see a mixture of sky and obstacles
+    according to SVF; lateral directions see obstacle surfaces; downward
+    directions see the ground:
 
-        F_sky    = 0.5 * SVF
-        F_built  = 0.5 * (1 - SVF)
-        F_ground = 0.5
+        F_sky    = 0.06 * SVF
+        F_built  = 0.06 * (1 - SVF) + 0.88
+        F_ground = 0.06
 
-    where SVF is the terrain/building sky view factor from r.horizon (Zaksek
-    et al. 2011). The radiative balance (ISO 7726; Thorsson et al. 2007) is
+    where SVF is the terrain/building sky view factor (Zaksek et al. 2011;
+    r.horizon / r.skyview). The radiative balance (ISO 7726; Thorsson et al.
+    2007) is
 
         MRT_K = [ F_sky * T_sky^4 + F_built * T_built^4 + F_ground * T_g^4
-                  + a_body * (0.25 * I_beam + 0.5 * (I_diff + I_refl))
+                  + a_body * (0.28 * I_beam + 0.5 * (I_diff + I_refl))
                     / (eps_body * sigma) ]^(1/4)
 
-    All irradiance inputs are in W m-2. Surface temperature T_g uses the
+    All irradiance inputs are in W m-2. The beam projection factor 0.28 is the
+    azimuth-averaged projected-area factor of a standing cylinder; 0.50 is the
+    effective hemispherical projection factor. Surface temperature T_g uses the
     supplied LST when available, otherwise the empirical energy-balance
     estimate. Obstacle surface temperature T_b = Ta + obstacle_factor * (T_g - Ta).
     """
@@ -708,9 +722,9 @@ def compute_mrt(
     albedo = np.asarray(albedo, dtype=float)
     obstacle_factor = np.asarray(obstacle_factor, dtype=float)
 
-    f_sky = 0.5 * svf
-    f_built = 0.5 * (1.0 - svf)
-    f_ground = 0.5
+    f_sky = SIX_DIR_VERTICAL_WEIGHT * svf
+    f_built = SIX_DIR_VERTICAL_WEIGHT * (1.0 - svf) + 4.0 * SIX_DIR_LATERAL_WEIGHT
+    f_ground = SIX_DIR_VERTICAL_WEIGHT
 
     t_sky_k = effective_sky_temperature(ta, relative_humidity) + 273.15
     if lst is None:
@@ -896,7 +910,7 @@ def compute_svf(
     gs.run_command("r.horizon", **kwargs)
 
     angles = list(range(0, 360, horizon_step))
-    sin_sq_sum = None
+    sin_sum = None
     for angle in angles:
         # r.horizon zero-pads the azimuth suffix (e.g. <base>_000); some
         # versions use a shorter suffix, so probe the actual map names.
@@ -912,11 +926,13 @@ def compute_svf(
             )
         _register_tmp(horizon_map)
         elevation_angle = np.deg2rad(read_raster(horizon_map))
-        term = np.nan_to_num(np.sin(elevation_angle) ** 2, nan=0.0)
-        sin_sq_sum = term if sin_sq_sum is None else sin_sq_sum + term
+        # r.skyview clamps negative horizon angles to 0 before taking sin().
+        term = np.nan_to_num(np.sin(np.maximum(elevation_angle, 0.0)), nan=0.0)
+        sin_sum = term if sin_sum is None else sin_sum + term
 
-    # Zaksek et al. (2011): SVF = 1 - mean(sin^2(horizon elevation angle))
-    svf = np.clip(1.0 - sin_sq_sum / len(angles), 0.0, 1.0)
+    # Zaksek et al. (2011), Eq. 4: SVF = 1 - (1 / n) * sum_i sin(gamma_i).
+    # Identical to the relation used by r.skyview.
+    svf = np.clip(1.0 - sin_sum / len(angles), 0.0, 1.0)
     svf_map = _register_tmp(gs.tempname(8))
     write_raster(svf, svf_map, dsm, overwrite=True)
     return svf, svf_map
@@ -926,11 +942,22 @@ def compute_radiation(
     dsm, day, decimal_time, albedo_map, linke_value, civil_time, nprocs
 ):
     """Run r.sun in mode 1 (instantaneous irradiance [W m-2])."""
+    slope_map = _register_tmp(gs.tempname(8))
+    aspect_map = _register_tmp(gs.tempname(8))
+    gs.run_command(
+        "r.slope.aspect",
+        elevation=dsm,
+        slope=slope_map,
+        aspect=aspect_map,
+        overwrite=True,
+    )
     beam = _register_tmp(gs.tempname(8))
     diff = _register_tmp(gs.tempname(8))
     refl = _register_tmp(gs.tempname(8))
     kwargs = {
         "elevation": dsm,
+        "slope": slope_map,
+        "aspect": aspect_map,
         "day": day,
         "time": decimal_time,
         "beam_rad": beam,

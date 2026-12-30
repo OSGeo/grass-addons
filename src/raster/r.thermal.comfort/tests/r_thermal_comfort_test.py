@@ -91,6 +91,29 @@ class TestNumericalCore(unittest.TestCase):
         t_surf = rtc.estimate_surface_temperature(32.5, 60.0, 1.5, 0.2, 800.0)
         self.assertLess(t_sky, 32.5)
         self.assertGreater(t_surf, 32.5)
+        # Absorbed short-wave is (1 - albedo) * global_rad: brighter surfaces
+        # stay cooler than dark ones under identical irradiance.
+        dark = rtc.estimate_surface_temperature(30.0, 60.0, 1.5, 0.05, 750.0)
+        bright = rtc.estimate_surface_temperature(30.0, 60.0, 1.5, 0.60, 750.0)
+        self.assertGreater(dark, bright)
+        # Reference case from the OSGeo/grass-addons review (albedo 0.2).
+        # h_conv = 11.4, h_rad ~ 6.0, absorbed = 600 W/m2 -> ~64.5 deg C.
+        self.assertAlmostEqual(
+            rtc.estimate_surface_temperature(30.0, 60.0, 1.5, 0.2, 750.0),
+            64.5,
+            delta=1.0,
+        )
+
+    def test_mrt_six_directional_view_factors(self):
+        # Six-directional angle factors: 0.22 lateral, 0.06 up/down.
+        self.assertAlmostEqual(4.0 * rtc.SIX_DIR_LATERAL_WEIGHT, 0.88)
+        self.assertAlmostEqual(2.0 * rtc.SIX_DIR_VERTICAL_WEIGHT, 0.12)
+        self.assertAlmostEqual(rtc.DIRECT_PROJECTION, 0.28)
+        # In deep shade SVF -> 0, MRT should approach the obstacle/air
+        # temperature rather than exceed it by tens of degrees.
+        ta, rh, v = 32.5, 60.0, 1.5
+        shaded = rtc.compute_mrt(ta, rh, v, 0.0, 0.0, 60.0, 30.0, 0.2, lst=ta)
+        self.assertLess(abs(shaded - ta), 5.0)
 
     def test_parsers(self):
         self.assertEqual(rtc.parse_date("2026-07-15"), 196)
@@ -200,6 +223,10 @@ class TestGrassChainMock(unittest.TestCase):
                 base = kwargs["output"]
                 for angle in range(0, 360, step):
                     rasters["%s_%03d" % (base, angle)] = np.full((nrows, ncols), 10.0)
+                return
+            if cmd == "r.slope.aspect":
+                rasters[kwargs["slope"]] = np.zeros((nrows, ncols), dtype=float)
+                rasters[kwargs["aspect"]] = np.full((nrows, ncols), 270.0)
                 return
             if cmd == "r.sun":
                 elevation = rasters[kwargs["elevation"]]
@@ -328,6 +355,7 @@ class TestGrassChainMock(unittest.TestCase):
         self.assertLessEqual(float(np.nanmax(rasters["svf"])), 1.0)
         self.assertEqual(sum(1 for cmd, _ in calls if cmd == "r.sun"), 2)
         self.assertEqual(sum(1 for cmd, _ in calls if cmd == "r.horizon"), 2)
+        self.assertEqual(sum(1 for cmd, _ in calls if cmd == "r.slope.aspect"), 2)
         self.assertEqual(sum(1 for cmd, _ in calls if cmd == "r.colors"), 3)
 
 
