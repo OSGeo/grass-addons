@@ -18,12 +18,19 @@
 
 # Dependencies
 import shutil
+import unittest
 
 from importlib.machinery import SourceFileLoader
 from importlib.util import spec_from_loader, module_from_spec
 
 from grass.gunittest.case import TestCase
 from grass.gunittest.main import test
+
+try:
+    import resource
+except ImportError:
+    # Not available on Windows.
+    resource = None
 
 spec = spec_from_loader(
     "random_walk_lib",
@@ -139,6 +146,40 @@ class TestRandomWalk(TestCase):
             seed=0,
             nprocs=-1,
         )
+
+    @unittest.skipIf(resource is None, "Open file limit cannot be changed")
+    def test_random_walk_low_open_file_limit(self):
+        """Test that walks are averaged when they exceed the open file limit"""
+        limits = resource.getrlimit(resource.RLIMIT_NOFILE)
+        # The tool inherits the limit from this process.
+        resource.setrlimit(resource.RLIMIT_NOFILE, (64, limits[1]))
+        try:
+            self.assertModule(
+                "r.random.walk",
+                output=self.random_walk,
+                steps=100,
+                seed=0,
+                nprocs=2,
+                nwalkers=40,
+            )
+        finally:
+            resource.setrlimit(resource.RLIMIT_NOFILE, limits)
+        self.assertRasterExists(self.random_walk)
+
+    def test_series_settings_no_limit(self):
+        """Test that the requested threads are used without a limit"""
+        settings = random_walk_lib.series_settings(100, 8, None)
+        self.assertEqual(settings, (8, ""))
+
+    def test_series_settings_lowers_threads(self):
+        """Test that threads are lowered to fit the open file limit"""
+        settings = random_walk_lib.series_settings(100, 8, 1024)
+        self.assertEqual(settings, (4, ""))
+
+    def test_series_settings_does_not_keep_files_open(self):
+        """Test that files are not kept open when one thread does not fit"""
+        settings = random_walk_lib.series_settings(100, 8, 128)
+        self.assertEqual(settings, (8, "z"))
 
     def test_take_step_dir_4(self):
         """

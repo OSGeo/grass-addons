@@ -1,6 +1,6 @@
 MODULE_TOPDIR = ../..
 
-PGM = t.rast.stl
+PGM = r.learn.report
 
 include $(MODULE_TOPDIR)/include/Make/Script.make
 

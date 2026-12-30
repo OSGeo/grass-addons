@@ -1,4 +1,4 @@
-project(r.connectivity.distance)
+project(r.connectivity.distance LANGUAGES NONE)
 
 include(build_addon)
 

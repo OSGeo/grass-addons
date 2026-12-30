@@ -22,11 +22,11 @@ Predefined composites are provided for common use-cases; custom triplets
 
 Built-in composites (target wavelengths in nm):
 
-- **rgb** --- \[660, 572, 478\] (true color)
-- **cir** --- \[848, 660, 572\] (color-infrared)
-- **swir_agriculture** --- \[848, 1653, 660\] (vegetation/wetness
+- **rgb** — \[660, 572, 478\] (true color)
+- **cir** — \[848, 660, 572\] (color-infrared)
+- **swir_agriculture** — \[848, 1653, 660\] (vegetation/wetness
   contrast)
-- **swir_geology** --- \[2200, 848, 572\] (mineral/rock contrast)
+- **swir_geology** — \[2200, 848, 572\] (mineral/rock contrast)
 
 **Custom composite:** specify `composites_custom=R,G,B` (wavelengths in
 nm), e.g. `2200,848,572` or `560,860,1640`. The module selects the
@@ -40,7 +40,7 @@ resample spectrally.
 - Nearest-band selection is used (no spectral resampling). If your
   cube's wavelengths differ from the requested targets, the closest
   bands are chosen.
-- `i.colors.enhance` is run with the provided `strength` (0--100). For
+- `i.colors.enhance` is run with the provided `strength` (0–100). For
   the **rgb** composite, the `-p` flag is used to preserve natural RGB
   balance; other composites run without `-p`.
 - A temporary 3D region is set to the cube; the original region is
@@ -49,59 +49,56 @@ resample spectrally.
 
 ## OPTIONS
 
-- `map` --- input hyperspectral 3D raster map (required).
-- `output` --- output name prefix for generated composites (required).
-- `composites=rgb,cir,swir_agriculture,swir_geology` --- list of presets
+- `map` — input hyperspectral 3D raster map (required).
+- `output` — output name prefix for generated composites (required).
+- `composites=rgb,cir,swir_agriculture,swir_geology` — list of presets
   to create (optional, multiple allowed).
-- `composites_custom=R,G,B` --- custom wavelengths in nm, e.g.
+- `composites_custom=R,G,B` — custom wavelengths in nm, e.g.
   `2200,848,572` (optional).
-- `strength` --- enhancement strength for `i.colors.enhance` (0--100,
+- `strength` — enhancement strength for `i.colors.enhance` (0–100,
   default: 96).
 
 ## EXAMPLES
 
-::: code
+```sh
+# Set the region
+g.region raster_3d=prisma
 
-    # Set the region
-    g.region raster_3d=prisma
+# Example 1: True color (RGB) and CIR from PRISMA
+i.hyper.composite map=prisma output=prisma \
+                  composites=rgb,cir
 
-    # Example 1: True color (RGB) and CIR from PRISMA
-    i.hyper.composite map=prisma output=prisma \
-                      composites=rgb,cir
+# Console output:
+Generated composite raster: prisma_rgb
+Generated composite raster: prisma_cir
+```
 
-    # Console output:
-    Generated composite raster: prisma_rgb
-    Generated composite raster: prisma_cir
-:::
+```sh
+# Example 2: SWIR geology composite from EnMAP
 
-::: code
+# Set the region
+g.region raster_3d=enmap
 
-    # Example 2: SWIR geology composite from EnMAP
+i.hyper.composite map=enmap output=enmap \
+                  composites=swir_geology strength=90
 
-    # Set the region
-    g.region raster_3d=enmap
+# Console output:
+Generated composite raster: enmap_swir_geology
+```
 
-    i.hyper.composite map=enmap output=enmap \
-                      composites=swir_geology strength=90
+```sh
+# Example 3: Custom Snow/Ice composite (Green–NIR–SWIR)
 
-    # Console output:
-    Generated composite raster: enmap_swir_geology
-:::
+# Set the region
+g.region raster_3d=tanager
 
-::: code
+# Uses nearest bands to 560, 860, and 1640 nm
+i.hyper.composite map=tanager output=snowice \
+                  composites_custom=560,860,1640 strength=92
 
-    # Example 3: Custom Snow/Ice composite (Green–NIR–SWIR)
-
-    # Set the region
-    g.region raster_3d=tanager
-
-    # Uses nearest bands to 560, 860, and 1640 nm
-    i.hyper.composite map=tanager output=snowice \
-                      composites_custom=560,860,1640 strength=92
-
-    # Console output:
-    Generated composite raster: snowice_custom
-:::
+# Console output:
+Generated composite raster: snowice_custom
+```
 
 ## SEE ALSO
 

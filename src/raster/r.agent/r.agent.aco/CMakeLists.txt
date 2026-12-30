@@ -1,4 +1,4 @@
-project(r.agent.aco)
+project(r.agent.aco LANGUAGES NONE)
 
 include(build_addon)
 

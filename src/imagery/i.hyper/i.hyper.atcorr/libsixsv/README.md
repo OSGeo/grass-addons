@@ -369,6 +369,7 @@ the `LIB_SIXSV` path override; no `atcorr.py` wrapper is installed:
 
 ```python
 import ctypes, os
+
 lib = ctypes.CDLL(os.environ["LIB_SIXSV"])
 ```
 

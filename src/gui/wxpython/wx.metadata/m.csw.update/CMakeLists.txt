@@ -1,4 +1,4 @@
-project(m.csw.update)
+project(m.csw.update LANGUAGES NONE)
 
 include(build_addon)
 

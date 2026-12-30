@@ -12,6 +12,12 @@ by the *-s* flag.
 One of the species mentioned by *-l* or *-s* flag has to be specified
 for importing.
 
+## REQUIREMENTS
+
+- [GDAL Python package](https://gdal.org/en/stable/api/python/python_bindings.html)
+  (`osgeo`; if it is missing, install `python3-gdal` on Debian or Ubuntu,
+  or `gdal` in a conda environment)
+
 ## EXAMPLE
 
 ```sh

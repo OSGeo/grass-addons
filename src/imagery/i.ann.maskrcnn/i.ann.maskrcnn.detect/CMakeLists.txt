@@ -1,4 +1,4 @@
-project(i.ann.maskrcnn.detect)
+project(i.ann.maskrcnn.detect LANGUAGES NONE)
 
 include(build_addon)
 

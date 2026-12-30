@@ -1,4 +1,4 @@
-project(r.agent.rand)
+project(r.agent.rand LANGUAGES NONE)
 
 include(build_addon)
 

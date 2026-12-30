@@ -37,7 +37,6 @@
 # %option
 # % key: input
 # % type: string
-# % gisprompt: list of raster names
 # % description: Raster names of equally spaced time series
 # % required : yes
 # % multiple: yes
@@ -45,7 +44,6 @@
 # %option
 # % key: result_prefix
 # % type: string
-# % gisprompt: prefix of result raster names
 # % description: Prefix for raster names of filtered X(t)
 # % required : yes
 # % multiple: no

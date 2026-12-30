@@ -49,7 +49,7 @@
 # % description: vector map(s) of species occurence
 # % required : no
 # % multiple : yes
-# % gisprompt: old,vector
+# % gisprompt: old,vector,vector
 # % guisection: point data
 # %end
 
@@ -116,7 +116,7 @@
 # % description: Vector layer with background / absence points
 # % required : no
 # % multiple : no
-# % gisprompt: old,vector
+# % gisprompt: old,vector,vector
 # % guisection: point data
 # %end
 

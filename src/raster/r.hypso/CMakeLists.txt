@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(r.hypso)
+project(r.hypso LANGUAGES NONE)
 
 include(build_addon)
 

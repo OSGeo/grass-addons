@@ -1,4 +1,4 @@
-project(g.gui.cswbrowser)
+project(g.gui.cswbrowser LANGUAGES NONE)
 
 include(build_addon)
 

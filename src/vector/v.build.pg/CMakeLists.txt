@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.build.pg)
+project(v.build.pg LANGUAGES NONE)
 
 include(build_addon)
 

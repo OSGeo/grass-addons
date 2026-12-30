@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.rast.move)
+project(v.rast.move LANGUAGES NONE)
 
 include(build_addon)
 
