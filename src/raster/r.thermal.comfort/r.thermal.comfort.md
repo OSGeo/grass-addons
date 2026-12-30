@@ -102,7 +102,7 @@ clipped to the DSM NULL mask.
     Canopy height added to the DSM in the scenario [m]; default `6.0`.
 
 * **tree_albedo** = *float*
-    Albedo assigned to newly planted canopies; default `0.18`.
+    Albedo assigned to newly planted canopies (0-1); default `0.18`.
 
 * **tree_lst_reduction** = *float*
     When `lst` is supplied, fraction by which the canopy-induced LST excess
@@ -115,7 +115,8 @@ clipped to the DSM NULL mask.
     3 = grass/soil, 4 = tree canopy, 5 = water).
 
 * **default_albedo** = *float*
-    Albedo for classes not listed in `albedo_table`; default `0.20`.
+    Albedo (0-1) for classes not listed in `albedo_table`; default `0.20`.
+    Also passed to `r.sun` as `albedo_value` when no `landcover` is given.
 
 * **obstacle_factor** = *float*
     Fraction of the surface-air temperature excess used to approximate the
@@ -192,14 +193,16 @@ in a deeply enclosed canyon.
 
 `r.sun` is executed in **mode 1** (instantaneous irradiance, W/m2) at the
 specified `day` and `time`, using `dsm` as elevation, slope and aspect derived
-from `dsm` by `r.slope.aspect`, and the land-cover albedo raster (when available)
-as `albedo`. Passing slope and aspect avoids the horizontal-surface default
-(`slope_value=0`, `aspect_value=270`), so beam irradiance accounts for slope
-orientation and ground-reflected irradiance (`refl_rad`) is computed for the
-actual terrain geometry. Mode 1 is required because this module maps a specific
-date/time; mode 2 of `r.sun` integrates over the entire day and returns
-Wh/m2/day, which cannot represent a single-hour condition. Terrain and obstacle
-shadowing is enabled by default in `r.sun`.
+from `dsm` by `r.slope.aspect` (slope in degrees), and the ground albedo either
+as the land-cover albedo raster (`albedo`, when `landcover` is given) or as the
+scalar `albedo_value=default_albedo` otherwise. Passing slope and aspect avoids
+the horizontal-surface default (`slope_value=0`, `aspect_value=270`), so beam
+irradiance accounts for slope orientation and ground-reflected irradiance
+(`refl_rad`) is computed for the actual terrain geometry with the same albedo
+that drives the surface energy balance and MRT. Mode 1 is required because this
+module maps a specific date/time; mode 2 of `r.sun` integrates over the entire
+day and returns Wh/m2/day, which cannot represent a single-hour condition.
+Terrain and obstacle shadowing is enabled by default in `r.sun`.
 
 ### Mean radiant temperature
 
@@ -223,8 +226,9 @@ estimated from a simplified surface energy balance:
 T_g = T_a + ((1 - a_g) * (I_beam + I_diff)) / (5.7 + 3.8 * v + 4 * eps_g * sigma * (T_a + 273.15)^3)
 ```
 
-where `a_g` is albedo (absorbed short-wave is `(1 - a_g) * (I_beam + I_diff)`),
-`eps_g = 0.95`, `v` is wind speed [m/s], and
+where `a_g` is albedo (absorbed short-wave is `(1 - a_g) * (I_beam + I_diff)`);
+`I_refl` is excluded because ground-reflected radiation is outgoing from the
+surface, not an incoming load on it. `eps_g = 0.95`, `v` is wind speed [m/s], and
 `sigma = 5.670374419e-8 W m-2 K-4`. Obstacle surface temperature is
 approximated as `T_b = T_a + f_obstacle * (T_g - T_a)`. Effective sky
 temperature uses Brutsaert (1975) sky emissivity:

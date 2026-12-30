@@ -59,7 +59,7 @@
 <li><b>tree_height</b> = <em>float</em> Canopy height added to the DSM in the scenario [m]; default <code>6.0</code>.</li>
 </ul>
 <ul>
-<li><b>tree_albedo</b> = <em>float</em> Albedo assigned to newly planted canopies; default <code>0.18</code>.</li>
+<li><b>tree_albedo</b> = <em>float</em> Albedo assigned to newly planted canopies (0-1); default <code>0.18</code>.</li>
 </ul>
 <ul>
 <li><b>tree_lst_reduction</b> = <em>float</em> When <code>lst</code> is supplied, fraction by which the canopy-induced LST excess over air temperature is reduced (0-1); default <code>0.4</code>.</li>
@@ -68,7 +68,7 @@
 <li><b>albedo_table</b> = <em>string</em> Land cover class albedo overrides in <code>class=value</code> form, comma separated; ranges such as <code>1-3=0.2</code> are also supported. Default: <code>1=0.15,2=0.12,3=0.25,4=0.18,5=0.06</code> (1 = buildings, 2 = paved, 3 = grass/soil, 4 = tree canopy, 5 = water).</li>
 </ul>
 <ul>
-<li><b>default_albedo</b> = <em>float</em> Albedo for classes not listed in <code>albedo_table</code>; default <code>0.20</code>.</li>
+<li><b>default_albedo</b> = <em>float</em> Albedo (0-1) for classes not listed in <code>albedo_table</code>; default <code>0.20</code>. Also passed to <code>r.sun</code> as <code>albedo_value</code> when no <code>landcover</code> is given.</li>
 </ul>
 <ul>
 <li><b>obstacle_factor</b> = <em>float</em> Fraction of the surface-air temperature excess used to approximate the temperature of obstructing surfaces; default <code>0.50</code>. Class 4 (tree canopy) is capped at <code>0.20</code> to reflect evaporative cooling.</li>
@@ -119,7 +119,7 @@
 <pre><code>SVF = 1 - (1 / N) * sum_i sin(max(gamma_i, 0))</code></pre>
 <p>Negative horizon angles are clamped to zero, exactly as in the <code>r.skyview</code> addon, so <code>svf_method=horizon</code> and <code>svf_method=r.skyview</code> implement the same relation. <code>SVF</code> is 1 for an unobstructed horizontal surface and approaches 0 in a deeply enclosed canyon.</p>
 <h3>Short-wave radiation</h3>
-<p><code>r.sun</code> is executed in <b>mode 1</b> (instantaneous irradiance, W/m2) at the specified <code>day</code> and <code>time</code>, using <code>dsm</code> as elevation, slope and aspect derived from <code>dsm</code> by <code>r.slope.aspect</code>, and the land-cover albedo raster (when available) as <code>albedo</code>. Passing slope and aspect avoids the horizontal-surface default (<code>slope_value=0</code>, <code>aspect_value=270</code>), so beam irradiance accounts for slope orientation and ground-reflected irradiance (<code>refl_rad</code>) is computed for the actual terrain geometry. Mode 1 is required because this module maps a specific date/time; mode 2 of <code>r.sun</code> integrates over the entire day and returns Wh/m2/day, which cannot represent a single-hour condition. Terrain and obstacle shadowing is enabled by default in <code>r.sun</code>.</p>
+<p><code>r.sun</code> is executed in <b>mode 1</b> (instantaneous irradiance, W/m2) at the specified <code>day</code> and <code>time</code>, using <code>dsm</code> as elevation, slope and aspect derived from <code>dsm</code> by <code>r.slope.aspect</code> (slope in degrees), and the ground albedo either as the land-cover albedo raster (<code>albedo</code>, when <code>landcover</code> is given) or as the scalar <code>albedo_value=default_albedo</code> otherwise. Passing slope and aspect avoids the horizontal-surface default (<code>slope_value=0</code>, <code>aspect_value=270</code>), so beam irradiance accounts for slope orientation and ground-reflected irradiance (<code>refl_rad</code>) is computed for the actual terrain geometry with the same albedo that drives the surface energy balance and MRT. Mode 1 is required because this module maps a specific date/time; mode 2 of <code>r.sun</code> integrates over the entire day and returns Wh/m2/day, which cannot represent a single-hour condition. Terrain and obstacle shadowing is enabled by default in <code>r.sun</code>.</p>
 <h3>Mean radiant temperature</h3>
 <p>The standing human is represented by the six-directional angle factors of Hoppe (1992) and Thorsson et al. (2007): 0.22 for each of the four lateral directions (0.88 total), 0.06 upward, and 0.06 downward. The upward directions see a mixture of sky and obstacles according to SVF, lateral directions see obstacle surfaces, and downward directions see the ground:</p>
 <pre><code>F_sky    = 0.06 * SVF
@@ -127,7 +127,7 @@ F_built  = 0.06 * (1 - SVF) + 0.88
 F_ground = 0.06</code></pre>
 <p>Surface temperature <code>T_g</code> is taken from <code>lst</code> if provided; otherwise it is estimated from a simplified surface energy balance:</p>
 <pre><code>T_g = T_a + ((1 - a_g) * (I_beam + I_diff)) / (5.7 + 3.8 * v + 4 * eps_g * sigma * (T_a + 273.15)^3)</code></pre>
-<p>where <code>a_g</code> is albedo (absorbed short-wave is <code>(1 - a_g) * (I_beam + I_diff)</code>), <code>eps_g = 0.95</code>, <code>v</code> is wind speed [m/s], and <code>sigma = 5.670374419e-8 W m-2 K-4</code>. Obstacle surface temperature is approximated as <code>T_b = T_a + f_obstacle * (T_g - T_a)</code>. Effective sky temperature uses Brutsaert (1975) sky emissivity:</p>
+<p>where <code>a_g</code> is albedo (absorbed short-wave is <code>(1 - a_g) * (I_beam + I_diff)</code>); <code>I_refl</code> is excluded because ground-reflected radiation is outgoing from the surface, not an incoming load on it. <code>eps_g = 0.95</code>, <code>v</code> is wind speed [m/s], and <code>sigma = 5.670374419e-8 W m-2 K-4</code>. Obstacle surface temperature is approximated as <code>T_b = T_a + f_obstacle * (T_g - T_a)</code>. Effective sky temperature uses Brutsaert (1975) sky emissivity:</p>
 <pre><code>eps_sky = min(1, 1.24 * (e_a / T_aK)^(1/7))
 T_sky   = T_aK * eps_sky^(1/4)</code></pre>
 <p>with vapour pressure <code>e_a</code> [hPa] derived from <code>T_a</code> and <code>RH</code> using the WMO saturation vapour pressure polynomial.</p>

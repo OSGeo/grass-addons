@@ -125,6 +125,8 @@ class TestNumericalCore(unittest.TestCase):
         )
         self.assertEqual(rtc.parse_albedo_table("1-3=0.2"), {1: 0.2, 2: 0.2, 3: 0.2})
         with self.assertRaises(ValueError):
+            rtc.parse_albedo_table("1=1.5")
+        with self.assertRaises(ValueError):
             rtc.parse_date("2026/07/15")
         with self.assertRaises(ValueError):
             rtc.parse_time("25:00")
@@ -134,6 +136,45 @@ class TestNumericalCore(unittest.TestCase):
         self.assertEqual(len(rules.strip().splitlines()), 10)
         class_rules = rtc.class_color_rules()
         self.assertEqual(len(class_rules.strip().splitlines()), 19)
+
+    def test_r_sun_albedo_and_terrain_wiring(self):
+        """r.sun always receives the albedo used by the surface energy balance."""
+        import types
+        from unittest import mock
+
+        calls = []
+        counter = [0]
+
+        def tempname(length=8):
+            del length
+            counter[0] += 1
+            return "tmp_albedo_%d" % counter[0]
+
+        fake_gs = types.SimpleNamespace(
+            tempname=tempname,
+            run_command=lambda cmd, **kwargs: calls.append((cmd, kwargs)),
+        )
+        with mock.patch.object(rtc, "gs", fake_gs):
+            with mock.patch.object(rtc, "read_raster", return_value=np.zeros((2, 2))):
+                rtc.compute_radiation("dsm", 196, 14.0, None, 0.35, 3.0, None, 0)
+                sun = [kw for cmd, kw in calls if cmd == "r.sun"][0]
+                slope = [kw for cmd, kw in calls if cmd == "r.slope.aspect"][0]
+                self.assertEqual(slope["format"], "degrees")
+                self.assertIn("slope", sun)
+                self.assertIn("aspect", sun)
+                self.assertAlmostEqual(sun["albedo_value"], 0.35)
+                self.assertNotIn("albedo", sun)
+
+                calls[:] = []
+                counter[0] = 0
+                rtc.compute_radiation("dsm", 196, 14.0, "alb_map", 0.35, 3.0, 1.0, 4)
+                sun = [kw for cmd, kw in calls if cmd == "r.sun"][0]
+                self.assertEqual(sun["albedo"], "alb_map")
+                self.assertNotIn("albedo_value", sun)
+                self.assertEqual(sun["civil_time"], 1.0)
+                self.assertEqual(sun["nprocs"], 4)
+                self.assertEqual(sun["time"], 14.0)
+        rtc._TMP_MAPS[:] = []
 
 
 class TestGrassChainMock(unittest.TestCase):
@@ -357,6 +398,16 @@ class TestGrassChainMock(unittest.TestCase):
         self.assertEqual(sum(1 for cmd, _ in calls if cmd == "r.horizon"), 2)
         self.assertEqual(sum(1 for cmd, _ in calls if cmd == "r.slope.aspect"), 2)
         self.assertEqual(sum(1 for cmd, _ in calls if cmd == "r.colors"), 3)
+        sun_calls = [kw for cmd, kw in calls if cmd == "r.sun"]
+        self.assertEqual(len(sun_calls), 2)
+        for kw in sun_calls:
+            self.assertIn("albedo", kw)
+            self.assertNotIn("albedo_value", kw)
+            self.assertIn("slope", kw)
+            self.assertIn("aspect", kw)
+        for cmd, kw in calls:
+            if cmd == "r.slope.aspect":
+                self.assertEqual(kw["format"], "degrees")
 
 
 def _stats(tools, name):
@@ -407,3 +458,26 @@ def test_baseline_and_scenario(comfort_session):
         assert 1.0 <= float(stress["minimum"]) <= float(stress["maximum"]) <= 10.0
         shade = _stats(tools, "shade_trees")
         assert 0.0 <= float(shade["minimum"]) <= float(shade["maximum"]) <= 1.0
+
+
+def test_no_landcover_albedo_value(comfort_session):
+    """Without land cover, r.sun receives the scalar albedo_value."""
+    from grass.tools import Tools
+
+    with Tools(session=comfort_session) as tools:
+        tools.r_thermal_comfort(
+            dsm="city_dsm",
+            temperature=32.5,
+            relative_humidity=60,
+            wind_speed=1.5,
+            date="2026-07-15",
+            time="14:00",
+            output="utci_scalar_albedo",
+            default_albedo="0.35",
+        )
+        assert (
+            tools.g_find("utci_scalar_albedo", flags="l").stdout.strip()
+            == "utci_scalar_albedo"
+        )
+        stats = _stats(tools, "utci_scalar_albedo")
+        assert -50.0 <= float(stats["minimum"]) <= float(stats["maximum"]) <= 70.0
