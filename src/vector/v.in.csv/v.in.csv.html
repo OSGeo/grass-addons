@@ -6,6 +6,14 @@ The separator for CSV is comma (<code>,</code>) by default,
 but it can be set to any single character such as semicolon (<code>;</code>),
 pipe (<code>|</code>), or tabulator.
 
+<p>
+The output table uses <code>cat</code> for the category and <code>X</code>
+and <code>Y</code> for the coordinates in the project CRS. If an input
+column conflicts with one of these names or another column (ignoring case),
+<em>v.in.csv</em> adds a numeric suffix to keep the original values. For
+example, an input column named <code>cat</code> becomes <code>cat_1</code>,
+or <code>cat_2</code> if <code>cat_1</code> already exists.
+
 <h2>NOTES</h2>
 
 The module requires the "pyproj" Python package to work.

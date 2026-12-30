@@ -76,6 +76,7 @@ import csv
 import re
 import tempfile
 import atexit
+from itertools import count
 
 import grass.script as gs
 
@@ -108,29 +109,17 @@ def get_current_crs():
     return gs.read_command("g.proj", flags="jf")
 
 
-def get_header_from_csv(input_filename, separator):
-    """Get names of columns from the header of a CSV file"""
-    fieldnames = []
-    with open(input_filename) as infile:
-        reader = csv.reader(infile, delimiter=separator)
-        for i, row in enumerate(reader):
-            if i == 0:
-                for col in row:
-                    fieldnames.append(col)
-            else:
-                break
-    return fieldnames
-
-
 def names_to_sql_columns(names, float_names, int_names):
     """Convert list of names to SQL column definition
 
     Creates definition of columns for an SQL statement.
-    Non-compliant names are fixed.
-    The original names are assumed to be unique.
+    Reserve the category and projected coordinate columns, and avoid
+    case-insensitive collisions after converting names to SQL identifiers.
     """
     sql_columns = []
     bad_name_prefix = "col_"
+    used_names = {"cat", "x", "y"}
+    input_names = {name.lower() for name in names}
 
     for name in names:
         if name in float_names:
@@ -142,6 +131,16 @@ def names_to_sql_columns(names, float_names, int_names):
         # Catch and fix SQL non-compliant names.
         old_name = name
         name = make_name_sql_compliant(name, fallback_prefix=bad_name_prefix)
+        if name.lower() in used_names:
+            for suffix in count(1):
+                candidate = f"{name}_{suffix}"
+                if (
+                    candidate.lower() not in used_names
+                    and candidate.lower() not in input_names
+                ):
+                    name = candidate
+                    break
+        used_names.add(name.lower())
         if name != old_name:
             gs.verbose(_("Renaming <{old_name}> to <{name}>").format(**locals()))
         sql_columns.append((name, sql_type))
@@ -195,38 +194,24 @@ def main():
         limit = None
     assert limit is None or limit >= 1, "Check limit option definition"
 
-    fieldnames = get_header_from_csv(input_filename, separator)
-    if "X" not in fieldnames and "Y" not in fieldnames:
-        # If there is X and Y, we will replace is content.
-        fieldnames.extend(["X", "Y"])
-        float_names.extend(["X", "Y"])
-        y_index = len(fieldnames)  # One-based index in v.in.ascii
-        x_index = y_index - 1
-    else:
-        y_index = fieldnames.index("Y") + 1
-        x_index = fieldnames.index("X") + 1
-
     tmp_file = get_tmp_file_name()
 
     with open(input_filename) as infile, open(tmp_file, mode="w") as outfile:
-        reader = csv.DictReader(infile, delimiter=separator)
-        writer = csv.DictWriter(
-            outfile,
-            fieldnames=fieldnames,
-            delimiter=separator,
-            quotechar='"',
-            lineterminator="\n",
-        )
-        writer.writeheader()
-        for i, row in enumerate(reader):
+        reader = csv.reader(infile, delimiter=separator)
+        fieldnames = next(reader)
+        lon_index = fieldnames.index(lon_name)
+        lat_index = fieldnames.index(lat_name)
+        writer = csv.writer(outfile, delimiter=separator, lineterminator="\n")
+        for i, row in enumerate(filter(None, reader)):
             if limit and i >= limit:
                 break
-            lon = float(row[lon_name])
-            lat = float(row[lat_name])
+            lon = float(row[lon_index])
+            lat = float(row[lat_index])
             x, y = transformer.transform(lon, lat)
-            row["X"] = x
-            row["Y"] = y
-            writer.writerow(row)
+            # Pad missing trailing fields so X and Y stay in the last two columns.
+            if len(row) < len(fieldnames):
+                row.extend([None] * (len(fieldnames) - len(row)))
+            writer.writerow([*row, x, y])
 
     sql_columns = names_to_sql_columns(fieldnames, float_names, integer_names)
 
@@ -237,10 +222,9 @@ def main():
         format="point",
         separator=separator,
         text='"',
-        skip=1,
-        columns=sql_columns,
-        x=x_index,
-        y=y_index,
+        columns=f"{sql_columns}, X REAL, Y REAL",
+        x=len(fieldnames) + 1,
+        y=len(fieldnames) + 2,
     )
 
     return 0
