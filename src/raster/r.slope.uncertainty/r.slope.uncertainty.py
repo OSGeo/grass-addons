@@ -142,7 +142,12 @@ def write_dcell_raster(name, array):
 
 
 def compute_slope(elevation, slope, zscale):
-    """Call r.slope.aspect with DCELL degrees output and stable region semantics."""
+    """Call r.slope.aspect with DCELL degrees output and stable region semantics.
+
+    Slope is estimated with Horn's 3x3 weighted finite-difference formula
+    (Horn, 1981; Proceedings of the IEEE 69(1):14-47,
+    doi:10.1109/PROC.1981.11918), as implemented in r.slope.aspect.
+    """
     gs.run_command(
         "r.slope.aspect",
         elevation=elevation,
@@ -314,6 +319,9 @@ def main():
 
             for it in range(1, iterations + 1):
                 # Perturb only valid DEM cells; NULL cells stay NULL (NaN).
+                # Independent zero-mean Gaussian error realizations follow the
+                # Monte Carlo error-propagation scheme of Raaflaub and Collins
+                # (2006; Environmental Modelling & Software 21(5):710-732).
                 with RasterRow(
                     tmp_pert, mode="w", mtype="DCELL", overwrite=True
                 ) as rast:
@@ -329,7 +337,9 @@ def main():
                 gs.verbose("Iteration {}: reading slope <{}>".format(it, tmp_slope))
                 slope = read_dcell_raster(tmp_slope)
 
-                # Welford online update, preserving NULL wherever slope is NULL.
+                # Welford (1962; Technometrics 4(3):419-420) online update of
+                # the sample mean and M2, preserving NULL wherever slope is
+                # NULL.
                 good = ~np.isnan(slope)
                 delta = slope - mean
                 mean_new = mean + np.where(good, delta / it, 0.0)
@@ -361,6 +371,11 @@ def main():
                 },
                 "assumptions": {
                     "error_model": "independent zero-mean Gaussian per cell",
+                    # No spatial correlation of the error. Real DEM errors are
+                    # usually spatially correlated (Hunter and Goodchild, 1997;
+                    # Oksanen and Sarjakoski, 2005), so the results are not a
+                    # worst-case scenario and may under- or overestimate the
+                    # true slope uncertainty.
                     "error_spatial_correlation": "none",
                     "sigma_spatially_constant": True,
                     "slope_algorithm": (

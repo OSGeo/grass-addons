@@ -37,9 +37,29 @@ constant **sigma_z**, and independent errors between cells. The result is a
 *sensitivity assessment under a stated error assumption*, not a report of
 real DEM accuracy and not a statistically valid uncertainty estimate when
 errors are spatially correlated (as they typically are in real DEMs;
-Hunter and Goodchild, 1997; Oksanen and Sarjakoski, 2005). Use
-**seed** for reproducibility; if omitted, the generated seed is recorded in
-the JSON report.
+Hunter and Goodchild, 1997; Oksanen and Sarjakoski, 2005). Because the
+spatial correlation of real DEM errors is ignored, the independent-error
+case must **not** be interpreted as a worst-case scenario: Oksanen and
+Sarjakoski (2005) report the largest slope errors when the autocorrelation
+range of the DEM error approaches the size of the slope calculation window.
+The uncertainty reported here can therefore be either under- or
+overestimated relative to a real, spatially correlated error field; the
+direction depends on the (unknown) correlation structure of the actual DEM
+errors. Use **seed** for reproducibility; if omitted, the generated seed is
+recorded in the JSON report.
+
+**Default iterations:** The default of 100 realizations is a compromise
+between runtime and sampling accuracy: the relative sampling error of the
+estimated standard deviation is about 7% at 100 iterations and about 3% at
+500 iterations (for a normal distribution, the relative standard error of
+the sample standard deviation decreases roughly as `1/sqrt(2*(n-1))`).
+Increase **iterations** for smoother **&lt;prefix&gt;_std** maps at the
+cost of runtime.
+
+**Bias in flat terrain:** In nearly flat terrain the mean slope
+(**&lt;prefix&gt;_mean**) is positively biased: adding zero-mean noise to a
+flat surface creates spurious positive slopes, so the expected value of the
+slope magnitude exceeds the true (zero) slope.
 
 **zscale** is passed unchanged to *r.slope.aspect* to convert elevation
 units to horizontal units; **sigma_z** is expressed in elevation units and
@@ -60,6 +80,7 @@ r.slope.aspect elevation=dem@PERMANENT slope=slope_det format=degrees precision=
 
 - Horn, B. K. P. (1981). Hill Shading and the Reflectance Map.
   *Proceedings of the IEEE*, 69(1):14-47.
+  DOI: 10.1109/PROC.1981.11918.
 - Welford, B. P. (1962). Note on a Method for Calculating Corrected Sums of
   Squares and Products. *Technometrics*, 4(3):419-420.
   DOI: 10.1080/00401706.1962.10490022.
