@@ -121,7 +121,7 @@
 <h3>Short-wave radiation</h3>
 <p><code>r.sun</code> is executed in <b>mode 1</b> (instantaneous irradiance, W/m2) at the specified <code>day</code> and <code>time</code>, using <code>dsm</code> as elevation, slope and aspect derived from <code>dsm</code> by <code>r.slope.aspect</code>, and the land-cover albedo raster (when available) as <code>albedo</code>. Passing slope and aspect avoids the horizontal-surface default (<code>slope_value=0</code>, <code>aspect_value=270</code>), so beam irradiance accounts for slope orientation and ground-reflected irradiance (<code>refl_rad</code>) is computed for the actual terrain geometry. Mode 1 is required because this module maps a specific date/time; mode 2 of <code>r.sun</code> integrates over the entire day and returns Wh/m2/day, which cannot represent a single-hour condition. Terrain and obstacle shadowing is enabled by default in <code>r.sun</code>.</p>
 <h3>Mean radiant temperature</h3>
-<p>The standing human is represented by the six-directional angle factors of Hoppe (1992), Thorsson et al. (2007) and Holmer et al. (2008): 0.22 for each of the four lateral directions (0.88 total), 0.06 upward, and 0.06 downward. The upward directions see a mixture of sky and obstacles according to SVF, lateral directions see obstacle surfaces, and downward directions see the ground:</p>
+<p>The standing human is represented by the six-directional angle factors of Hoppe (1992) and Thorsson et al. (2007): 0.22 for each of the four lateral directions (0.88 total), 0.06 upward, and 0.06 downward. The upward directions see a mixture of sky and obstacles according to SVF, lateral directions see obstacle surfaces, and downward directions see the ground:</p>
 <pre><code>F_sky    = 0.06 * SVF
 F_built  = 0.06 * (1 - SVF) + 0.88
 F_ground = 0.06</code></pre>
@@ -136,7 +136,7 @@ T_sky   = T_aK * eps_sky^(1/4)</code></pre>
           + a_body * (0.28 * I_beam + 0.5 * (I_diff + I_refl))
             / (eps_body * sigma) ]^(1/4)
 MRT   = MRT_K - 273.15</code></pre>
-<p>with <code>a_body = 0.70</code> (short-wave absorptivity) and <code>eps_body = 0.97</code> (long-wave emissivity). The 0.28 factor is the azimuth-averaged projected-area factor of a standing cylinder (Holmer et al. 2008); 0.50 is the effective hemispherical projection factor for diffuse and ground-reflected short-wave radiation.</p>
+<p>with <code>a_body = 0.70</code> (short-wave absorptivity) and <code>eps_body = 0.97</code> (long-wave emissivity). The 0.28 factor is the azimuth-averaged projected-area factor of a standing cylinder (Holmer et al. 2015); 0.50 is the effective hemispherical projection factor for diffuse and ground-reflected short-wave radiation.</p>
 <h3>UTCI and thermal stress classes</h3>
 <p>UTCI is evaluated with the official 6th-order approximation polynomial of Brode et al. (2012), using <code>T_a</code>, <code>MRT</code>, wind speed at 10 m (clamped to the model minimum of 0.5 m/s), and vapour pressure derived from <code>T_a</code> and <code>RH</code>. The polynomial is embedded in the module (211 monomial terms); no external Python package is required. It reproduces <code>pythermalcomfort.models.utci</code> to within floating-point rounding.</p>
 <p>UTCI values are classified into the 10 standard thermal stress levels:</p>
@@ -187,13 +187,13 @@ r.colors map=dutci_trees color=gyr</code></pre>
 <ul>
 <li>Brode, P., Fiala, D., Blazejczyk, K., et al. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). <em>International Journal of Biometeorology</em>, 56, 481-494.</li>
 <li>Brutsaert, W. (1975). On a derivable formula for long-wave radiation from clear skies. <em>Water Resources Research</em>, 11(5), 742-748.</li>
-<li>Holmer, B., Lindberg, F., &amp; Thorsson, S. (2008). A new methodology for calculating mean radiant temperature in outdoor urban environments. <em>Proceedings of the 7th International Conference on Urban Climate (ICUC7)</em>.</li>
-<li>Hoppe, P. (1992). The mean radiant temperature of a subject exposed to the solar radiation - a fundamental problem of outdoor thermal comfort. <em>International Journal of Biometeorology</em>, 36, 149-154.</li>
-<li>ISO 7726 (2001). Ergonomics of the thermal environment - Instruments for measuring physical quantities.</li>
-<li>Thorsson, S., Lindberg, F., Eliasson, I., &amp; Holmer, B. (2007). Modelling the thermal climate in a high-latitude city. <em>International Journal of Climatology</em>, 27, 1181-1197.</li>
+<li>Holmer, B., Lindberg, F., Rayner, D., &amp; Thorsson, S. (2015). How to transform the standing man from a box to a cylinder - a modified methodology to calculate mean radiant temperature in field studies and models. <em>9th International Conference on Urban Climate (ICUC9)</em>, Toulouse, France.</li>
+<li>Hoppe, P. (1992). Ein neues Verfahren zur Bestimmung der mittleren Strahlungstemperatur im Freien. <em>Wetter und Leben</em>, 44, 147-151.</li>
+<li>ISO 7726:1998. Ergonomics of the thermal environment - Instruments for measuring physical quantities (2nd ed.). International Organization for Standardization, Geneva.</li>
+<li>Thorsson, S., Lindberg, F., Eliasson, I., &amp; Holmer, B. (2007). Different methods for estimating the mean radiant temperature in an outdoor urban setting. <em>International Journal of Climatology</em>, 27(14), 1983-1993.</li>
 <li>Zaksek, K., Ostir, K., &amp; Kokalj, Z. (2011). Sky-view factor as a relief visualization technique. <em>Remote Sensing</em>, 3(2), 398-415.</li>
 </ul>
 <h2>AUTHORS</h2>
 <p>r.thermal.comfort contributors</p>
 <h2>LICENSE</h2>
-<p>GPL-2.0-or-later; see the LICENSE file for details.</p>
+<p>GPL-2.0-or-later; see the LICENSE file in the repository root.</p>

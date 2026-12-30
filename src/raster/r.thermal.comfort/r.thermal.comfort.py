@@ -275,7 +275,7 @@ STEFAN_BOLTZMANN = 5.670374419e-8  # W m-2 K-4 (CODATA 2018)
 BODY_ALBEDO = 0.70  # short-wave absorptivity of clothed human / black globe
 BODY_EMISSIVITY = 0.97  # long-wave emissivity of human skin / clothing
 # Six-directional angle factors for a standing person (Hoppe 1992; Thorsson
-# et al. 2007; Holmer et al. 2008): 0.22 per lateral direction, 0.06 up/down.
+# et al. 2007): 0.22 per lateral direction, 0.06 up/down.
 SIX_DIR_LATERAL_WEIGHT = 0.22
 SIX_DIR_VERTICAL_WEIGHT = 0.06
 # Azimuth-averaged projected-area factor of a standing cylinder (0.28) and
@@ -690,11 +690,10 @@ def compute_mrt(
     """Mean radiant temperature [deg C] from six-directional radiation fluxes.
 
     The standing human is represented by the six-directional angle factors of
-    Hoppe (1992), Thorsson et al. (2007) and Holmer et al. (2008): 0.22 for
-    each of the four lateral directions (0.88 total), 0.06 upward, and 0.06
-    downward. The upward directions see a mixture of sky and obstacles
-    according to SVF; lateral directions see obstacle surfaces; downward
-    directions see the ground:
+    Hoppe (1992) and Thorsson et al. (2007): 0.22 for each of the four lateral
+    directions (0.88 total), 0.06 upward, and 0.06 downward. The upward
+    directions see a mixture of sky and obstacles according to SVF; lateral
+    directions see obstacle surfaces; downward directions see the ground:
 
         F_sky    = 0.06 * SVF
         F_built  = 0.06 * (1 - SVF) + 0.88
@@ -709,10 +708,11 @@ def compute_mrt(
                     / (eps_body * sigma) ]^(1/4)
 
     All irradiance inputs are in W m-2. The beam projection factor 0.28 is the
-    azimuth-averaged projected-area factor of a standing cylinder; 0.50 is the
-    effective hemispherical projection factor. Surface temperature T_g uses the
-    supplied LST when available, otherwise the empirical energy-balance
-    estimate. Obstacle surface temperature T_b = Ta + obstacle_factor * (T_g - Ta).
+    azimuth-averaged projected-area factor of a standing cylinder (Holmer et
+    al. 2015); 0.50 is the effective hemispherical projection factor. Surface
+    temperature T_g uses the supplied LST when available, otherwise the
+    empirical energy-balance estimate. Obstacle surface temperature
+    T_b = Ta + obstacle_factor * (T_g - Ta).
     """
     ta = np.asarray(ta, dtype=float)
     svf = np.clip(np.asarray(svf, dtype=float), 0.0, 1.0)

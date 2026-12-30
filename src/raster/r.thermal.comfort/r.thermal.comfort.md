@@ -204,7 +204,7 @@ shadowing is enabled by default in `r.sun`.
 ### Mean radiant temperature
 
 The standing human is represented by the six-directional angle factors of
-Hoppe (1992), Thorsson et al. (2007) and Holmer et al. (2008): 0.22 for each
+Hoppe (1992) and Thorsson et al. (2007): 0.22 for each
 of the four lateral directions (0.88 total), 0.06 upward, and 0.06 downward.
 The upward directions see a mixture of sky and obstacles according to SVF,
 lateral directions see obstacle surfaces, and downward directions see the
@@ -249,7 +249,7 @@ MRT   = MRT_K - 273.15
 
 with `a_body = 0.70` (short-wave absorptivity) and `eps_body = 0.97`
 (long-wave emissivity). The 0.28 factor is the azimuth-averaged
-projected-area factor of a standing cylinder (Holmer et al. 2008); 0.50 is the
+projected-area factor of a standing cylinder (Holmer et al. 2015); 0.50 is the
 effective hemispherical projection factor for diffuse and ground-reflected
 short-wave radiation.
 
@@ -350,17 +350,18 @@ r.colors map=dutci_trees color=gyr
   *International Journal of Biometeorology*, 56, 481-494.
 * Brutsaert, W. (1975). On a derivable formula for long-wave radiation from
   clear skies. *Water Resources Research*, 11(5), 742-748.
-* Holmer, B., Lindberg, F., & Thorsson, S. (2008). A new methodology for
-  calculating mean radiant temperature in outdoor urban environments.
-  *Proceedings of the 7th International Conference on Urban Climate (ICUC7)*.
-* Hoppe, P. (1992). The mean radiant temperature of a subject exposed to the
-  solar radiation - a fundamental problem of outdoor thermal comfort.
-  *International Journal of Biometeorology*, 36, 149-154.
-* ISO 7726 (2001). Ergonomics of the thermal environment - Instruments for
-  measuring physical quantities.
-* Thorsson, S., Lindberg, F., Eliasson, I., & Holmer, B. (2007). Modelling the
-  thermal climate in a high-latitude city. *International Journal of Climatology*,
-  27, 1181-1197.
+* Holmer, B., Lindberg, F., Rayner, D., & Thorsson, S. (2015). How to transform
+  the standing man from a box to a cylinder - a modified methodology to
+  calculate mean radiant temperature in field studies and models. *9th
+  International Conference on Urban Climate (ICUC9)*, Toulouse, France.
+* Hoppe, P. (1992). Ein neues Verfahren zur Bestimmung der mittleren
+  Strahlungstemperatur im Freien. *Wetter und Leben*, 44, 147-151.
+* ISO 7726:1998. Ergonomics of the thermal environment - Instruments for
+  measuring physical quantities (2nd ed.). International Organization for
+  Standardization, Geneva.
+* Thorsson, S., Lindberg, F., Eliasson, I., & Holmer, B. (2007). Different
+  methods for estimating the mean radiant temperature in an outdoor urban
+  setting. *International Journal of Climatology*, 27(14), 1983-1993.
 * Zaksek, K., Ostir, K., & Kokalj, Z. (2011). Sky-view factor as a relief
   visualization technique. *Remote Sensing*, 3(2), 398-415.
 
@@ -370,4 +371,4 @@ r.thermal.comfort contributors
 
 ## LICENSE
 
-GPL-2.0-or-later; see the LICENSE file for details.
+GPL-2.0-or-later; see the LICENSE file in the repository root.
