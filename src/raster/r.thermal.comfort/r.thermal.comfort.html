@@ -1,0 +1,197 @@
+<h2>NAME</h2>
+<p><b>r.thermal.comfort</b> - Computes outdoor thermal comfort (MRT, UTCI) and tree/shade scenario delta UTCI from a DSM and meteorological data.</p>
+<h2>KEYWORDS</h2>
+<p>raster, thermal comfort, UTCI, MRT, urban climate, solar radiation, scenario analysis</p>
+<h2>SYNOPSIS</h2>
+<pre><code>r.thermal.comfort [-c] dsm=name [landcover=name] [lst=name]
+  temperature=float [temperature_map=name] relative_humidity=float
+  [relative_humidity_map=name] wind_speed=float [wind_speed_map=name]
+  date=string time=string output=name [mrt_output=name]
+  [stress_output=name] [svf_output=name] [scenario_trees=name]
+  [tree_height=float] [tree_albedo=float] [tree_lst_reduction=float]
+  [delta_output=name] [shade_output=name] [scenario_utci_output=name]
+  [albedo_table=string] [default_albedo=float] [obstacle_factor=float]
+  [horizon_step=integer] [svf_method=string] [ndir=integer]
+  [maxdistance=float] [bufferzone=float] [linke_value=float]
+  [civil_time=float] [nprocs=integer] [--overwrite] [--help] [--verbose] [--quiet]</code></pre>
+<h2>DESCRIPTION</h2>
+<p><em>r.thermal.comfort</em> is a GRASS GIS native raster module for urban outdoor thermal comfort mapping. Starting from a digital surface model (DSM) containing buildings and tree canopies plus meteorological conditions, it computes:</p>
+<p>1. Terrain/obstacle horizon angles and sky view factor (SVF), 2. Instantaneous short-wave irradiance (beam, diffuse, reflected) with terrain and obstacle shading, 3. Mean radiant temperature (MRT), 4. Universal Thermal Climate Index (UTCI) and its 10-level thermal stress class, 5. Optionally, a tree/shade intervention scenario with delta UTCI (cooling) and newly shaded area.</p>
+<p>The module uses only GRASS GIS core modules (<code>r.horizon</code>, <code>r.sun</code>, <code>r.mapcalc</code>, <code>r.colors</code>, <code>r.info</code>, <code>g.region</code>, <code>g.proj</code>) and NumPy, which ships with GRASS GIS. No additional pip packages are required at runtime.</p>
+<p>The computational region and NULL mask are aligned to <code>dsm</code>; all outputs are clipped to the DSM NULL mask.</p>
+<h2>PARAMETERS</h2>
+<h3>Required</h3>
+<ul>
+<li><b>dsm</b> = <em>name</em> Digital surface model including buildings and tree canopies, in meters. 1-2 m resolution is recommended for street-canyon scale studies.</li>
+</ul>
+<ul>
+<li><b>temperature</b> = <em>float</em> Air temperature at 2 m above ground [deg C]. Can be overridden cell by cell with <code>temperature_map</code>.</li>
+</ul>
+<ul>
+<li><b>relative_humidity</b> = <em>float</em> Relative humidity [%], 5-100. Can be overridden with <code>relative_humidity_map</code>.</li>
+</ul>
+<ul>
+<li><b>wind_speed</b> = <em>float</em> Wind speed at 10 m height [m/s], following the UTCI standard. Can be overridden with <code>wind_speed_map</code>. No CFD is performed; a scalar or raster wind field is prescribed directly.</li>
+</ul>
+<ul>
+<li><b>date</b> = <em>string</em> Analysis date in <code>YYYY-MM-DD</code> format; converted to day of year for <code>r.sun</code>.</li>
+</ul>
+<ul>
+<li><b>time</b> = <em>string</em> Analysis time in <code>HH:MM</code> or decimal hours. By default this is <b>local solar time</b>; set <code>civil_time</code> to interpret it as wall-clock time.</li>
+</ul>
+<ul>
+<li><b>output</b> = <em>name</em> Output continuous UTCI raster [deg C], colored by the 10-level thermal stress palette.</li>
+</ul>
+<h3>Optional inputs</h3>
+<ul>
+<li><b>landcover</b> = <em>name</em> Land cover classification raster providing surface albedo and obstacle temperature weights. See <code>albedo_table</code> and <code>default_albedo</code>.</li>
+</ul>
+<ul>
+<li><b>lst</b> = <em>name</em> Optional land surface temperature raster [deg C], e.g. from <code>i.landsat8.swlst</code>. When omitted, surface temperature is estimated from air temperature and incoming short-wave radiation.</li>
+</ul>
+<ul>
+<li><b>temperature_map</b>, <b>relative_humidity_map</b>, <b>wind_speed_map</b> = <em>name</em> Optional raster fields overriding the corresponding scalar meteorological parameter. NULL cells fall back to the scalar value.</li>
+</ul>
+<ul>
+<li><b>scenario_trees</b> = <em>name</em> Intervention raster where values greater than 0 mark newly planted tree canopies. The scenario raises the DSM by <code>tree_height</code> over these cells, updates their albedo to <code>tree_albedo</code>, and recomputes horizon, SVF, irradiance, MRT and UTCI.</li>
+</ul>
+<ul>
+<li><b>tree_height</b> = <em>float</em> Canopy height added to the DSM in the scenario [m]; default <code>6.0</code>.</li>
+</ul>
+<ul>
+<li><b>tree_albedo</b> = <em>float</em> Albedo assigned to newly planted canopies; default <code>0.18</code>.</li>
+</ul>
+<ul>
+<li><b>tree_lst_reduction</b> = <em>float</em> When <code>lst</code> is supplied, fraction by which the canopy-induced LST excess over air temperature is reduced (0-1); default <code>0.4</code>.</li>
+</ul>
+<ul>
+<li><b>albedo_table</b> = <em>string</em> Land cover class albedo overrides in <code>class=value</code> form, comma separated; ranges such as <code>1-3=0.2</code> are also supported. Default: <code>1=0.15,2=0.12,3=0.25,4=0.18,5=0.06</code> (1 = buildings, 2 = paved, 3 = grass/soil, 4 = tree canopy, 5 = water).</li>
+</ul>
+<ul>
+<li><b>default_albedo</b> = <em>float</em> Albedo for classes not listed in <code>albedo_table</code>; default <code>0.20</code>.</li>
+</ul>
+<ul>
+<li><b>obstacle_factor</b> = <em>float</em> Fraction of the surface-air temperature excess used to approximate the temperature of obstructing surfaces; default <code>0.50</code>. Class 4 (tree canopy) is capped at <code>0.20</code> to reflect evaporative cooling.</li>
+</ul>
+<ul>
+<li><b>horizon_step</b> = <em>integer</em> Angular step [degrees] of <code>r.horizon</code> and SVF integration; must divide 360. Default <code>15</code> (24 directions). Smaller values are more accurate but slower.</li>
+</ul>
+<ul>
+<li><b>svf_method</b> = <em>string</em> <code>horizon</code> (default): compute SVF directly from the <code>r.horizon</code> output maps using the Zaksek et al. (2011) relation, requiring no additional addon. <code>r.skyview</code>: call the <code>r.skyview</code> addon with <code>ndir</code> directions.</li>
+</ul>
+<ul>
+<li><b>ndir</b> = <em>integer</em> Direction count used when <code>svf_method=r.skyview</code>; default <code>16</code>.</li>
+</ul>
+<ul>
+<li><b>maxdistance</b>, <b>bufferzone</b> = <em>float</em> Optional maximum horizon search distance and buffer zone [m] passed to <code>r.horizon</code> (or <code>r.skyview</code> for <code>maxdistance</code>).</li>
+</ul>
+<ul>
+<li><b>linke_value</b> = <em>float</em> Linke atmospheric turbidity coefficient passed to <code>r.sun</code>; default <code>3.0</code>.</li>
+</ul>
+<ul>
+<li><b>civil_time</b> = <em>float</em> Time zone offset [h] passed to <code>r.sun</code>. When omitted, <code>time</code> is treated as local solar time.</li>
+</ul>
+<ul>
+<li><b>nprocs</b> = <em>integer</em> Number of threads for <code>r.horizon</code> and <code>r.sun</code>; <code>0</code> uses the OpenMP default.</li>
+</ul>
+<h3>Optional outputs</h3>
+<ul>
+<li><b>mrt_output</b> = <em>name</em> Mean radiant temperature raster [deg C].</li>
+</ul>
+<ul>
+<li><b>stress_output</b> = <em>name</em> Integer raster with 10 thermal stress classes (1 = extreme cold stress ... 10 = extreme heat stress), colored with the UTCI palette.</li>
+</ul>
+<ul>
+<li><b>svf_output</b> = <em>name</em> Sky view factor raster [0-1].</li>
+</ul>
+<ul>
+<li><b>delta_output</b> = <em>name</em> Scenario cooling raster, <code>UTCI_baseline - UTCI_scenario</code> [deg C]. Positive values indicate cooling. Only written when <code>scenario_trees</code> is given.</li>
+</ul>
+<ul>
+<li><b>shade_output</b> = <em>name</em> Binary raster: 1 where the scenario adds tree canopy or casts new shade (baseline beam irradiance &gt; 1 W/m2 and scenario beam &lt;= 1 W/m2), 0 elsewhere.</li>
+</ul>
+<ul>
+<li><b>scenario_utci_output</b> = <em>name</em> Continuous UTCI raster for the intervention scenario [deg C].</li>
+</ul>
+<h2>METHOD</h2>
+<h3>Sky view factor</h3>
+<p>For each of <code>360 / horizon_step</code> azimuths, <code>r.horizon</code> yields the horizon elevation angle <code>alpha_i</code>. Following Zaksek et al. (2011), the sky view factor is</p>
+<pre><code>SVF = 1 - (1 / N) * sum_i sin^2(alpha_i)</code></pre>
+<p><code>SVF</code> is 1 for an unobstructed horizontal surface and approaches 0 in a deeply enclosed canyon. <code>svf_method=r.skyview</code> uses the addon implementation of the same relation.</p>
+<h3>Short-wave radiation</h3>
+<p><code>r.sun</code> is executed in <b>mode 1</b> (instantaneous irradiance, W/m2) at the specified <code>day</code> and <code>time</code>, using <code>dsm</code> as elevation and the land-cover albedo raster (when available) as <code>albedo</code>. Mode 1 is required because this module maps a specific date/time; mode 2 of <code>r.sun</code> integrates over the entire day and returns Wh/m2/day, which cannot represent a single-hour condition. Terrain and obstacle shadowing is enabled by default in <code>r.sun</code>.</p>
+<h3>Mean radiant temperature</h3>
+<p>The standing human is approximated as a cylinder with an upper hemisphere (sky and obstacles) and a lower hemisphere (ground):</p>
+<pre><code>F_sky    = 0.5 * SVF
+F_built  = 0.5 * (1 - SVF)
+F_ground = 0.5</code></pre>
+<p>Surface temperature <code>T_g</code> is taken from <code>lst</code> if provided; otherwise it is estimated from a simplified surface energy balance:</p>
+<pre><code>T_g = T_a + (a_g * (I_beam + I_diff)) / (5.7 + 3.8 * v + 4 * eps_g * sigma * (T_a + 273.15)^3)</code></pre>
+<p>where <code>a_g</code> is albedo, <code>eps_g = 0.95</code>, <code>v</code> is wind speed [m/s], and <code>sigma = 5.670374419e-8 W m-2 K-4</code>. Obstacle surface temperature is approximated as <code>T_b = T_a + f_obstacle * (T_g - T_a)</code>. Effective sky temperature uses Brutsaert (1975) sky emissivity:</p>
+<pre><code>eps_sky = min(1, 1.24 * (e_a / T_aK)^(1/7))
+T_sky   = T_aK * eps_sky^(1/4)</code></pre>
+<p>with vapour pressure <code>e_a</code> [hPa] derived from <code>T_a</code> and <code>RH</code> using the WMO saturation vapour pressure polynomial.</p>
+<p>Following ISO 7726 and Thorsson et al. (2007), MRT [K] is obtained by combining long-wave view-factor terms and absorbed short-wave radiation:</p>
+<pre><code>MRT_K = [ F_sky * T_sky^4 + F_built * T_b^4 + F_ground * T_g^4
+          + a_body * (0.25 * I_beam + 0.5 * (I_diff + I_refl))
+            / (eps_body * sigma) ]^(1/4)
+MRT   = MRT_K - 273.15</code></pre>
+<p>with <code>a_body = 0.70</code> (short-wave absorptivity) and <code>eps_body = 0.97</code> (long-wave emissivity). The 0.25 and 0.50 factors are the effective human projection factors for beam and hemispherical diffuse/reflected radiation.</p>
+<h3>UTCI and thermal stress classes</h3>
+<p>UTCI is evaluated with the official 6th-order approximation polynomial of Brode et al. (2012), using <code>T_a</code>, <code>MRT</code>, wind speed at 10 m (clamped to the model minimum of 0.5 m/s), and vapour pressure derived from <code>T_a</code> and <code>RH</code>. The polynomial is embedded in the module (211 monomial terms); no external Python package is required. It reproduces <code>pythermalcomfort.models.utci</code> to within floating-point rounding.</p>
+<p>UTCI values are classified into the 10 standard thermal stress levels:</p>
+<table>
+<tr><th>Class</th><th>UTCI range [deg C]</th><th>Stress category</th></tr>
+<tr><td>1</td><td>&lt; -40</td><td>extreme cold stress</td></tr>
+<tr><td>2</td><td>-40 to -27</td><td>very strong cold stress</td></tr>
+<tr><td>3</td><td>-27 to -13</td><td>strong cold stress</td></tr>
+<tr><td>4</td><td>-13 to 0</td><td>moderate cold stress</td></tr>
+<tr><td>5</td><td>0 to 9</td><td>slight cold stress</td></tr>
+<tr><td>6</td><td>9 to 26</td><td>no thermal stress</td></tr>
+<tr><td>7</td><td>26 to 32</td><td>moderate heat stress</td></tr>
+<tr><td>8</td><td>32 to 38</td><td>strong heat stress</td></tr>
+<tr><td>9</td><td>38 to 46</td><td>very strong heat stress</td></tr>
+<tr><td>10</td><td>&gt;= 46</td><td>extreme heat stress</td></tr>
+</table>
+<h3>Scenario simulation</h3>
+<p>When <code>scenario_trees</code> is supplied, a modified DSM is constructed as <code>DSM_scenario = DSM + tree_height * (scenario_trees &gt; 0)</code>. The full radiation and comfort chain is repeated on the modified DSM (and updated albedo/LST). Delta UTCI is defined as <code>UTCI_baseline - UTCI_scenario</code>; positive values represent cooling. The wind field is held constant, so the scenario isolates radiative effects of shading.</p>
+<h2>NOTES</h2>
+<ul>
+<li><b>Applicability domain.</b> The UTCI polynomial is valid for <code>T_a</code> in [-50, 50] deg C, <code>MRT - T_a</code> in [-30, 70] K, wind speed in [0.5, 17] m/s, RH in [5, 100] %, and vapour pressure &lt;= 50 hPa. Cells outside this domain trigger a warning and are extrapolations.</li>
+<li><b>Resolution.</b> Street-canyon applications require 1-2 m DSM data. Coarse DEMs only support regional macro-scale estimates; the view-factor approximation does not resolve sub-grid geometry.</li>
+<li><b>Memory.</b> Raster arrays are read into memory for the current computational region. For large cities, split the analysis into smaller regions with <code>g.region</code> to bound memory use.</li>
+<li><b>Projection.</b> A metric projected location (e.g. UTM, units = meters) is required because <code>r.horizon</code> and <code>r.sun</code> interpret elevations, distances and solar geometry in meters / projected coordinates. Unprojected XY locations and geographic (lat/lon) locations are rejected.</li>
+<li><b>Methodological scope.</b> The MRT model is a simplified view-factor and energy-balance approximation, not a full 3D radiative transfer or CFD solver. For validation, compare against SOLWEIG or micrometeorological measurements on a small benchmark site before policy use.</li>
+<li><b>Units.</b> <code>time</code> is local solar time unless <code>civil_time</code> is specified; <code>wind_speed</code> is defined at 10 m height.</li>
+</ul>
+<h2>EXAMPLES</h2>
+<p>Basic summer afternoon comfort map and stress classes:</p>
+<pre><code>g.region raster=city_dsm
+r.thermal.comfort dsm=city_dsm landcover=lc \
+  temperature=32.5 relative_humidity=60 wind_speed=1.5 \
+  date=2026-07-15 time=14:00 \
+  output=utci_1400 mrt_output=mrt_1400 stress_output=stress_1400</code></pre>
+<p>Baseline plus tree-planting intervention:</p>
+<pre><code>r.thermal.comfort dsm=city_dsm@PERMANENT landcover=lc@PERMANENT \
+  temperature=32.5 relative_humidity=60 wind_speed=1.5 \
+  date=2026-07-15 time=14:00 \
+  output=utci_1400 mrt_output=mrt_1400 \
+  scenario_trees=new_trees@PERMANENT tree_height=7 \
+  delta_output=dutci_trees shade_output=shade_trees</code></pre>
+<p>Interpreting the cooling map:</p>
+<pre><code>r.univar map=dutci_trees
+r.colors map=dutci_trees color=gyr</code></pre>
+<h2>SEE ALSO</h2>
+<p><em>r.bioclim</em>, <em>r.colors</em>, <em>r.horizon</em>, <em>r.mapcalc</em>, <em>r.skyview</em>, <em>r.sun</em></p>
+<h2>REFERENCES</h2>
+<ul>
+<li>Brode, P., Fiala, D., Blazejczyk, K., et al. (2012). Deriving the operational procedure for the Universal Thermal Climate Index (UTCI). <em>International Journal of Biometeorology</em>, 56, 481-494.</li>
+<li>Brutsaert, W. (1975). On a derivable formula for long-wave radiation from clear skies. <em>Water Resources Research</em>, 11(5), 742-748.</li>
+<li>ISO 7726 (2001). Ergonomics of the thermal environment - Instruments for measuring physical quantities.</li>
+<li>Thorsson, S., Lindberg, F., Eliasson, I., &amp; Holmer, B. (2007). Modelling the thermal climate in a high-latitude city. <em>International Journal of Climatology</em>, 27, 1181-1197.</li>
+<li>Zaksek, K., Ostir, K., &amp; Kokalj, Z. (2011). Sky-view factor as a relief visualization technique. <em>Remote Sensing</em>, 3(2), 398-415.</li>
+</ul>
+<h2>AUTHORS</h2>
+<p>r.thermal.comfort contributors</p>
+<h2>LICENSE</h2>
+<p>GPL-2.0-or-later; see the LICENSE file for details.</p>
