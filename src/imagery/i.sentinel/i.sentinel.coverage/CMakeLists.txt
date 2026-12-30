@@ -1,4 +1,4 @@
-project(i.sentinel.coverage)
+project(i.sentinel.coverage LANGUAGES NONE)
 
 include(build_addon)
 

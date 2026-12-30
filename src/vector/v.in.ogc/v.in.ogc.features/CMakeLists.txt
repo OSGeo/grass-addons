@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.in.ogc.features)
+project(v.in.ogc.features LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(r.roughness.vector)
+project(r.roughness.vector LANGUAGES NONE)
 
 include(build_addon)
 

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.in.survey)
+project(v.in.survey LANGUAGES NONE)
 
 include(build_addon)
 

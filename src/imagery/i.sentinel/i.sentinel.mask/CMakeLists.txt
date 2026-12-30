@@ -1,4 +1,4 @@
-project(i.sentinel.mask)
+project(i.sentinel.mask LANGUAGES NONE)
 
 include(build_addon)
 

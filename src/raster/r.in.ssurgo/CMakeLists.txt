@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(r.in.ssurgo)
+project(r.in.ssurgo LANGUAGES NONE)
 
 include(build_addon)
 

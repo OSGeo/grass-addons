@@ -1,4 +1,4 @@
-project(i.hyper.metadata)
+project(i.hyper.metadata LANGUAGES NONE)
 
 include(build_addon)
 

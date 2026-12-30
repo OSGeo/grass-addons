@@ -1,4 +1,4 @@
-project(i.hyper.import)
+project(i.hyper.import LANGUAGES NONE)
 
 include(build_addon)
 

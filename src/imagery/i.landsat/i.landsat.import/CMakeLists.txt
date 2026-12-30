@@ -1,4 +1,4 @@
-project(i.landsat.import)
+project(i.landsat.import LANGUAGES NONE)
 
 include(build_addon)
 

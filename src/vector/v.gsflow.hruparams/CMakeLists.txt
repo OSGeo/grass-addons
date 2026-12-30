@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.gsflow.hruparams)
+project(v.gsflow.hruparams LANGUAGES NONE)
 
 include(build_addon)
 
