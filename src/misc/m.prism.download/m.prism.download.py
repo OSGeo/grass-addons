@@ -56,7 +56,7 @@ import sys
 import os
 import ftplib
 import re
-import datetime
+import datetime as dt
 import grass.script as gs
 from grass.script.utils import separator
 
@@ -207,7 +207,7 @@ def show_datasets(sep):
 
 
 def parse_dates(start_date, end_date):
-    today = datetime.date.today()
+    today = dt.date.today()
     today_y = today.year
     today_m = today.month
     today_d = today.day

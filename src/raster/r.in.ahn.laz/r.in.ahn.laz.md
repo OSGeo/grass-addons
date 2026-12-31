@@ -138,7 +138,7 @@ gs.run_command(
     output=OUTPUT,
     method="mean",
     resolution=0.5,
-    class_filter="2", 
+    class_filter="2",
     flags="o",
 )
 ```
@@ -213,13 +213,15 @@ polluting the mapset: user script `chm.py`:
 ```python
 SUFFIXES = ["_chm"]
 
-# Intermediate DTM (ground points, class 2). 
+# Intermediate DTM (ground points, class 2).
 # These are not in SUFFIXES, so they will beremoved
 # after this tile.
 gs.run_command(
     "r.in.pdal",
-    input=LAZ, output=OUTPUT + "_dtm",
-    method="mean", resolution=0.5,
+    input=LAZ,
+    output=OUTPUT + "_dtm",
+    method="mean",
+    resolution=0.5,
     class_filter="2",
     flags="o",
 )
@@ -227,13 +229,15 @@ gs.run_command(
 # Intermediate DSM (first returns, highest surface). Also not in SUFFIXES.
 gs.run_command(
     "r.in.pdal",
-    input=LAZ, output=OUTPUT + "_dsm",
-    method="max", resolution=0.5,
+    input=LAZ,
+    output=OUTPUT + "_dsm",
+    method="max",
+    resolution=0.5,
     return_filter="first",
     flags="o",
 )
 
-# Final output is the Canopy Height Model = DSM - DTM. 
+# Final output is the Canopy Height Model = DSM - DTM.
 gs.mapcalc(
     f"{OUTPUT}_chm = max(0.0, {OUTPUT}_dsm - {OUTPUT}_dtm)",
 )
