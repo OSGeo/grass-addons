@@ -11,7 +11,7 @@ raster, thermal comfort, UTCI, MRT, urban climate, solar radiation, scenario ana
 
 ## SYNOPSIS
 
-```
+```bash
 r.thermal.comfort [-c] dsm=name [landcover=name] [lst=name]
   temperature=float [temperature_map=name] relative_humidity=float
   [relative_humidity_map=name] wind_speed=float [wind_speed_map=name]
@@ -180,7 +180,7 @@ For each of `360 / horizon_step` azimuths, `r.horizon` yields the horizon
 elevation angle `gamma_i`. Following Zaksek et al. (2011, Eq. 4), the sky view
 factor is
 
-```
+```text
 SVF = 1 - (1 / N) * sum_i sin(max(gamma_i, 0))
 ```
 
@@ -213,7 +213,7 @@ The upward directions see a mixture of sky and obstacles according to SVF,
 lateral directions see obstacle surfaces, and downward directions see the
 ground:
 
-```
+```text
 F_sky    = 0.06 * SVF
 F_built  = 0.06 * (1 - SVF) + 0.88
 F_ground = 0.06
@@ -222,7 +222,7 @@ F_ground = 0.06
 Surface temperature `T_g` is taken from `lst` if provided; otherwise it is
 estimated from a simplified surface energy balance:
 
-```
+```text
 T_g = T_a + ((1 - a_g) * (I_beam + I_diff)) / (5.7 + 3.8 * v + 4 * eps_g * sigma * (T_a + 273.15)^3)
 ```
 
@@ -233,7 +233,7 @@ surface, not an incoming load on it. `eps_g = 0.95`, `v` is wind speed [m/s], an
 approximated as `T_b = T_a + f_obstacle * (T_g - T_a)`. Effective sky
 temperature uses Brutsaert (1975) sky emissivity:
 
-```
+```text
 eps_sky = min(1, 1.24 * (e_a / T_aK)^(1/7))
 T_sky   = T_aK * eps_sky^(1/4)
 ```
@@ -244,7 +244,7 @@ saturation vapour pressure polynomial.
 Following ISO 7726 and Thorsson et al. (2007), MRT [K] is obtained by
 combining long-wave view-factor terms and absorbed short-wave radiation:
 
-```
+```text
 MRT_K = [ F_sky * T_sky^4 + F_built * T_b^4 + F_ground * T_g^4
           + a_body * (0.28 * I_beam + 0.5 * (I_diff + I_refl))
             / (eps_body * sigma) ]^(1/4)
@@ -317,7 +317,7 @@ radiative effects of shading.
 
 Basic summer afternoon comfort map and stress classes:
 
-```
+```bash
 g.region raster=city_dsm
 r.thermal.comfort dsm=city_dsm landcover=lc \
   temperature=32.5 relative_humidity=60 wind_speed=1.5 \
@@ -327,7 +327,7 @@ r.thermal.comfort dsm=city_dsm landcover=lc \
 
 Baseline plus tree-planting intervention:
 
-```
+```bash
 r.thermal.comfort dsm=city_dsm@PERMANENT landcover=lc@PERMANENT \
   temperature=32.5 relative_humidity=60 wind_speed=1.5 \
   date=2026-07-15 time=14:00 \
@@ -338,7 +338,7 @@ r.thermal.comfort dsm=city_dsm@PERMANENT landcover=lc@PERMANENT \
 
 Interpreting the cooling map:
 
-```
+```bash
 r.univar map=dutci_trees
 r.colors map=dutci_trees color=gyr
 ```

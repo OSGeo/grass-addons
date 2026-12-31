@@ -982,15 +982,22 @@ def compute_radiation(
         "linke_value": linke_value,
         "overwrite": True,
     }
-    if nprocs > 0:
-        kwargs["nprocs"] = nprocs
     if albedo_map:
         kwargs["albedo"] = albedo_map
     else:
         kwargs["albedo_value"] = float(albedo_value)
     if civil_time is not None:
         kwargs["civil_time"] = civil_time
-    gs.run_command("r.sun", **kwargs)
+    if nprocs > 0:
+        from grass.exceptions import CalledModuleError
+
+        try:
+            gs.run_command("r.sun", **{**kwargs, "nprocs": nprocs})
+        except CalledModuleError:
+            # GRASS 8.6+ renamed r.sun's nprocs option to npartitions.
+            gs.run_command("r.sun", **{**kwargs, "npartitions": nprocs})
+    else:
+        gs.run_command("r.sun", **kwargs)
     return read_raster(beam), read_raster(diff), read_raster(refl)
 
 

@@ -412,10 +412,22 @@ class TestGrassChainMock(unittest.TestCase):
 
 def _stats(tools, name):
     """Return r.univar -g key/value statistics for a raster."""
-    output = tools.r_univar(map=name, flags="g").stdout
-    return dict(
+    output = tools.r_univar(map=name, flags="g").text
+    stats = dict(
         line.strip().split("=", 1) for line in output.splitlines() if "=" in line
     )
+    # GRASS versions differ between min/max and minimum/maximum in -g output.
+    for short, long in (("min", "minimum"), ("max", "maximum")):
+        if short in stats and long not in stats:
+            stats[long] = stats[short]
+    return stats
+
+
+def _assert_raster_exists(session, name):
+    """Check that a raster map was created in the active GRASS session."""
+    import grass.script as gs
+
+    assert gs.find_file(name, element="cell", env=session.env)["file"], name
 
 
 def test_baseline_and_scenario(comfort_session):
@@ -450,7 +462,7 @@ def test_baseline_and_scenario(comfort_session):
             "shade_trees",
             "utci_trees",
         ):
-            assert tools.g_find(name, flags="l").stdout.strip() == name
+            _assert_raster_exists(comfort_session, name)
 
         assert float(_stats(tools, "svf")["maximum"]) <= 1.0
         assert float(_stats(tools, "dutci_trees")["maximum"]) > 0.0
@@ -475,9 +487,6 @@ def test_no_landcover_albedo_value(comfort_session):
             output="utci_scalar_albedo",
             default_albedo="0.35",
         )
-        assert (
-            tools.g_find("utci_scalar_albedo", flags="l").stdout.strip()
-            == "utci_scalar_albedo"
-        )
+        _assert_raster_exists(comfort_session, "utci_scalar_albedo")
         stats = _stats(tools, "utci_scalar_albedo")
         assert -50.0 <= float(stats["minimum"]) <= float(stats["maximum"]) <= 70.0
