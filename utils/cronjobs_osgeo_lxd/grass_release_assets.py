@@ -32,7 +32,7 @@ Called from fetch_release_source.sh.
 """
 
 import argparse
-import datetime
+import datetime as dt
 import http.client
 import json
 import re
@@ -84,7 +84,7 @@ def release_files(releases, since):
         match = VERSION.fullmatch(tag)
         if not match or release["draft"] or not release.get("published_at"):
             continue
-        published = datetime.date.fromisoformat(release["published_at"][:10])
+        published = dt.date.fromisoformat(release["published_at"][:10])
         if published < since:
             continue
         if not created_by_ci(release, "author"):
@@ -121,7 +121,7 @@ def main():
     parser.add_argument(
         "--since",
         default=SINCE,
-        type=datetime.date.fromisoformat,
+        type=dt.date.fromisoformat,
         help=f"ignore releases published before this date (default: {SINCE})",
     )
     args = parser.parse_args()

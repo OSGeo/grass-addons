@@ -280,7 +280,7 @@
 # %end
 
 import os
-import datetime
+import datetime as dt
 import atexit
 from multiprocessing import Process
 
@@ -490,7 +490,7 @@ def frange2(x, y, step):
         i += 1
 
 
-def format_grass_time(dt):
+def format_grass_time(timestamp):
     """!Format datetime object to grass timestamps.
     Copied from temporal framework to use thsi script also in GRASS 6.
     """
@@ -511,12 +511,12 @@ def format_grass_time(dt):
         "dec",
     ]
     return "%.2i %s %.4i %.2i:%.2i:%.2i" % (
-        dt.day,
-        month_names[dt.month],
-        dt.year,
-        dt.hour,
-        dt.minute,
-        dt.second,
+        timestamp.day,
+        month_names[timestamp.month],
+        timestamp.year,
+        timestamp.hour,
+        timestamp.minute,
+        timestamp.second,
     )
 
 
@@ -530,10 +530,10 @@ def sum_maps(sum_, basename, suffixes):
 
 def get_raster_from_strds(year, day, time, strds):
     """Return a raster map for certain date and time from a strds"""
-    dt = datetime.datetime(year, 1, 1)
-    dt += datetime.timedelta(days=day - 1) + datetime.timedelta(hours=time)
+    timestamp = dt.datetime(year, 1, 1)
+    timestamp += dt.timedelta(days=day - 1) + dt.timedelta(hours=time)
     where = "start_time <= '{t}' AND end_time >= '{t}'".format(
-        t=dt.strftime("%Y-%m-%d %H:%M")
+        t=timestamp.strftime("%Y-%m-%d %H:%M")
     )
     try:
         raster = gs.read_command(
@@ -549,7 +549,7 @@ def get_raster_from_strds(year, day, time, strds):
     except CalledModuleError:
         gs.warning(
             "No raster found for {t} in dataset {s}".format(
-                t=dt.strftime("%Y-%m-%d %H:%M"), s=strds
+                t=timestamp.strftime("%Y-%m-%d %H:%M"), s=strds
             )
         )
         return None
@@ -890,12 +890,12 @@ def main():
         if mode2:
             start_time += 0.5 * time_step
         absolute_time = (
-            datetime.datetime(year, 1, 1)
-            + datetime.timedelta(days=day - 1)
-            + datetime.timedelta(hours=start_time)
+            dt.datetime(year, 1, 1)
+            + dt.timedelta(days=day - 1)
+            + dt.timedelta(hours=start_time)
         )
         start = absolute_time.strftime("%Y-%m-%d %H:%M:%S")
-        step = datetime.timedelta(hours=time_step)
+        step = dt.timedelta(hours=time_step)
         step = "%d seconds" % step.seconds
 
         if beam_rad_basename_user:
@@ -966,11 +966,9 @@ def main():
             )
 
     else:
-        absolute_time = datetime.datetime(year, 1, 1) + datetime.timedelta(days=day - 1)
+        absolute_time = dt.datetime(year, 1, 1) + dt.timedelta(days=day - 1)
         for i, time in enumerate(times):
-            grass_time = format_grass_time(
-                absolute_time + datetime.timedelta(hours=time)
-            )
+            grass_time = format_grass_time(absolute_time + dt.timedelta(hours=time))
             if beam_rad_basename_user:
                 set_time_stamp(
                     beam_rad_basename_user + suffixes_all[i], time=grass_time

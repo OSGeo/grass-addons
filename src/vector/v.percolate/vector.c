@@ -156,8 +156,8 @@ long int read_input_vector(char *input_name, char *input_field)
 
     if (doName) {
         db_free_string(&attributeString);
+        db_close_database_shutdown_driver(Driver);
     }
-    db_close_database_shutdown_driver(Driver);
     Vect_close(&V_points);
 
     G_message(_("\nLoaded %ld points from <%s>"), numpoints, input_name);
