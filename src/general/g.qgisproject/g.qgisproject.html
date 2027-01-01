@@ -1,0 +1,59 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>g.qgisproject</em> converts whole projects between QGIS and GRASS GIS.
+It reads a QGIS project (<tt>.qgs</tt> or <tt>.qgz</tt>) and writes a GRASS
+workspace (<tt>.gxw</tt>), or reads a workspace and writes a QGIS project.
+Unlike the GRASS provider in QGIS, which opens single maps, this module works
+at project level: layer tree, drawing order, datasource references and
+symbology are handled in one pass.</p>
+
+<p>Style semantics are mapped explicitly: single, categorized, graduated and
+rule-based vector renderers become several <tt>d.vect</tt> layers with
+<tt>where</tt> conditions (and matching colours, symbols and sizes), while
+raster colour ramps become <tt>r.colors</tt> rules written as sidecar files.
+QGIS 2.x/3.x renderers and GRASS 7/8 workspace generations are normalized,
+and each layer is reported with its fidelity (<tt>exact</tt>, <tt>partial</tt>
+or <tt>link</tt>) plus any GRASS command that still has to be executed.</p>
+
+<h2>NOTES</h2>
+
+<p>The module is pure Python and uses only the Python standard library plus
+<tt>grass.script</tt>. It does <b>not</b> require PyQGIS or a QGIS installation;
+the generated <tt>.qgs</tt> is meant to be opened in QGIS afterwards. Maps are
+linked, not copied: the target GRASS database/location/mapset must already
+contain the maps referenced by the source project.</p>
+
+<p>Run <tt>g.qgisproject --help</tt> for the full list of options. Use
+<tt>action=diagnose</tt> to inspect version compatibility before converting.
+The commands printed in the report (for example <tt>r.colors rules=...</tt>)
+refer to sidecar files next to the <tt>.gxw</tt>; the module prints them as
+absolute paths so they can be executed from any working directory.</p>
+
+<h2>EXAMPLES</h2>
+
+<div class="code"><pre>
+# QGIS project to GRASS workspace (uses the current GRASS session)
+g.qgisproject action=to-grass qgs=project.qgz gxw=project.gxw
+
+# Explicit target session
+g.qgisproject action=to-grass qgs=project.qgs gxw=project.gxw \
+  database=/grassdata location=nc_spm_08 mapset=PERMANENT
+
+# GRASS workspace back to a QGIS project, restoring colour rules
+g.qgisproject action=to-qgis gxw=project.gxw qgs=back.qgs \
+  sidecars=project.colors
+
+# Inspect compatibility diagnostics
+g.qgisproject action=diagnose qgs=project.qgs
+</pre></div>
+
+<h2>SEE ALSO</h2>
+
+<p><em><a href="g.extension.html">g.extension</a></em>,
+<em><a href="d.vect.html">d.vect</a></em>,
+<em><a href="d.rast.html">d.rast</a></em>,
+<em><a href="r.colors.html">r.colors</a></em></p>
+
+<h2>AUTHOR</h2>
+
+<p>g.qgisproject contributors</p>
