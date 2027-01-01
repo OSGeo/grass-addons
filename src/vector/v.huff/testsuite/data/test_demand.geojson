@@ -1,0 +1,44 @@
+{
+  "features": [
+    {
+      "properties": {
+        "pop": 1200
+      },
+      "geometry": {
+        "coordinates": [
+          118.95,
+          42.26
+        ],
+        "type": "Point"
+      },
+      "type": "Feature"
+    },
+    {
+      "properties": {
+        "pop": 1500
+      },
+      "geometry": {
+        "coordinates": [
+          118.97,
+          42.265
+        ],
+        "type": "Point"
+      },
+      "type": "Feature"
+    },
+    {
+      "properties": {
+        "pop": 900
+      },
+      "geometry": {
+        "coordinates": [
+          118.99,
+          42.27
+        ],
+        "type": "Point"
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}
