@@ -77,9 +77,6 @@
 
    TO DO
 
-   Ought to be possible to run without specifying id (currently segfaults
-   so id has been made a required parameter).
-
    Clean code architecture, Specifically, standardise whether to pass
    nodeList, edgeList and groupsList as arguments, or as global
    variables.
@@ -159,7 +156,7 @@ int main(int argc, char *argv[])
     input_id->answer = "";
     input_id->label = _("Name of field in input map which contains ID");
     input_id->guisection = _("Input vector points");
-    input_id->required = YES;
+    input_id->required = NO;
 
     input_type = G_define_standard_option(G_OPT_V_TYPE);
     input_type->key = "type";

@@ -382,7 +382,7 @@ COPYRIGHT: (C) 2016 Brendan Harmon and the GRASS Development Team
 import sys
 import atexit
 import csv
-import datetime
+import datetime as dt
 import grass.script as gs
 from grass.exceptions import CalledModuleError
 
@@ -643,10 +643,10 @@ class Evolution:
         hours = int(self.start[11:13])
         minutes = int(self.start[14:16])
         seconds = int(self.start[17:19])
-        time = datetime.datetime(year, month, day, hours, minutes, seconds)
+        time = dt.datetime(year, month, day, hours, minutes, seconds)
 
         # advance time
-        time = time + datetime.timedelta(minutes=self.rain_interval)
+        time = time + dt.timedelta(minutes=self.rain_interval)
         time = time.isoformat(" ")
 
         # timestamp
