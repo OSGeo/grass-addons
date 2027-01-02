@@ -249,12 +249,16 @@ def test_risk_raster_output(xy_session):
         "-s",
     )
     assert "Risk raster <GDET_RISK>" in proc.stderr
-    stats = gs.parse_command("r.univar", map="GDET_RISK", flags="g", env=session_env(xy_session))
+    stats = gs.parse_command(
+        "r.univar", map="GDET_RISK", flags="g", env=session_env(xy_session)
+    )
     assert float(stats["min"]) == pytest.approx(8.5)
     assert float(stats["max"]) == pytest.approx(13.5)
     assert float(stats["mean"]) == pytest.approx(11.0)
 
-    gs.mapcalc("Y_NULL = if(row() == 1 && col() == 1, null(), Y)", env=session_env(xy_session))
+    gs.mapcalc(
+        "Y_NULL = if(row() == 1 && col() == 1, null(), Y)", env=session_env(xy_session)
+    )
     run_module(
         xy_session,
         "response=Y_NULL",
@@ -289,7 +293,13 @@ def test_mask_is_respected(xy_session):
         assert item["layers"] == 1
         assert item["q"] == pytest.approx(0.0)
     finally:
-        gs.run_command("g.remove", flags="f", type="raster", name="MASK", env=session_env(xy_session))
+        gs.run_command(
+            "g.remove",
+            flags="f",
+            type="raster",
+            name="MASK",
+            env=session_env(xy_session),
+        )
 
 
 def test_output_file_and_overwrite_protection(xy_session, tmp_path):
