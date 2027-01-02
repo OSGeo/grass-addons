@@ -105,6 +105,7 @@ jobs:
             netcdf-devel
             proj-devel
             python3-core
+            python3-gdal
             python3-jupyter
             python3-matplotlib
             python3-numpy
@@ -199,6 +200,33 @@ jobs:
               "grass_ref=${GRASS_REF}" \
               "grass_commit=${GRASS_COMMIT}" \
               "arch=${arch}"
+
+      - name: Run pytest tests
+        timeout-minutes: 20
+        shell: msys2 {0}
+        run: |
+          WORKSPACE="$(cygpath -u $GITHUB_WORKSPACE)"
+          GRASS_DIR=/c/OSGeo4W/apps/grass/grass${GRASS_VER}
+          ADDONS="${WORKSPACE}/addons-installed"
+          PYTHON=/c/OSGeo4W/apps/Python312/python.exe
+
+          export PYTHONHOME=/c/OSGeo4W/apps/Python312
+          PATH="${GRASS_DIR}/bin:${GRASS_DIR}/lib:${ADDONS}/bin:${ADDONS}/scripts"
+          export PATH="${PATH}:/c/OSGeo4W/bin:/usr/bin:/mingw64/bin"
+
+          "$PYTHON" -m pip install -r grass-addons/.github/workflows/requirements.txt
+
+          # Windows Python needs Windows-style paths (no grass command here).
+          export GISBASE="$(cygpath -w "$GRASS_DIR")"
+          export PYTHONPATH="$(cygpath -w "${GRASS_DIR}/etc/python")"
+          # GDAL and PROJ cannot find their data files here (e.g. osmconf.ini).
+          export GDAL_DATA="$(cygpath -w /c/OSGeo4W/apps/gdal/share/gdal)"
+          export PROJ_DATA="$(cygpath -w /c/OSGeo4W/share/proj)"
+
+          "$PYTHON" grass-addons/.github/workflows/windows_addons_test.py \
+              "$(cygpath -w "${WORKSPACE}/addons")" \
+              grass-addons/src \
+              "$(cygpath -w "$ADDONS")"
 
       - name: Make GRASS Addons available
         if: ${{ always() }}
@@ -297,6 +325,14 @@ jobs:
               addons \
               "grass_version=${version}" \
               "platform=conda-$(conda config --show subdir | cut -d ' ' -f 2)"
+
+      - name: Run pytest tests
+        if: ${{ steps.available.outputs.found == 'true' }}
+        timeout-minutes: 20
+        shell: bash
+        run: >-
+          cmd //C "grass-addons\\.github\\workflows\\conda_addons_test.bat"
+          grass addons grass-addons\\src addons-installed
 
       - name: Make GRASS Addons available
         if: ${{ always() && steps.available.outputs.found == 'true' }}
