@@ -5,6 +5,12 @@ vector map as points with attributes. The separator for CSV is comma
 (`,`) by default, but it can be set to any single character such as
 semicolon (`;`), pipe (`|`), or tabulator.
 
+The output table uses `cat` for the category and `X` and `Y` for the
+coordinates in the project CRS. If an input column conflicts with one of
+these names or another column (ignoring case), *v.in.csv* adds a numeric
+suffix to keep the original values. For example, an input column named
+`cat` becomes `cat_1`, or `cat_2` if `cat_1` already exists.
+
 ## REQUIREMENTS
 
 The module requires [PROJ](https://proj.org/en/stable/) and the
