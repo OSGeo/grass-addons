@@ -65,21 +65,31 @@ following methods: <code>quantile</code>, <code>equal</code>,
 separated by a pipe, for example
 <code>breaks="10;20;30|0.4;0.8"</code>.
 
-The default <b>method</b>=<code>auto</code> implements the optimal-parameter
-Geodetector approach: for every candidate method and class count from
-<code>2</code> to <b>classes</b>, it evaluates the resulting q-statistic and
-selects the stratification minimizing a parsimony score
+The default <b>method</b>=<code>auto</code> searches over <code>quantile</code>,
+<code>equal</code>, <code>natural</code>, and <code>geometric</code>
+discretizations (<code>geometric</code> only for strictly positive values)
+with class counts from <code>2</code> to <code>min(classes, 20)</code>, plus
+the original categories for integer factors with at most <b>classes</b>
+distinct values. For each candidate it evaluates q on the same co-valid
+cells and selects the stratification minimizing a BIC-like parsimony score
 
 <div class="code"><pre>
 score = N * ln(1 - q) + L * ln(N)
 </pre></div>
 
-where <em>L</em> is the number of strata. Integer factors with at most
-<b>classes</b> distinct categories are also evaluated without
-discretization. This score balances explanatory gain against model
-complexity and reduces the risk of overfitting from excessive classes.
-Automatic selection requires one raster scan per candidate; use an explicit
-method to reduce runtime on large rasters.
+where <em>L</em> is the number of strata. Under a Gaussian equal-variance
+stratum-means model, <code>N * ln(1 - q)</code> equals minus twice the
+maximized log-likelihood up to a constant independent of the stratification,
+because <code>1 - q = SSW / SST</code> and <em>SST</em> is fixed. Adding
+<code>L * ln(N)</code> is the Bayesian information criterion penalty for
+the <em>L</em> stratum means. Unlike the maximum-q criterion of the
+optimal-parameter Geodetector (OPGD) of Song et al. (2020), this penalty
+discourages excessive strata, which would otherwise drive q towards 1 by
+overfitting. The penalty counts stratum means only, not the discretization
+breakpoints, and any candidate with a stratum smaller than
+<b>min_strata_n</b> is skipped. Automatic selection requires one raster
+scan per candidate; use an explicit method to reduce runtime on large
+rasters.
 
 Breakpoints are derived from a fixed-seed reservoir sample of at most
 <code>100000</code> cells; the Fisher-Jenks method uses at most
@@ -106,6 +116,13 @@ remains stable;</li>
 <li><code>none</code>: no p-value is computed.</li>
 </ul>
 
+The <code>noncentral</code> option follows Eq. (3) of Wang and Xu (2017)
+with the non-centrality parameter estimated from the observed q. Since
+q = 0 implies lambda = 0, it does not test the null hypothesis of no
+explanatory power (which is <code>central</code>, the default); it
+reproduces the non-central F formulation used in the Geodetector
+literature.
+
 Risk detector comparisons use Welch's two-sided t-test with
 Welch-Satterthwaite degrees of freedom. Parameter <b>padjust</b> applies
 <code>holm</code> (default), <code>bonferroni</code>, or <code>none</code>
@@ -121,7 +138,7 @@ Wang and Xu (2017), comparing <code>q(X1 and X2)</code> with
 <code>q1 + q2</code>: <code>nonlinear weaken</code>,
 <code>single-factor nonlinear weaken</code>, <code>independent</code>,
 <code>bi-factor enhance</code>, and <code>nonlinear enhance</code>.
-Comparisons use a relative tolerance of <code>1e-9</code>; boundary cases
+Comparisons use an absolute tolerance of <code>1e-9</code>; boundary cases
 are marked with <code>boundary=True</code> in CSV/JSON output.
 
 <h3>Output and risk raster</h3>
@@ -196,12 +213,11 @@ are classified as <code>independent</code>.
 <li>Wang, J., Xu, C. (2017). Geodetector: Principle and prospective.
 <em>Acta Geographica Sinica</em>, 72(1), 116-134.
 DOI: 10.11821/dlxb201701010</li>
-<li>Wang, J., Christakos, G., Hu, M. (2010). Modeling spatial means of
-surfaces with stratified non-homogeneity. <em>International Journal of
-Geographical Information Science</em>, 24(11), 1609-1624.</li>
-<li>Xu, C., Wang, J. (2016). Modeling temporal and spatial variations of
-house prices with spatial stratification heterogeneity. In:
-<em>Progress of Geoinformatics</em>.</li>
+<li>Song, Y., Wang, J., Ge, Y., Xu, C. (2020). An optimal parameters-based
+geographical detector model enhances geographic characteristics of
+explanatory variables for spatial heterogeneity analysis: cases with
+different types of spatial data. <em>GIScience &amp; Remote Sensing</em>,
+57(5), 593-610. DOI: 10.1080/15481603.2020.1760434</li>
 </ul>
 
 <h2>SEE ALSO</h2>
