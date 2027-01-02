@@ -8,6 +8,8 @@
 #               Advisor: Wang Dehui (王德辉)
 # PURPOSE:      Browse, preview and export GRASS native ASCII/SVG symbol catalogue
 # COPYRIGHT:    (C) 2026 Xu Jian
+# SPDX-FileCopyrightText: 2026 Xu Jian
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # This program is free software under the GNU General Public
 # License (>=v2). Read the file COPYING that comes with GRASS
@@ -57,7 +59,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import d_style_core as core
 except ImportError:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    _gisbase = os.environ.get("GISBASE")
+    for _candidate in (
+        os.path.join(_root, "etc", "d.style.symbol"),
+        os.path.join(_gisbase, "etc", "d.style.symbol") if _gisbase else None,
+        _root,
+    ):
+        if _candidate and os.path.isdir(_candidate):
+            sys.path.insert(0, _candidate)
+            break
     import d_style_core as core
 
 try:
@@ -100,7 +111,7 @@ def main():
         pat = options["pattern"].lower()
         symbols = [s for s in symbols if pat in s.lower()]
 
-    if flags["l"] or (not options["output"] and not options["preview"]):
+    if flags.get("l") or (not options["output"] and not options["preview"]):
         for sym in symbols:
             gs.message(sym)
         gs.message("Total: %d symbol(s)" % len(symbols))

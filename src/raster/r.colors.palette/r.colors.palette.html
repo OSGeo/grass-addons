@@ -26,14 +26,14 @@ GRASS native display modules. It does not modify the GRASS core, display driver,
 
 ## SEE ALSO
 
-*[d.vect](https://grass.osgeo.org/grass-stable/manuals/d.vect.html)*,
-*[d.rast](https://grass.osgeo.org/grass-stable/manuals/d.rast.html)*,
+*[d.labels](https://grass.osgeo.org/grass-stable/manuals/d.labels.html)*,
 *[d.legend](https://grass.osgeo.org/grass-stable/manuals/d.legend.html)*,
 *[d.legend.vect](https://grass.osgeo.org/grass-stable/manuals/d.legend.vect.html)*,
- *[v.label.sa](https://grass.osgeo.org/grass-stable/manuals/v.label.sa.html)*,
-*[d.labels](https://grass.osgeo.org/grass-stable/manuals/d.labels.html)*,
+*[d.rast](https://grass.osgeo.org/grass-stable/manuals/d.rast.html)*,
+*[d.vect](https://grass.osgeo.org/grass-stable/manuals/d.vect.html)*,
+*[g.extension](https://grass.osgeo.org/grass-stable/manuals/g.extension.html)*,
 *[r.colors](https://grass.osgeo.org/grass-stable/manuals/r.colors.html)*,
-*[g.extension](https://grass.osgeo.org/grass-stable/manuals/g.extension.html)*
+*[v.label.sa](https://grass.osgeo.org/grass-stable/manuals/v.label.sa.html)*
 
 ## AUTHOR
 

@@ -8,6 +8,8 @@
 #               Advisor: Wang Dehui (王德辉)
 # PURPOSE:      Generate colour palettes and export r.colors rules, CPT, GPL, QML or HTML preview
 # COPYRIGHT:    (C) 2026 Xu Jian
+# SPDX-FileCopyrightText: 2026 Xu Jian
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # This program is free software under the GNU General Public
 # License (>=v2). Read the file COPYING that comes with GRASS
@@ -88,7 +90,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import d_style_core as core
 except ImportError:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    _gisbase = os.environ.get("GISBASE")
+    for _candidate in (
+        os.path.join(_root, "etc", "r.colors.palette"),
+        os.path.join(_gisbase, "etc", "r.colors.palette") if _gisbase else None,
+        _root,
+    ):
+        if _candidate and os.path.isdir(_candidate):
+            sys.path.insert(0, _candidate)
+            break
     import d_style_core as core
 
 try:
@@ -106,14 +117,19 @@ def main():
         name=options["palette"],
         hex_colors=hex_colors,
         n=int(options["n"]) if options["n"] else 7,
-        reverse=bool(flags["r"]),
+        reverse=bool(flags.get("r")),
     )
-    if flags["p"] or not options["output"]:
+    if flags.get("p") or not options["output"]:
         for i, col in enumerate(colors):
             gs.message("%d: %s" % (i, col))
 
-    vmin = float(options["min"])
-    vmax = float(options["max"])
+    try:
+        vmin = float(options.get("min") or 0)
+        vmax = float(options.get("max") or 100)
+    except (TypeError, ValueError) as exc:
+        if gs is not None:
+            gs.fatal("Invalid min/max value: %s" % exc)
+        raise core.StyleError("Invalid min/max value: %s" % exc)
     span = max(1, len(colors) - 1)
     rules = [
         (vmin + (vmax - vmin) * i / float(span), col, "")

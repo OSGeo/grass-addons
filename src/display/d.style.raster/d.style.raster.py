@@ -8,6 +8,8 @@
 #               Advisor: Wang Dehui (王德辉)
 # PURPOSE:      Render a raster map from a declarative colour/style specification
 # COPYRIGHT:    (C) 2026 Xu Jian
+# SPDX-FileCopyrightText: 2026 Xu Jian
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # This program is free software under the GNU General Public
 # License (>=v2). Read the file COPYING that comes with GRASS
@@ -87,7 +89,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import d_style_core as core
 except ImportError:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    _gisbase = os.environ.get("GISBASE")
+    for _candidate in (
+        os.path.join(_root, "etc", "d.style.raster"),
+        os.path.join(_gisbase, "etc", "d.style.raster") if _gisbase else None,
+        _root,
+    ):
+        if _candidate and os.path.isdir(_candidate):
+            sys.path.insert(0, _candidate)
+            break
     import d_style_core as core
 
 try:
@@ -100,7 +111,7 @@ def main():
     options, flags = core.parse_args(gs)
     if not options["style"] and not options["rules"]:
         gs.fatal("Either style= or rules= is required")
-    if flags["f"] and not flags["n"]:
+    if flags.get("f") and not flags.get("n"):
         core.fit_render_region(gs)
     rules_path = None
     default_color = None
@@ -166,7 +177,7 @@ def main():
             )
             gs.message("Wrote QML colour ramp -> %s" % options["output_qml"])
 
-        if not flags["n"]:
+        if not flags.get("n"):
             core.region_extent_warning("raster", options["map"], gs)
         for cmd in commands:
             line = (
@@ -177,7 +188,7 @@ def main():
             gs.message(
                 "%s%s" % (line, "   # %s" % cmd["label"] if cmd["label"] else "")
             )
-            if not flags["n"]:
+            if not flags.get("n"):
                 gs.run_command(cmd["module"], **cmd["args"])
     except core.StyleError as exc:
         gs.fatal("Invalid style specification: %s" % exc)

@@ -64,7 +64,7 @@ class TestDStyleNC(TestCase):
                 {
                     "version": "1.0",
                     "name": "NC elevation",
-                    "renderer": "single",
+                    "renderer": "raster",
                     "raster": {
                         "colors": [
                             {"value": 0, "color": "#f0f9e8"},

@@ -8,6 +8,8 @@
 #               Advisor: Wang Dehui (王德辉)
 # PURPOSE:      Shared core library for the d.style add-on suite
 # COPYRIGHT:    (C) 2026 Xu Jian
+# SPDX-FileCopyrightText: 2026 Xu Jian
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # This program is free software under the GNU General Public
 # License (>=v2). Read the file COPYING that comes with GRASS
@@ -49,6 +51,7 @@ never reimplements rendering.
 """
 
 import ast
+import atexit
 import copy
 import json
 import keyword
@@ -290,11 +293,24 @@ def fit_render_region(gs):
         centre = (e + w) / 2.0
         e, w = centre + new_w / 2.0, centre - new_w / 2.0
     try:
+        gs.use_temp_region()
         gs.run_command("g.region", n=n, s=s, e=e, w=w, quiet=True)
     except Exception as exc:
         gs.warning("Could not fit region to canvas aspect: %s" % exc)
+        _restore_temp_region(gs)
         return False
+    # Restore the session's computational region when this process exits so
+    # -f never leaks a modified region into interactive or parallel sessions.
+    atexit.register(_restore_temp_region, gs)
     return True
+
+
+def _restore_temp_region(gs):
+    """Undo a temporary region created by fit_render_region()."""
+    try:
+        gs.del_temp_region()
+    except Exception:
+        pass
 
 
 def region_extent_warning(kind, map_name, gs):
@@ -416,9 +432,12 @@ def load_spec(path):
 def save_spec(spec, path):
     """Write a style specification to JSON."""
     validate_spec(spec)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(spec, fh, ensure_ascii=False, indent=2)
-        fh.write("\n")
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(spec, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+    except OSError as exc:
+        raise StyleError("Cannot write style specification to %r: %s" % (path, exc))
 
 
 def validate_spec(spec):
@@ -515,21 +534,54 @@ _SQL_FUNCS = {
     "round": "ROUND",
     "coalesce": "COALESCE",
 }
+_CAST_TYPES = {"str": "TEXT", "int": "INTEGER", "float": "REAL"}
+
+
+def _finite_float(value):
+    """Convert to a finite float, matching SQLite's numeric literal policy."""
+    result = float(value)
+    if not math.isfinite(result):
+        raise ExpressionError("Non-finite numeric value: %r" % (value,))
+    return result
+
+
+def _sqlite_round(value, digits=0):
+    """Round half away from zero, matching SQLite ROUND() semantics."""
+    if value is None:
+        return None
+    number = _finite_float(value)
+    try:
+        places = int(digits)
+    except (TypeError, ValueError) as exc:
+        raise ExpressionError("ROUND digits must be an integer: %s" % exc)
+    if not -30 <= places <= 30:
+        raise ExpressionError("ROUND digits out of range: %r" % (digits,))
+    factor = 10.0**places
+    scaled = number * factor
+    if not math.isfinite(scaled):
+        raise ExpressionError("ROUND overflow: %r" % (value,))
+    rounded = (
+        math.floor(scaled + 0.5) if scaled >= 0 else math.ceil(scaled - 0.5)
+    ) / factor
+    return int(rounded) if places == 0 else rounded
+
+
 _PY_FUNCS = {
     "lower": lambda s: str(s).lower() if s is not None else "",
     "upper": lambda s: str(s).upper() if s is not None else "",
     "length": lambda s: len(str(s)) if s is not None else 0,
     "abs": abs,
-    "round": round,
+    "round": _sqlite_round,
     "coalesce": lambda *args: next((a for a in args if a is not None), None),
     "str": lambda v: "" if v is None else str(v),
     "int": lambda v: int(v) if v is not None else 0,
-    "float": lambda v: float(v) if v is not None else 0.0,
+    "float": lambda v: _finite_float(v) if v is not None else 0.0,
     "concat": lambda *args: "".join("" if a is None else str(a) for a in args),
     "like": lambda s, p: bool(
         re.match(
             "^" + re.escape(str(p)).replace("%", ".*").replace("_", ".") + "$",
-            str(s or ""),
+            "" if s is None else str(s),
+            re.IGNORECASE,
         )
     ),
 }
@@ -541,7 +593,11 @@ def _sql_quote(value):
         return "NULL"
     if isinstance(value, bool):
         return "1" if value else "0"
-    if isinstance(value, (int, float)):
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ExpressionError("Non-finite numeric literal: %r" % (value,))
+        return repr(value)
+    if isinstance(value, int):
         return str(value)
     return "'" + str(value).replace("'", "''") + "'"
 
@@ -549,6 +605,46 @@ def _sql_quote(value):
 def _sql_ident(name):
     """Quote an attribute/column name for SQLite."""
     return '"' + str(name).replace('"', '""') + '"'
+
+
+# (min positional args, max positional args) for whitelisted functions
+_FUNC_ARITY = {
+    "lower": (1, 1),
+    "upper": (1, 1),
+    "length": (1, 1),
+    "abs": (1, 1),
+    "round": (1, 2),
+    "coalesce": (1, None),
+    "concat": (0, None),
+    "like": (2, 2),
+    "str": (1, 1),
+    "int": (1, 1),
+    "float": (1, 1),
+}
+
+
+def _check_call_arity(fname, args, keywords):
+    """Validate whitelisted function calls before SQL/eval translation."""
+    if keywords:
+        raise ExpressionError("Keyword arguments are not supported in expressions")
+    low = fname.lower()
+    if low not in _FUNC_ARITY:
+        raise ExpressionError("Unsupported function '%s'" % fname)
+    minimum, maximum = _FUNC_ARITY[low]
+    count = len(args)
+    if count < minimum or (maximum is not None and count > maximum):
+        raise ExpressionError(
+            "Function '%s' expects %s arguments, got %d"
+            % (
+                fname,
+                (
+                    "%d" % maximum
+                    if minimum == maximum
+                    else "%d-%s" % (minimum, maximum)
+                ),
+                count,
+            )
+        )
 
 
 _PY_KEYWORDS = set(keyword.kwlist) | {"match", "case"}
@@ -583,6 +679,10 @@ def _normalize_expression(expr):
                 out.append(_SQL_WORDS[upper])
             elif upper == "NULL":
                 out.append("None")
+            elif upper in ("NAN", "INF", "INFINITY"):
+                raise ExpressionError(
+                    "Non-finite numeric literal '%s' is not supported" % ident
+                )
             elif ident in _PY_KEYWORDS:
                 out.append("__fld_" + ident)
             else:
@@ -689,11 +789,15 @@ def _node_to_sql(node):
         if not isinstance(node.func, ast.Name):
             raise ExpressionError("Only plain function calls are allowed")
         fname = node.func.id.lower()
+        _check_call_arity(fname, node.args, node.keywords)
         if fname == "concat":
             return _concat_sql(node.args)
+        if fname in _CAST_TYPES:
+            return "CAST(%s AS %s)" % (
+                _node_to_sql(node.args[0]),
+                _CAST_TYPES[fname],
+            )
         if fname == "like":
-            if len(node.args) != 2:
-                raise ExpressionError("like() expects two arguments")
             return "(%s LIKE %s)" % (
                 _node_to_sql(node.args[0]),
                 _node_to_sql(node.args[1]),
@@ -789,13 +893,20 @@ def _node_eval(node, row, tolerant=False):
             left = right
         return all(results)
     if isinstance(node, ast.Call):
-        if not isinstance(node.func, ast.Name) or node.func.id.lower() not in _PY_FUNCS:
+        if not isinstance(node.func, ast.Name):
             raise ExpressionError("Unsupported function in expression")
         fname = node.func.id.lower()
+        _check_call_arity(fname, node.args, node.keywords)
+        if fname not in _PY_FUNCS:
+            raise ExpressionError("Unsupported function in expression")
         # coalesce() tolerates missing attributes, matching SQL semantics
-        return _PY_FUNCS[fname](
-            *[_node_eval(a, row, tolerant=(fname == "coalesce")) for a in node.args]
-        )
+        args = [_node_eval(a, row, tolerant=(fname == "coalesce")) for a in node.args]
+        try:
+            return _PY_FUNCS[fname](*args)
+        except ExpressionError:
+            raise
+        except (TypeError, ValueError, OverflowError, ArithmeticError) as exc:
+            raise ExpressionError("Function '%s' failed: %s" % (fname, exc))
     if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
         return [_node_eval(e, row) for e in node.elts]
     raise ExpressionError("Unsupported expression element: %s" % type(node).__name__)
@@ -1445,6 +1556,7 @@ def legend_entries(spec, categories=None):
     ``default_color`` instead of a single generic "Other" row.
     """
     cat_labels = _category_labels(categories)
+    spec = spec or {}
     renderer = spec.get("renderer", "single")
     base = spec.get("symbol", {})
     out = []
@@ -1717,13 +1829,32 @@ def _png_anchor(position, box_w, box_h, width, height, margin):
 
 def _ramp_color_at(stops, frac):
     """Interpolate a vertical gradient bar colour from ramp stops."""
-    ordered = sorted(
-        [s for s in stops if s.get("value") is not None],
-        key=lambda s: float(s["value"]),
-    )
+    stops = stops if isinstance(stops, (list, tuple)) else []
+    parsed = []
+    for s in stops:
+        if not isinstance(s, dict) or s.get("value") is None:
+            continue
+        try:
+            parsed.append((float(s["value"]), s))
+        except (TypeError, ValueError):
+            continue
+    parsed.sort(key=lambda pair: pair[0])
+    ordered = [s for _v, s in parsed]
     if not ordered:
-        return hex_to_rgb(stops[0]["color"]) if stops else (0, 0, 0)
-    lo, hi = float(ordered[0]["value"]), float(ordered[-1]["value"])
+        first = stops[0] if stops and isinstance(stops[0], dict) else None
+        if first and first.get("color"):
+            try:
+                return hex_to_rgb(first["color"])
+            except StyleError:
+                pass
+        return (0, 0, 0)
+    lo, hi = parsed[0][0], parsed[-1][0]
+    try:
+        frac = float(frac)
+        if not math.isfinite(frac):
+            frac = 0.0
+    except (TypeError, ValueError):
+        frac = 0.0
     target = lo + (hi - lo) * frac
     if target <= lo:
         return hex_to_rgb(ordered[0]["color"])
@@ -2063,7 +2194,10 @@ def _qml_symbol(symbol_el):
 
 def qml_to_spec(path):
     """Convert a QGIS QML layer style file into a d.style specification."""
-    tree = ET.parse(path)
+    try:
+        tree = ET.parse(path)
+    except (ET.ParseError, OSError) as exc:
+        raise StyleError("Invalid QML file %r: %s" % (path, exc))
     root = tree.getroot()
     # QGIS raster layer styles store <colorramp> or <colorPalette> inside <pipe>.
     ramp = (
@@ -2804,7 +2938,10 @@ def _sld_symbol(rule):
 
 def sld_to_spec(path):
     """Convert a simple OGC SLD file into a d.style specification."""
-    tree = ET.parse(path)
+    try:
+        tree = ET.parse(path)
+    except (ET.ParseError, OSError) as exc:
+        raise StyleError("Invalid SLD file %r: %s" % (path, exc))
     root = tree.getroot()
     colormap = root.find(".//" + _sld_tag("ColorMap"))
     if colormap is not None:
@@ -3037,6 +3174,11 @@ PALETTES = {
 
 def generate_palette(name=None, hex_colors=None, n=7, reverse=False):
     """Return a list of n hex colours from a named palette or HEX list."""
+    if n is not None:
+        if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            raise StyleError(
+                "Palette size n must be a non-negative integer, got %r" % (n,)
+            )
     if hex_colors:
         colors = [parse_color(c) for c in hex_colors if parse_color(c) != "none"]
     elif name:
@@ -3172,3 +3314,892 @@ def list_symbols(gisbase=None, kind=None):
                 continue
             found.append(sym)
     return sorted(found)
+
+
+# ---------------------------------------------------------------------------
+# 3.0: ENVI / ArcGIS colour-table interoperability (pure standard library)
+#
+# Normative references:
+#   ENVI Header Files -> "color table": 768 bytes = (3, 256) RGB table;
+#   ENVI Classification Files -> "class lookup": interleaved R,G,B triples;
+#   ArcGIS "Creating a color map (.clr) file": space-separated
+#   "pixel_value red green blue" lines, consecutive inclusive values.
+# These are format-level conversions; no ENVI/ArcGIS installation is present
+# in the verification environment, so no in-app render claim is made.
+# ---------------------------------------------------------------------------
+
+
+def _clamp_byte(value):
+    """Coerce a finite numeric channel to an integer 0..255."""
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        raise StyleError("Invalid RGB channel: %r" % (value,))
+    if not math.isfinite(num):
+        raise StyleError("Invalid non-finite RGB channel: %r" % (value,))
+    return max(0, min(255, int(round(num))))
+
+
+def _rgb_hex(rgb):
+    return "#%02x%02x%02x" % tuple(_clamp_byte(c) for c in rgb)
+
+
+def _parse_braced_ints(text):
+    """Parse an ENVI header array like ``{ 0, 0, 0, 255, 0, 0 }``."""
+    raw = str(text or "").strip()
+    if raw.startswith("{"):
+        end = raw.find("}")
+        if end < 0:
+            raise StyleError("Unterminated ENVI header array")
+        raw = raw[1:end]
+    elif "{" in raw:
+        raise StyleError("Unexpected ENVI header array syntax")
+    nums = []
+    for token in re.split(r"[\s,]+", raw.strip()):
+        if not token:
+            continue
+        try:
+            nums.append(int(token))
+        except ValueError:
+            raise StyleError("Non-integer value in ENVI colour table: %r" % token)
+    return nums
+
+
+def _read_text_or_path(source):
+    """Accept a file path or raw text content (UTF-8 with optional BOM)."""
+    try:
+        if os.path.isfile(source):
+            with open(source, "r", encoding="utf-8-sig", errors="replace") as fh:
+                return fh.read()
+    except (OSError, TypeError, ValueError):
+        pass
+    return str(source).lstrip("\ufeff")
+
+
+def _envi_field(text, field):
+    """Extract one ``key = value`` field from an ENVI .hdr document."""
+    pattern = re.compile(
+        r"^\s*" + re.escape(field) + r"\s*=\s*(\{[^}]*\}|[^\r\n]+)",
+        re.IGNORECASE | re.MULTILINE,
+    )
+    match = pattern.search(text)
+    return match.group(1).strip() if match else None
+
+
+def raster_spec_to_256_colors(spec, default_color="#000000"):
+    """Sample a d.style raster spec into an ordered 256-entry RGB lookup list.
+
+    Categorical specs map integer ``value`` directly onto index 0..255;
+    continuous specs interpolate linearly between sorted numeric stops and
+    clamp to the endpoint colours outside the stop range.
+    """
+    raster = (spec or {}).get("raster") or {}
+    entries = raster.get("colors") or (spec or {}).get("ranges") or []
+    fallback = _rgb_hex(hex_to_rgb(raster.get("default_color") or default_color))
+    if not entries:
+        return [fallback] * 256
+    parsed = []
+    for item in entries:
+        value = item.get("value", item.get("min"))
+        if value is None:
+            continue
+        parsed.append((value, hex_to_rgb(_raster_color(item))))
+    if not parsed:
+        return [fallback] * 256
+
+    if raster.get("categorical"):
+        table = [fallback] * 256
+        for value, rgb in parsed:
+            try:
+                idx = int(float(value))
+            except (TypeError, ValueError):
+                continue
+            if 0 <= idx < 256:
+                table[idx] = _rgb_hex(rgb)
+        return table
+
+    numeric = []
+    for value, rgb in parsed:
+        try:
+            numeric.append((float(value), rgb))
+        except (TypeError, ValueError):
+            raise StyleError(
+                "Continuous ENVI/ArcGIS colour table requires numeric stop values"
+            )
+    numeric.sort(key=lambda pair: pair[0])
+    lo, hi = numeric[0][0], numeric[-1][0]
+    if hi <= lo:
+        return [_rgb_hex(numeric[0][1])] * 256
+    table = []
+    for idx in range(256):
+        target = lo + (hi - lo) * idx / 255.0
+        if target <= lo:
+            table.append(_rgb_hex(numeric[0][1]))
+        elif target >= hi:
+            table.append(_rgb_hex(numeric[-1][1]))
+        else:
+            for (va, ca), (vb, cb) in zip(numeric, numeric[1:]):
+                if va <= target <= vb and vb > va:
+                    t = (target - va) / (vb - va)
+                    table.append(
+                        _rgb_hex(
+                            tuple(
+                                int(round(ca[k] + (cb[k] - ca[k]) * t))
+                                for k in range(3)
+                            )
+                        )
+                    )
+                    break
+    return table
+
+
+def write_envi_color_table(colors, path):
+    """Write ``color table = {...}`` (768 bytes, R[0..255], G[0..255], B[0..255]).
+
+    ENVI stores COLOR_TABLE as a (3, 256) byte array; in IDL column-major
+    order the header lists all 256 red values, then green, then blue. This
+    planar order is what GDAL's ENVI driver and the ENVI Task Engine expect.
+    For direct ENVI 5.6 GUI display use :func:`write_envi_gui_color_table`.
+    """
+    if not colors or len(colors) != 256:
+        raise StyleError("ENVI color table requires exactly 256 colours")
+    rgb = [hex_to_rgb(c) for c in colors]
+    flat = [entry[channel] for channel in range(3) for entry in rgb]
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("color table = {")
+        fh.write(", ".join(str(v) for v in flat))
+        fh.write("}\n")
+    return path
+
+
+def write_envi_gui_color_table(colors, path):
+    """Write an ENVI 5.6 GUI-compatible ``color table = {...}`` (interleaved RGB).
+
+    Real ENVI 5.6.2 GUI testing (2026-12-31) showed that the GUI interprets a
+    ``color table`` field as 256 interleaved ``R,G,B`` triples, whereas GDAL's
+    ENVI driver and the ENVI Task Engine read the same keyword as planar
+    ``R[0..255],G[0..255],B[0..255]``. Writing a planar table produces a
+    mostly-white/red-speckled display in ENVI GUI; writing interleaved RGB
+    reproduces the source colours exactly. This helper provides the GUI-facing
+    variant while :func:`write_envi_color_table` remains the canonical planar
+    form for GDAL / ENVI API interoperability.
+    """
+    if not colors or len(colors) != 256:
+        raise StyleError("ENVI GUI color table requires exactly 256 colours")
+    flat = [c for entry in (hex_to_rgb(x) for x in colors) for c in entry]
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("color table = {")
+        fh.write(", ".join(str(v) for v in flat))
+        fh.write("}\n")
+    return path
+
+
+def write_envi_class_lookup(colors, path, labels=None):
+    """Write ``class lookup = {...}`` (interleaved R,G,B triples) for ENVI.
+
+    Optionally writes ``class names = {...}`` when ``labels`` is supplied.
+    """
+    if not colors:
+        raise StyleError("ENVI class lookup requires at least one colour")
+    flat = [c for entry in (hex_to_rgb(x) for x in colors) for c in entry]
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("class lookup = {")
+        fh.write(", ".join(str(v) for v in flat))
+        fh.write("}\n")
+        if labels:
+            names = ", ".join(str(x or "") for x in labels)
+            fh.write("class names = {%s}\n" % names)
+    return path
+
+
+def read_envi_color_table(source, order=None):
+    """Parse an ENVI .hdr ``color table`` or ``class lookup`` into hex colours.
+
+    ``color table`` (768 values) is read as planar R/G/B bands by default;
+    pass ``order="interleaved"`` for the ENVI 5.6 GUI variant produced by
+    :func:`write_envi_gui_color_table`. ``class lookup`` (3n values) is always
+    interleaved R,G,B triples.
+    """
+    text = _read_text_or_path(source)
+    field_val = _envi_field(text, "color table")
+    if field_val is not None:
+        nums = _parse_braced_ints(field_val)
+        if len(nums) != 768:
+            raise StyleError("ENVI color table must contain 768 bytes")
+        if any(n < 0 or n > 255 for n in nums):
+            raise StyleError("ENVI color table bytes must be 0..255")
+        if order == "interleaved":
+            return [_rgb_hex(nums[i : i + 3]) for i in range(0, 768, 3)]
+        if order not in (None, "planar"):
+            raise StyleError("Unknown ENVI color table order: %r" % (order,))
+        return [_rgb_hex((nums[i], nums[256 + i], nums[512 + i])) for i in range(256)]
+    lookup_val = _envi_field(text, "class lookup")
+    if lookup_val is not None:
+        nums = _parse_braced_ints(lookup_val)
+        if len(nums) % 3 or any(n < 0 or n > 255 for n in nums):
+            raise StyleError("ENVI class lookup must be 0..255 RGB triples")
+        return [_rgb_hex(nums[i : i + 3]) for i in range(0, len(nums), 3)]
+    raise StyleError("No ENVI 'color table' or 'class lookup' field found")
+
+
+def write_arcgis_clr(colors, path, start=0, values=None):
+    """Write an ArcGIS colour map ``.clr`` (``pixel_value R G B`` per line).
+
+    By default pixel values are consecutive from ``start``; pass ``values`` to
+    preserve non-consecutive categorical pixel values exactly.
+    """
+    if not colors:
+        raise StyleError("ArcGIS .clr requires at least one colour")
+    if values is not None:
+        if len(values) != len(colors):
+            raise StyleError("ArcGIS .clr values must match colours length")
+        try:
+            pixels = [int(v) for v in values]
+        except (TypeError, ValueError):
+            raise StyleError("ArcGIS .clr pixel values must be integers")
+    else:
+        try:
+            first = int(start)
+        except (TypeError, ValueError):
+            raise StyleError("ArcGIS .clr start value must be an integer")
+        pixels = [first + offset for offset in range(len(colors))]
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        for pixel, col in zip(pixels, colors):
+            r, g, b = hex_to_rgb(col)
+            fh.write("%d %d %d %d\n" % (pixel, r, g, b))
+    return path
+
+
+def read_arcgis_clr(source):
+    """Parse an ArcGIS ``.clr`` into ``{pixel_value: '#rrggbb'}``."""
+    text = _read_text_or_path(source)
+    entries = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split()
+        if len(parts) != 4:
+            raise StyleError("ArcGIS .clr line must have 4 integers: %r" % line)
+        try:
+            value = int(parts[0])
+            rgb = tuple(int(part) for part in parts[1:])
+        except ValueError:
+            raise StyleError("ArcGIS .clr values must be integers: %r" % line)
+        if any(c < 0 or c > 255 for c in rgb):
+            raise StyleError("ArcGIS .clr RGB channels must be 0..255")
+        entries[value] = _rgb_hex(rgb)
+    if not entries:
+        raise StyleError("ArcGIS .clr contains no colour entries")
+    return entries
+
+
+def envi_header_kind(source):
+    """Return ``'color_table'``, ``'class_lookup'`` or ``None`` for an ENVI header."""
+    text = _read_text_or_path(source)
+    if _envi_field(text, "color table") is not None:
+        return "color_table"
+    if _envi_field(text, "class lookup") is not None:
+        return "class_lookup"
+    return None
+
+
+def envi_color_table_to_spec(colors, name="ENVI color table", categorical=None):
+    """Build a d.style raster spec from an ENVI colour lookup list.
+
+    When ``categorical`` is ``None``, a 256-entry ``color table`` is treated as
+    a continuous ramp while a shorter ``class lookup`` is kept discrete so that
+    integer class values are never linearly interpolated.
+    """
+    if categorical is None:
+        categorical = len(colors) != 256
+    return {
+        "name": name,
+        "raster": {
+            "categorical": bool(categorical),
+            "colors": [
+                {"value": i, "color": _rgb_hex(hex_to_rgb(c))}
+                for i, c in enumerate(colors)
+            ],
+        },
+    }
+
+
+def arcgis_clr_to_spec(entries, name="ArcGIS color map", categorical=True):
+    """Build a d.style raster spec from parsed ArcGIS .clr entries."""
+    if not isinstance(entries, dict):
+        raise StyleError("ArcGIS colour entries must be a mapping")
+    for value in entries:
+        try:
+            numeric = float(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise StyleError("Invalid ArcGIS colour map value %r: %s" % (value, exc))
+        if not math.isfinite(numeric):
+            raise StyleError("Non-finite ArcGIS colour map value %r" % (value,))
+    return {
+        "name": name,
+        "raster": {
+            "categorical": bool(categorical),
+            "colors": [{"value": int(v), "color": entries[v]} for v in sorted(entries)],
+        },
+    }
+
+
+def discrete_color_entries(spec, entries=None):
+    """Return discrete ``(pixel_value, '#rrggbb')`` pairs when no sampling is needed.
+
+    ``entries`` carries the original pixel values from a ``.clr`` or a GRASS
+    ``colr`` file. When absent, a categorical d.style raster spec provides the
+    same information via ``raster.colors[].value``. Returns ``None`` for a
+    continuous 256-entry colour ramp, which must be resampled to 0..255.
+    """
+    if entries and len(entries) != 256:
+        return [(v, _rgb_hex(hex_to_rgb(c))) for v, c in entries]
+    raster = (spec or {}).get("raster") or {}
+    cols = raster.get("colors") or []
+    if raster.get("categorical") and cols:
+        pairs = []
+        for item in cols:
+            raw = item.get("value")
+            try:
+                value = int(float(raw))
+            except (TypeError, ValueError):
+                continue
+            pairs.append((value, _rgb_hex(hex_to_rgb(_raster_color(item)))))
+        if pairs:
+            pairs.sort(key=lambda pair: pair[0])
+            return pairs
+    return None
+
+
+def parse_grass_colr(path):
+    """Parse a GRASS raster ``colr`` file into ``(spec, entries)``.
+
+    Supports ``default:R:G:B`` / ``nv:R:G:B``, grayscale ``value:gray`` and
+    RGB ``value:R:G:B`` rules, plus the ``% min max`` scaling header.
+    """
+    stops = {}
+    default_color = None
+    try:
+        fh = open(path, "r", encoding="utf-8-sig", errors="replace")
+    except OSError as exc:
+        raise StyleError("Cannot read GRASS colr file %r: %s" % (path, exc))
+    with fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("%") or line.startswith("#"):
+                continue
+            for token in line.split():
+                parts = token.split(":")
+                head = parts[0].lower()
+                if head in ("default", "nv") and len(parts) >= 4:
+                    # default= is the out-of-range fallback; nv= is NoData.
+                    # Keep default= when both appear, use nv= as fallback.
+                    color = _rgb_hex(tuple(int(p) for p in parts[1:4]))
+                    if head == "default" or default_color is None:
+                        default_color = color
+                    continue
+                if len(parts) == 2:
+                    try:
+                        stops[float(parts[0])] = (int(parts[1]),) * 3
+                    except ValueError:
+                        continue
+                elif len(parts) == 4:
+                    try:
+                        stops[float(parts[0])] = tuple(int(p) for p in parts[1:4])
+                    except ValueError:
+                        continue
+    if not stops:
+        raise StyleError("No colour rules found in GRASS colr file: %s" % path)
+    entries = [(value, _rgb_hex(stops[value])) for value in sorted(stops)]
+    spec = {
+        "raster": {
+            "default_color": default_color,
+            "colors": [{"value": value, "color": color} for value, color in entries],
+        }
+    }
+    return spec, entries
+
+
+def grass_colr_for_map(gs, map_name):
+    """Return ``(spec, entries)`` for a GRASS raster's colour table.
+
+    ``entries`` is populated only when the map carries ``r.category`` labels
+    (a discrete classification). Continuous colour rules keep ``entries=None``
+    so that ENVI/ArcGIS colour tables are linearly sampled to 256 levels while
+    classifications retain their original integer pixel values.
+    """
+    if gs is None:
+        raise StyleError("grass.script is required when map= is used")
+    found = gs.find_file(name=map_name, element="cell")
+    cell_path = found.get("file")
+    if not cell_path:
+        raise StyleError("Raster map <%s> not found" % map_name)
+    mapset_dir = os.path.dirname(os.path.dirname(cell_path))
+    colr_path = os.path.join(mapset_dir, "colr", found.get("name", map_name))
+    if not os.path.isfile(colr_path):
+        raise StyleError("No colour table file for <%s>: %s" % (map_name, colr_path))
+    spec, entries = parse_grass_colr(colr_path)
+    try:
+        cats = gs.read_command("r.category", map=map_name, quiet=True)
+        categorical = bool((cats or "").strip())
+    except Exception:
+        # Floating-point maps have no categories; treat them as continuous.
+        categorical = False
+    if categorical:
+        spec["raster"]["categorical"] = True
+        return spec, entries
+    return spec, None
+
+
+# ---------------------------------------------------------------------------
+# ArcGIS Pro CIM (.lyrx) style conversion (3.0)
+# ---------------------------------------------------------------------------
+
+
+def _cim_rgb(hex_color, alpha=100):
+    """Return a CIMRGBColor dict; Esri alpha 100 means fully opaque."""
+    r, g, b = hex_to_rgb(hex_color)
+    return {"type": "CIMRGBColor", "values": [r, g, b, _clamp_byte(alpha)]}
+
+
+def _cim_hex(color_obj):
+    """Extract a #rrggbb string from a CIM colour object."""
+    values = (color_obj or {}).get("values") or []
+    if len(values) < 3:
+        raise StyleError("CIMRGBColor requires three RGB channels")
+    return _rgb_hex(values[:3])
+
+
+def _cim_symbol_reference(symbol, geometry="polygon"):
+    """Build a CIMSymbolReference from a d.style symbol dict."""
+    sym = symbol or {}
+    geom = str(geometry or "polygon").lower()
+    if geom not in ("point", "line", "polygon"):
+        raise StyleError("Unsupported CIM geometry type: %s" % geom)
+    fill = sym.get("fill_color") or sym.get("color") or "#808080"
+    stroke = sym.get("color") or "#000000"
+    width = sym.get("width")
+    size = sym.get("size")
+    layers = []
+    if geom == "polygon":
+        if width is not None:
+            layers.append(
+                {
+                    "type": "CIMSolidStroke",
+                    "enable": True,
+                    "capStyle": "Round",
+                    "joinStyle": "Round",
+                    "width": max(0.01, float(width)),
+                    "color": _cim_rgb(stroke),
+                }
+            )
+        layers.append(
+            {
+                "type": "CIMSolidFill",
+                "enable": True,
+                "color": _cim_rgb(fill),
+            }
+        )
+        symbol_type = "CIMPolygonSymbol"
+    elif geom == "line":
+        layers.append(
+            {
+                "type": "CIMSolidStroke",
+                "enable": True,
+                "capStyle": "Round",
+                "joinStyle": "Round",
+                "width": max(0.01, float(width if width is not None else 1.0)),
+                "color": _cim_rgb(stroke),
+            }
+        )
+        symbol_type = "CIMLineSymbol"
+    else:
+        layers.append(
+            {
+                "type": "CIMSolidMarker",
+                "enable": True,
+                "style": "esriSMSCircle",
+                "size": max(0.5, float(size if size is not None else 8.0)),
+                "color": _cim_rgb(fill),
+                "outlineColor": _cim_rgb(stroke),
+            }
+        )
+        symbol_type = "CIMPointSymbol"
+    return {
+        "type": "CIMSymbolReference",
+        "symbol": {"type": symbol_type, "symbolLayers": layers},
+    }
+
+
+def _cim_symbol_from_reference(ref):
+    """Extract a d.style symbol dict from a CIMSymbolReference."""
+    sym_obj = (ref or {}).get("symbol") or {}
+    sym = {}
+    for layer in sym_obj.get("symbolLayers") or []:
+        ltype = layer.get("type")
+        if ltype == "CIMSolidFill" and "color" in layer:
+            sym["fill_color"] = _cim_hex(layer["color"])
+            sym.setdefault("color", sym["fill_color"])
+        elif ltype in ("CIMSolidStroke", "CIMSolidMarker"):
+            if "color" in layer:
+                sym["color"] = _cim_hex(layer["color"])
+            if "outlineColor" in layer:
+                sym.setdefault("fill_color", _cim_hex(layer["outlineColor"]))
+            if layer.get("width") is not None:
+                sym["width"] = float(layer["width"])
+            if layer.get("size") is not None:
+                sym["size"] = float(layer["size"])
+    return sym
+
+
+def _cim_vector_renderer(spec, geometry="polygon"):
+    """Convert a d.style vector spec into a CIM renderer object."""
+    rtype = spec.get("renderer", "single")
+    base = spec.get("symbol") or {}
+    if rtype == "single":
+        return {
+            "type": "CIMSimpleRenderer",
+            "patch": "Default",
+            "symbol": _cim_symbol_reference(base, geometry),
+        }
+    if rtype == "categorized":
+        attr = spec.get("attribute")
+        if not attr:
+            raise StyleError("categorized renderer requires attribute")
+        classes = []
+        for item in spec.get("categories") or []:
+            val = item.get("value")
+            symbol = _merge_symbol(base, item.get("symbol"))
+            classes.append(
+                {
+                    "type": "CIMUniqueValueClass",
+                    "editable": True,
+                    "visible": True,
+                    "label": str(item.get("label", val)),
+                    "values": [
+                        {
+                            "type": "CIMUniqueValue",
+                            "fieldValues": ["" if val is None else str(val)],
+                        }
+                    ],
+                    "symbol": _cim_symbol_reference(symbol, geometry),
+                }
+            )
+        renderer = {
+            "type": "CIMUniqueValueRenderer",
+            "fields": [str(attr)],
+            "useDefaultSymbol": True,
+            "defaultLabel": (
+                spec.get("other_label") or base.get("other_label") or "all other values"
+            ),
+            "groups": [
+                {"type": "CIMUniqueValueGroup", "classes": classes},
+            ],
+        }
+        if spec.get("include_other"):
+            renderer["defaultSymbol"] = _cim_symbol_reference(base, geometry)
+        return renderer
+    if rtype == "graduated":
+        attr = spec.get("attribute")
+        if not attr:
+            raise StyleError("graduated renderer requires attribute")
+        breaks = []
+        upper_default = None
+        for item in spec.get("ranges") or []:
+            symbol = _merge_symbol(base, item.get("symbol"))
+            ref = _cim_symbol_reference(symbol, geometry)
+            if item.get("max") is None:
+                # An open-ended top range maps to the CIM default symbol.
+                upper_default = ref
+                upper_default_label = str(item.get("label", ""))
+                continue
+            breaks.append(
+                {
+                    "type": "CIMClassBreak",
+                    "upperBound": float(item["max"]),
+                    "label": str(item.get("label", "")),
+                    "symbol": ref,
+                }
+            )
+        minimum = None
+        for item in spec.get("ranges") or []:
+            if item.get("min") is not None:
+                minimum = float(item["min"])
+                break
+        renderer = {
+            "type": "CIMClassBreaksRenderer",
+            "field": str(attr),
+            "classificationMethod": "ManualInterval",
+            "breaks": breaks,
+        }
+        if minimum is not None:
+            renderer["minimumBreak"] = minimum
+        if upper_default is not None:
+            renderer["useDefaultSymbol"] = True
+            renderer["defaultSymbol"] = upper_default
+            renderer["defaultLabel"] = upper_default_label
+        return renderer
+    raise StyleError(
+        "CIM .lyrx does not support rule-based renderer; "
+        "use categorized or graduated for ArcGIS Pro"
+    )
+
+
+def _cim_raster_colorizer(spec):
+    """Convert a d.style raster spec into a CIMRasterClassifyColorizer."""
+    raster = spec.get("raster") or {}
+    cols = raster.get("colors") or []
+    if not cols:
+        raise StyleError("CIM raster colorizer requires raster.colors")
+    ordered = []
+    for item in cols:
+        val = item.get("value")
+        try:
+            upper = float(val)
+        except (TypeError, ValueError):
+            raise StyleError("CIM raster values must be numeric: %r" % (val,))
+        if not math.isfinite(upper):
+            raise StyleError("CIM raster values must be finite: %r" % (val,))
+        ordered.append((upper, item))
+    ordered.sort(key=lambda pair: pair[0])
+    breaks = []
+    for upper, item in ordered:
+        if breaks and upper <= breaks[-1]["upperBound"]:
+            raise StyleError(
+                "CIM raster classBreaks require strictly increasing upperBound; "
+                "duplicate value %r may represent a GRASS hard jump. Use "
+                ".clr / ENVI 256-level colour table for exact fidelity" % (upper,)
+            )
+        breaks.append(
+            {
+                "type": "CIMRasterClassBreak",
+                "upperBound": upper,
+                "label": str(item.get("label", item.get("value"))),
+                "color": _cim_rgb(_raster_color(item)),
+            }
+        )
+    colorizer = {
+        "type": "CIMRasterClassifyColorizer",
+        "classificationField": "Value",
+        "classificationMethod": "ManualInterval",
+        "breakCount": len(breaks),
+        "classBreaks": breaks,
+        "colorRamp": {
+            "type": "CIMColorRamp",
+            "colorSpace": "RGB",
+            "colors": [b["color"] for b in breaks],
+        },
+    }
+    default_color = raster.get("default_color") or spec.get("default_color")
+    if default_color:
+        colorizer["noDataColor"] = _cim_rgb(default_color)
+    return colorizer
+
+
+def _cim_label_classes(spec):
+    """Build CIMLabelClass entries from a d.style label specification."""
+    label = spec.get("label") or {}
+    column = label.get("column")
+    if not column:
+        return []
+    expr = "$feature.%s" % column
+    cls = {
+        "type": "CIMLabelClass",
+        "name": "d.style label",
+        "expression": expr,
+        "expressionEngine": "Arcade",
+        "featuresToLabel": "AllVisibleFeatures",
+    }
+    notes = []
+    if label.get("where"):
+        notes.append("d.style filter: %s" % label["where"])
+    extras = {k: v for k, v in label.items() if k not in ("column", "where")}
+    if extras:
+        notes.append(
+            "d.style label: %s" % json.dumps(extras, ensure_ascii=False, sort_keys=True)
+        )
+    if notes:
+        cls["description"] = "\n".join(notes)
+    return [cls]
+
+
+def spec_to_cim_lyrx(spec, path, name=None, geometry="polygon"):
+    """Convert a d.style spec into an ArcGIS Pro CIMLayerDocument (.lyrx).
+
+    Raster specs become CIMRasterLayer with CIMRasterClassifyColorizer;
+    vector specs become CIMFeatureLayer with CIMSimpleRenderer,
+    CIMUniqueValueRenderer or CIMClassBreaksRenderer. Continuous GRASS
+    colour tables are represented as discrete class breaks (one per stop)
+    because CIMRasterClassifyColorizer is a classified colorizer.
+    """
+    validate_spec(spec)
+    layer_name = name or spec.get("name") or "d.style layer"
+    uri = "CIMPATH=map/%s.xml" % re.sub(r"[^A-Za-z0-9_-]+", "_", layer_name)
+    if spec.get("raster"):
+        layer_def = {
+            "type": "CIMRasterLayer",
+            "name": layer_name,
+            "uRI": uri,
+            "layerType": "Operational",
+            "showLegends": True,
+            "visibility": True,
+            "colorizer": _cim_raster_colorizer(spec),
+        }
+    else:
+        layer_def = {
+            "type": "CIMFeatureLayer",
+            "name": layer_name,
+            "uRI": uri,
+            "layerType": "Operational",
+            "showLegends": True,
+            "visibility": True,
+            "renderer": _cim_vector_renderer(spec, geometry),
+        }
+        label_classes = _cim_label_classes(spec)
+        if label_classes:
+            layer_def["labelClasses"] = label_classes
+    doc = {
+        "type": "CIMLayerDocument",
+        "version": "3.2.0",
+        "layers": [uri],
+        "layerDefinitions": [layer_def],
+    }
+    try:
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(doc, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+    except OSError as exc:
+        raise StyleError("Cannot write CIM .lyrx file %r: %s" % (path, exc))
+    return doc
+
+
+def cim_lyrx_to_spec(source):
+    """Parse a CIMLayerDocument path or dict into a d.style spec."""
+    if isinstance(source, dict):
+        doc = source
+    elif not isinstance(source, (str, bytes, os.PathLike)):
+        raise StyleError(
+            "Expected CIM .lyrx path or mapping, got %r" % type(source).__name__
+        )
+    else:
+        try:
+            with open(source, "r", encoding="utf-8-sig") as fh:
+                doc = json.load(fh)
+        except (OSError, ValueError) as exc:
+            raise StyleError("Invalid CIM .lyrx file %r: %s" % (source, exc))
+    if not isinstance(doc, dict):
+        raise StyleError(
+            "Expected CIMLayerDocument mapping, got %r" % type(doc).__name__
+        )
+    if doc.get("type") != "CIMLayerDocument":
+        raise StyleError("Expected CIMLayerDocument, got %r" % doc.get("type"))
+    defs = doc.get("layerDefinitions") or []
+    if len(defs) != 1:
+        raise StyleError(
+            "cim_lyrx_to_spec expects exactly one layer definition, got %d" % len(defs)
+        )
+    layer = defs[0]
+    spec = {"name": layer.get("name") or "ArcGIS CIM layer"}
+    ltype = layer.get("type")
+    if ltype == "CIMRasterLayer":
+        colorizer = layer.get("colorizer") or {}
+        breaks = colorizer.get("classBreaks") or []
+        if not breaks:
+            raise StyleError("CIMRasterLayer has no classBreaks")
+        colors = []
+        for brk in breaks:
+            colors.append(
+                {
+                    "value": float(brk.get("upperBound", 0)),
+                    "color": _cim_hex(brk.get("color")),
+                    "label": brk.get("label", ""),
+                }
+            )
+        spec["raster"] = {"categorical": False, "colors": colors}
+        if colorizer.get("noDataColor"):
+            spec["raster"]["default_color"] = _cim_hex(colorizer["noDataColor"])
+    elif ltype == "CIMFeatureLayer":
+        renderer = layer.get("renderer") or {}
+        rtype = renderer.get("type")
+        if rtype == "CIMSimpleRenderer":
+            spec["renderer"] = "single"
+            spec["symbol"] = _cim_symbol_from_reference(renderer.get("symbol"))
+        elif rtype == "CIMUniqueValueRenderer":
+            fields = renderer.get("fields") or []
+            if not fields:
+                raise StyleError("CIMUniqueValueRenderer has no fields")
+            spec["renderer"] = "categorized"
+            spec["attribute"] = fields[0]
+            categories = []
+            for group in renderer.get("groups") or []:
+                for cls in group.get("classes") or []:
+                    values = cls.get("values") or []
+                    if not values:
+                        continue
+                    field_values = values[0].get("fieldValues") or []
+                    categories.append(
+                        {
+                            "value": field_values[0] if field_values else "",
+                            "label": cls.get("label", ""),
+                            "symbol": _cim_symbol_from_reference(cls.get("symbol")),
+                        }
+                    )
+            spec["categories"] = categories
+            if renderer.get("defaultSymbol"):
+                spec["include_other"] = True
+                spec["symbol"] = _cim_symbol_from_reference(renderer["defaultSymbol"])
+                if renderer.get("defaultLabel"):
+                    spec["symbol"]["other_label"] = renderer["defaultLabel"]
+            elif renderer.get("defaultLabel"):
+                spec["other_label"] = renderer["defaultLabel"]
+        elif rtype == "CIMClassBreaksRenderer":
+            spec["renderer"] = "graduated"
+            spec["attribute"] = renderer.get("field")
+            ranges = []
+            for brk in renderer.get("breaks") or []:
+                ranges.append(
+                    {
+                        "max": float(brk.get("upperBound", 0)),
+                        "label": brk.get("label", ""),
+                        "symbol": _cim_symbol_from_reference(brk.get("symbol")),
+                    }
+                )
+            if renderer.get("minimumBreak") is not None and ranges:
+                ranges[0]["min"] = float(renderer["minimumBreak"])
+                if renderer.get("minimumLabel"):
+                    ranges[0].setdefault("label", renderer["minimumLabel"])
+            if renderer.get("useDefaultSymbol") and renderer.get("defaultSymbol"):
+                ranges.append(
+                    {
+                        "min": ranges[-1]["max"] if ranges else 0.0,
+                        "max": None,
+                        "label": renderer.get("defaultLabel", ""),
+                        "symbol": _cim_symbol_from_reference(renderer["defaultSymbol"]),
+                    }
+                )
+            spec["ranges"] = ranges
+        else:
+            raise StyleError("Unsupported CIM renderer type: %r" % rtype)
+        label_classes = layer.get("labelClasses") or []
+        if label_classes:
+            expr = label_classes[0].get("expression") or ""
+            m = re.match(r"^\s*\$feature\.([A-Za-z_][A-Za-z0-9_]*)\s*$", expr)
+            if m:
+                spec["label"] = {"column": m.group(1)}
+                desc = label_classes[0].get("description") or ""
+                for line in desc.splitlines():
+                    line = line.strip()
+                    wm = re.match(r"^d\.style filter:\s*(.+)$", line)
+                    if wm:
+                        spec["label"]["where"] = wm.group(1).strip()
+                    lm = re.match(r"^d\.style label:\s*(\{.*\})$", line)
+                    if lm:
+                        try:
+                            spec["label"].update(json.loads(lm.group(1)))
+                        except ValueError:
+                            pass
+    else:
+        raise StyleError("Unsupported CIM layer type: %r" % ltype)
+    validate_spec(spec)
+    return spec

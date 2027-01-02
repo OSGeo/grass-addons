@@ -8,6 +8,8 @@
 #               Advisor: Wang Dehui (王德辉)
 # PURPOSE:      Draw expression-driven labels with GRASS simulated-annealing placement
 # COPYRIGHT:    (C) 2026 Xu Jian
+# SPDX-FileCopyrightText: 2026 Xu Jian
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # This program is free software under the GNU General Public
 # License (>=v2). Read the file COPYING that comes with GRASS
@@ -102,7 +104,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import d_style_core as core
 except ImportError:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    _gisbase = os.environ.get("GISBASE")
+    for _candidate in (
+        os.path.join(_root, "etc", "d.style.label"),
+        os.path.join(_gisbase, "etc", "d.style.label") if _gisbase else None,
+        _root,
+    ):
+        if _candidate and os.path.isdir(_candidate):
+            sys.path.insert(0, _candidate)
+            break
     import d_style_core as core
 
 try:
@@ -236,7 +247,7 @@ def main():
             sql_expr = core.to_sql(expr)
             if cond_sql:
                 sql_expr = "CASE WHEN %s THEN %s ELSE NULL END" % (cond_sql, sql_expr)
-            if not flags["n"]:
+            if not flags.get("n"):
                 col = "dstyle_lbl"
                 table = _table_of(options["map"])
                 _ensure_temp_column(table, options["map"], col)
@@ -259,7 +270,7 @@ def main():
                 cond_sql,
                 core._sql_ident(column),
             )
-            if not flags["n"]:
+            if not flags.get("n"):
                 col = "dstyle_lbl"
                 table = _table_of(options["map"])
                 _ensure_temp_column(table, options["map"], col)
@@ -275,7 +286,7 @@ def main():
                 )
         elif not column:
             gs.fatal("Provide expression=, column=, or a label.expression in style=")
-        if table is None and not flags["n"]:
+        if table is None and not flags.get("n"):
             table = _table_of(options["map"])
 
         size_px = options["size_px"] or spec.get("label", {}).get("size_px")
@@ -307,7 +318,7 @@ def main():
             font=font,
             labels=label_file,
             size=float(size),
-            dry_run=bool(flags["n"]),
+            dry_run=bool(flags.get("n")),
         )
         if not compiled["commands"]:
             gs.message("No labels to draw at scale=%s" % options["scale"])
@@ -324,7 +335,7 @@ def main():
             gs.message(
                 "%s%s" % (line, "   # %s" % cmd["label"] if cmd["label"] else "")
             )
-            if flags["n"]:
+            if flags.get("n"):
                 continue
             if cmd["module"] == "v.label.sa":
                 # v.label.sa can produce an empty paint-label file for some area
@@ -360,7 +371,7 @@ def main():
                         "No paint-label file <%s> was produced; cannot draw labels"
                         % label_file
                     )
-                if not flags["n"]:
+                if not flags.get("n"):
                     for cand in core.label_file_candidates(label_file, gs):
                         if os.path.isfile(cand):
                             core.apply_label_style(cand, spec)
@@ -368,7 +379,7 @@ def main():
             gs.run_command(cmd["module"], **args)
     finally:
         if temp_column and table:
-            if flags["c"]:
+            if flags.get("c"):
                 _drop_column(table, options["map"], temp_column)
             else:
                 gs.warning(

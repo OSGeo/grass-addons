@@ -8,6 +8,8 @@
 #               Advisor: Wang Dehui (王德辉)
 # PURPOSE:      Render a vector map using a declarative rule-based style specification
 # COPYRIGHT:    (C) 2026 Xu Jian
+# SPDX-FileCopyrightText: 2026 Xu Jian
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # This program is free software under the GNU General Public
 # License (>=v2). Read the file COPYING that comes with GRASS
@@ -91,7 +93,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import d_style_core as core
 except ImportError:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    _gisbase = os.environ.get("GISBASE")
+    for _candidate in (
+        os.path.join(_root, "etc", "d.style.rules"),
+        os.path.join(_gisbase, "etc", "d.style.rules") if _gisbase else None,
+        _root,
+    ):
+        if _candidate and os.path.isdir(_candidate):
+            sys.path.insert(0, _candidate)
+            break
     import d_style_core as core
 
 try:
@@ -133,7 +144,7 @@ def _make_runner():
 
 def main():
     options, flags = core.parse_args(gs)
-    if flags["f"] and not flags["n"]:
+    if flags.get("f") and not flags.get("n"):
         core.fit_render_region(gs)
     try:
         spec = core.load_spec(options["style"])
@@ -145,15 +156,15 @@ def main():
             cats=options["cats"] or None,
             scale=float(options["scale"]) if options["scale"] else None,
             opacity=float(options["opacity"]) if options["opacity"] else None,
-            dry_run=bool(flags["n"]),
-            run=None if flags["n"] else _make_runner(),
+            dry_run=bool(flags.get("n")),
+            run=None if flags.get("n") else _make_runner(),
             dpi=core.render_dpi(gs),
         )
     except core.StyleError as exc:
         gs.fatal("Invalid style specification: %s" % exc)
-    if not flags["n"]:
+    if not flags.get("n"):
         core.region_extent_warning("vector", options["map"], gs)
-    if flags["n"] or options["output"]:
+    if flags.get("n") or options["output"]:
         for cmd in commands:
             gs.message(
                 "%s%s"
@@ -164,7 +175,7 @@ def main():
             json.dump(commands, fh, ensure_ascii=False, indent=2)
             fh.write("\n")
         gs.message("Compiled %d command(s) -> %s" % (len(commands), options["output"]))
-    elif not flags["n"]:
+    elif not flags.get("n"):
         gs.message("Rendered %d rule(s) for <%s>" % (len(commands), options["map"]))
 
 

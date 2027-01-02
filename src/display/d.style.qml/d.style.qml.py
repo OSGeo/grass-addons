@@ -8,6 +8,8 @@
 #               Advisor: Wang Dehui (王德辉)
 # PURPOSE:      Convert styles between GRASS d.style specifications, QGIS QML and OGC SLD
 # COPYRIGHT:    (C) 2026 Xu Jian
+# SPDX-FileCopyrightText: 2026 Xu Jian
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # This program is free software under the GNU General Public
 # License (>=v2). Read the file COPYING that comes with GRASS
@@ -57,7 +59,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import d_style_core as core
 except ImportError:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    _gisbase = os.environ.get("GISBASE")
+    for _candidate in (
+        os.path.join(_root, "etc", "d.style.qml"),
+        os.path.join(_gisbase, "etc", "d.style.qml") if _gisbase else None,
+        _root,
+    ):
+        if _candidate and os.path.isdir(_candidate):
+            sys.path.insert(0, _candidate)
+            break
     import d_style_core as core
 
 try:
@@ -97,7 +108,7 @@ def main():
         spec = _convert(direction, src, dst)
     except (core.StyleError, OSError, ET.ParseError) as exc:
         gs.fatal("Style conversion failed: %s" % exc)
-    if flags["p"] and spec is not None:
+    if flags.get("p") and spec is not None:
         gs.message(json.dumps(spec, ensure_ascii=False, indent=2))
     gs.message("Converted %s -> %s (%s)" % (src, dst, direction))
 

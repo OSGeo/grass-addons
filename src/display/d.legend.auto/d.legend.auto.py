@@ -8,6 +8,8 @@
 #               Advisor: Wang Dehui (王德辉)
 # PURPOSE:      Derive map legend entries and draw cartographic annotations from a style specification
 # COPYRIGHT:    (C) 2026 Xu Jian
+# SPDX-FileCopyrightText: 2026 Xu Jian
+# SPDX-License-Identifier: GPL-2.0-or-later
 #
 # This program is free software under the GNU General Public
 # License (>=v2). Read the file COPYING that comes with GRASS
@@ -105,7 +107,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import d_style_core as core
 except ImportError:
-    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    _gisbase = os.environ.get("GISBASE")
+    for _candidate in (
+        os.path.join(_root, "etc", "d.legend.auto"),
+        os.path.join(_gisbase, "etc", "d.legend.auto") if _gisbase else None,
+        _root,
+    ):
+        if _candidate and os.path.isdir(_candidate):
+            sys.path.insert(0, _candidate)
+            break
     import d_style_core as core
 
 try:
@@ -171,7 +182,7 @@ def main():
         or spec.get("name", "Legend")
     )
 
-    if flags["d"]:
+    if flags.get("d"):
         png = core.headless_render_file()
         if not png:
             gs.fatal(
@@ -192,7 +203,7 @@ def main():
                 scalebar=_scalebar_spec(
                     options["scalebar"], options["scalebar_unit"], gs
                 ),
-                north=("lower_right" if flags["n"] else False),
+                north=("lower_right" if flags.get("n") else False),
                 dpi=core.render_dpi(gs),
             )
         except ImportError as exc:
