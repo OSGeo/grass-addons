@@ -747,6 +747,21 @@ def check_map(map_name):
     return found["fullname"]
 
 
+def decode_process_output(value):
+    """Decode subprocess output independently of GRASS text-mode defaults.
+
+    GRASS 8.6 sets text mode by default in grass.script.Popen, whereas older
+    releases return bytes. Both forms are accepted here.
+
+    :param value: A line or stdout/stderr buffer from a subprocess
+    :return: Decoded text
+    :rtype: str
+    """
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value if isinstance(value, str) else ""
+
+
 def stream_factor_values(map_name, limit=DISCRETIZATION_SAMPLE):
     """Stream up to limit deterministically sampled values from a raster map.
 
@@ -769,7 +784,7 @@ def stream_factor_values(map_name, limit=DISCRETIZATION_SAMPLE):
     seen = 0
     assert proc.stdout is not None
     for raw_line in proc.stdout:
-        line = raw_line.decode("utf-8", errors="replace").strip()
+        line = decode_process_output(raw_line).strip()
         if not line:
             continue
         value = float(line.split("|")[0])
@@ -782,7 +797,7 @@ def stream_factor_values(map_name, limit=DISCRETIZATION_SAMPLE):
                 values[candidate] = value
     proc.wait()
     if proc.returncode:
-        stderr = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""
+        stderr = decode_process_output(proc.stderr.read()) if proc.stderr else ""
         fatal(_("Failed to read values from raster map <{}>: {}").format(map_name, stderr))
     values.sort()
     return values
@@ -812,7 +827,7 @@ def stream_accumulate(map_names):
     expected = len(map_names)
     assert proc.stdout is not None
     for raw_line in proc.stdout:
-        fields = raw_line.decode("utf-8", errors="replace").rstrip("\n").split("|")
+        fields = decode_process_output(raw_line).rstrip("\n").split("|")
         if len(fields) != expected:
             continue
         try:
@@ -823,7 +838,7 @@ def stream_accumulate(map_names):
         acc.add(keys[0] if len(keys) == 1 else keys, value)
     proc.wait()
     if proc.returncode:
-        stderr = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""
+        stderr = decode_process_output(proc.stderr.read()) if proc.stderr else ""
         fatal(_("Failed to aggregate raster maps <{}>: {}").format(", ".join(map_names), stderr))
     return acc
 
