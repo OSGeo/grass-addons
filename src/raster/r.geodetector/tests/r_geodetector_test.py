@@ -40,7 +40,7 @@ def run_module(session, *args, expect_success=True):
     """Run r.geodetector in an active GRASS session."""
     proc = subprocess.run(
         [*module_command(), *args],
-        env=session_env(xy_session),
+        env=session_env(session),
         capture_output=True,
         text=True,
         errors="replace",
