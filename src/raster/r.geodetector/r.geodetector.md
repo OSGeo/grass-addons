@@ -84,7 +84,6 @@ stratum smaller than **min_strata_n** is skipped. Automatic selection
 requires one raster scan per candidate; use an explicit method to reduce
 runtime on large rasters.
 
-
 Breakpoints are derived from a fixed-seed reservoir sample of at most
 `100000` cells; the Fisher-Jenks method uses at most `1000` sample values
 because its dynamic program is quadratic in the number of points.

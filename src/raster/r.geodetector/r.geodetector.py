@@ -420,9 +420,11 @@ def welch_t(first, second):
             return 0.0, max(1.0, first.n + second.n - 2.0), 1.0
         return math.copysign(1e12, first.mean - second.mean), 1.0, 0.0
     t_stat = (first.mean - second.mean) / math.sqrt(se2)
-    denom = (v1 * v1 / (first.n - 1) + v2 * v2 / (second.n - 1)) if (
-        first.n > 1 and second.n > 1
-    ) else 0.0
+    denom = (
+        (v1 * v1 / (first.n - 1) + v2 * v2 / (second.n - 1))
+        if (first.n > 1 and second.n > 1)
+        else 0.0
+    )
     df = se2 * se2 / denom if denom > 0.0 else 1.0
     return t_stat, df, t_two_sided_sf(t_stat, df)
 
@@ -798,7 +800,9 @@ def stream_factor_values(map_name, limit=DISCRETIZATION_SAMPLE):
     proc.wait()
     if proc.returncode:
         stderr = decode_process_output(proc.stderr.read()) if proc.stderr else ""
-        fatal(_("Failed to read values from raster map <{}>: {}").format(map_name, stderr))
+        fatal(
+            _("Failed to read values from raster map <{}>: {}").format(map_name, stderr)
+        )
     values.sort()
     return values
 
@@ -839,7 +843,11 @@ def stream_accumulate(map_names):
     proc.wait()
     if proc.returncode:
         stderr = decode_process_output(proc.stderr.read()) if proc.stderr else ""
-        fatal(_("Failed to aggregate raster maps <{}>: {}").format(", ".join(map_names), stderr))
+        fatal(
+            _("Failed to aggregate raster maps <{}>: {}").format(
+                ", ".join(map_names), stderr
+            )
+        )
     return acc
 
 
@@ -954,21 +962,32 @@ def auto_stratify(map_name, max_classes, response, min_strata_n, is_integer):
             breaks = compute_breaks(values, method, class_count)
             if len(breaks) != class_count - 1:
                 continue
-            gs.mapcalc(f"{trial} = {encode_expression(map_name, breaks)}", overwrite=True)
+            gs.mapcalc(
+                f"{trial} = {encode_expression(map_name, breaks)}", overwrite=True
+            )
             consider(trial, f"{method}:{class_count}", breaks)
     if best is None:
         stratum_map = temporary_name("tmp_gdet_stratum")
         gs.mapcalc(f"{stratum_map} = 1", overwrite=True)
-        return stratum_map, "auto:none", [], _(
-            "Automatic discretization found no valid stratification; using one stratum."
+        return (
+            stratum_map,
+            "auto:none",
+            [],
+            _(
+                "Automatic discretization found no valid stratification; using one stratum."
+            ),
         )
     label, breaks, layers = best
     if label == "categorical":
         stratum_map = map_name
     else:
         stratum_map = temporary_name("tmp_gdet_stratum")
-        gs.mapcalc(f"{stratum_map} = {encode_expression(map_name, breaks)}", overwrite=True)
-    note = _("Automatic discretization selected {} with {} strata.").format(label, layers)
+        gs.mapcalc(
+            f"{stratum_map} = {encode_expression(map_name, breaks)}", overwrite=True
+        )
+    note = _("Automatic discretization selected {} with {} strata.").format(
+        label, layers
+    )
     return stratum_map, f"auto:{label}", breaks, note
 
 
@@ -1014,7 +1033,9 @@ def build_interaction_results(names, accs, response):
     results = []
     for i, first in enumerate(names):
         for second in names[i + 1 :]:
-            acc = stream_accumulate([response, accs[first]["stratum_map"], accs[second]["stratum_map"]])
+            acc = stream_accumulate(
+                [response, accs[first]["stratum_map"], accs[second]["stratum_map"]]
+            )
             pair = q_statistics(acc, test="none")
             q1 = accs[first]["q"]
             q2 = accs[second]["q"]
@@ -1162,7 +1183,9 @@ def report_csv(results):
                 format_number(item["q"], 9),
                 format_number(item["p_value"]),
                 "",
-                item["p_value"] < results["alpha"] if item["p_value"] is not None else "",
+                item["p_value"] < results["alpha"]
+                if item["p_value"] is not None
+                else "",
                 details,
             ]
         )
@@ -1209,10 +1232,7 @@ def report_csv(results):
             ]
         )
     for item in results.get("ecological", []):
-        details = (
-            f"df1={item['df1']};df2={item['df2']};"
-            f"different={item['different']}"
-        )
+        details = f"df1={item['df1']};df2={item['df2']};different={item['different']}"
         writer.writerow(
             [
                 "ecological",
@@ -1257,7 +1277,10 @@ def report_json(results):
     :return: JSON text
     :rtype: str
     """
-    payload = {key: results.get(key, []) for key in ("factor", "interaction", "risk", "ecological")}
+    payload = {
+        key: results.get(key, [])
+        for key in ("factor", "interaction", "risk", "ecological")
+    }
     payload["settings"] = {
         "alpha": results["alpha"],
         "test": results["test"],
@@ -1276,8 +1299,10 @@ def report_markdown(results):
     lines = [
         "# Geodetector report",
         "",
-        f"Significance test: `{results['test']}`, alpha: `{results['alpha']}`, "
-        f"risk p-adjustment: `{results['padjust']}`.",
+        (
+            f"Significance test: `{results['test']}`, alpha: `{results['alpha']}`, "
+            f"risk p-adjustment: `{results['padjust']}`."
+        ),
         "",
     ]
     if results.get("factor"):
@@ -1381,7 +1406,11 @@ def parse_custom_breaks(text, count):
         return None
     groups = text.split("|")
     if len(groups) != count:
-        fatal(_("Custom breaks must provide one group per factor ({} expected, {} given).").format(count, len(groups)))
+        fatal(
+            _(
+                "Custom breaks must provide one group per factor ({} expected, {} given)."
+            ).format(count, len(groups))
+        )
     result = []
     for group in groups:
         group = group.strip()
@@ -1425,15 +1454,32 @@ def main():
 
     overwrite = os.environ.get("GRASS_OVERWRITE") == "1"
     if output_file and os.path.exists(output_file) and not overwrite:
-        fatal(_("Output file <{}> already exists. Use --overwrite to replace it.").format(output_file))
-    if risk_output and gs.find_file(risk_output, element="raster")["file"] and not overwrite:
-        fatal(_("Raster map <{}> already exists. Use --overwrite to replace it.").format(risk_output))
+        fatal(
+            _("Output file <{}> already exists. Use --overwrite to replace it.").format(
+                output_file
+            )
+        )
+    if (
+        risk_output
+        and gs.find_file(risk_output, element="raster")["file"]
+        and not overwrite
+    ):
+        fatal(
+            _("Raster map <{}> already exists. Use --overwrite to replace it.").format(
+                risk_output
+            )
+        )
 
     factor_meta = {}
     accs = {}
     for idx, (name, factor) in enumerate(zip(names, factors)):
         stratum_map, used_method, breaks, note = stratify_factor(
-            factor, method, classes, custom[idx] if custom else None, response, min_strata_n
+            factor,
+            method,
+            classes,
+            custom[idx] if custom else None,
+            response,
+            min_strata_n,
         )
         if note:
             warning(note)
@@ -1441,7 +1487,11 @@ def main():
         if acc.total.n == 0:
             fatal(_("No co-valid cells between <{}> and <{}>.").format(response, name))
         if acc.sst <= 0.0:
-            fatal(_("Response raster <{}> has zero variance; q-statistic is undefined.").format(response))
+            fatal(
+                _(
+                    "Response raster <{}> has zero variance; q-statistic is undefined."
+                ).format(response)
+            )
         stats = q_statistics(acc, test=test)
         if stats["layers"] < 2:
             warning(_("Factor <{}> produced fewer than two strata.").format(name))
@@ -1489,7 +1539,11 @@ def main():
             accs[strongest["factor"]]["acc"],
             response,
         )
-        attempt(_("Risk raster <{}> created from factor <{}>.").format(risk_output, strongest["factor"]))
+        attempt(
+            _("Risk raster <{}> created from factor <{}>.").format(
+                risk_output, strongest["factor"]
+            )
+        )
 
     if not flags["s"] and results.get("factor"):
         lines = [_("Factor detector q-values:")]
