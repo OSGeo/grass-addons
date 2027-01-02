@@ -71,7 +71,7 @@ def test_contraction_plan_order(session):
     tools.r_anim_morph(
         before="before",
         after="after",
-        output="con",
+        output="contraction",
         frames=2,
         primitive="contraction",
         mask_before="square_big",
