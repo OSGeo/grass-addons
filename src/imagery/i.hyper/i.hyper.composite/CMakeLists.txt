@@ -1,4 +1,4 @@
-project(i.hyper.composite)
+project(i.hyper.composite LANGUAGES NONE)
 
 include(build_addon)
 

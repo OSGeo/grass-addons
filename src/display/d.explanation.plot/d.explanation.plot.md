@@ -27,9 +27,12 @@ In Python:
 
 ```python
 import grass.jupyter as gj
+
 plot = gj.Map(use_region=True, width=700, height=700)
 plot.d_background(color="white")
-plot.run("d.explanation.plot", a="a", b="b", c="c", d="d", operator_font="FreeMono:Regular")
+plot.run(
+    "d.explanation.plot", a="a", b="b", c="c", d="d", operator_font="FreeMono:Regular"
+)
 plot.show()
 ```
 

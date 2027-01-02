@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.stream.network)
+project(v.stream.network LANGUAGES NONE)
 
 include(build_addon)
 

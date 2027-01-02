@@ -33,7 +33,7 @@
 # % key: output_basename
 # % type: string
 # % description: Basename for final recommended maps of bioenergy (HF,CC and total)
-# % gisprompt: new
+# % gisprompt: new,cell,raster
 # % key_desc : name
 # % required : yes
 # %end

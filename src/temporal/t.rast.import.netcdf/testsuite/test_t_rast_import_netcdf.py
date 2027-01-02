@@ -13,6 +13,8 @@
 ##############################################################################
 
 
+import os
+import unittest
 from pathlib import Path
 
 import grass.script as gs
@@ -20,6 +22,11 @@ import grass.temporal as tgis
 from grass.gunittest.case import TestCase
 from grass.gunittest.gmodules import SimpleModule
 from grass.gunittest.main import test
+
+# The seNorge data host often rate-limits or blocks requests from CI runners.
+skip_climate_download = unittest.skip(
+    "Downloads from thredds.met.no are often blocked on CI runners"
+)
 
 
 class TestNetCDFImport(TestCase):
@@ -40,6 +47,13 @@ class TestNetCDFImport(TestCase):
         These are things needed by all test function but not modified by
         any of them.
         """
+        # Data hosts may rate-limit bursts of requests and GDAL does not
+        # retry on HTTP 429 by default. The import opens the remote file
+        # with several range requests and runs r.external in parallel, so let
+        # GDAL back off and retry instead of failing the test.
+        os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
+        os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "2")
+
         # Save current region to temporary file
         gs.use_temp_region()
         gs.run_command("g.region", raster="elevation", res="250", flags="a")
@@ -73,6 +87,7 @@ class TestNetCDFImport(TestCase):
             if strds in {self.output_climate, self.output_chirps}:
                 self.runModule("t.remove", flags="rdf", inputs=strds)
 
+    @skip_climate_download
     def test_climate_print_extended(self) -> None:
         """Check that extended metadata is printed."""
         self.assertModule(
@@ -88,6 +103,7 @@ class TestNetCDFImport(TestCase):
             nprocs=2,
         )
 
+    @skip_climate_download
     def test_climate_print_grass(self) -> None:
         """Check that grass metadata is printed."""
         self.assertModule(
@@ -103,6 +119,7 @@ class TestNetCDFImport(TestCase):
             nprocs=2,
         )
 
+    @skip_climate_download
     def test_climate_output_created(self) -> None:
         """Check that output is created with r.in.gdal."""
         self.assertModule(
@@ -152,6 +169,7 @@ class TestNetCDFImport(TestCase):
             sep="=",
         )
 
+    @skip_climate_download
     def test_climate_output_no_labels_only_start(self) -> None:
         """Check that output is created without semantic labels and only start time."""
         self.assertModule(
@@ -198,6 +216,7 @@ class TestNetCDFImport(TestCase):
             sep="=",
         )
 
+    @skip_climate_download
     def test_climate_output_no_labels_only_end(self) -> None:
         """Check that output is created without semantic labels and only end time."""
         self.assertModule(
@@ -265,6 +284,10 @@ class TestNetCDFImport(TestCase):
             msg="The output parameter should be required",
         )
 
+    @unittest.skip(
+        "The CHIRPS data host rate-limits (HTTP 429) and now rejects (HTTP 403) "
+        "requests from GitHub Actions runners, see OSGeo/grass-addons#1914"
+    )
     def test_no_crs_no_subdataset(self) -> None:
         """Check that the chirps dataset (no CRS, no subdataset) imports."""
         self.assertModule(

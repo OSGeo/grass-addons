@@ -181,57 +181,59 @@ supported in GDAL 3.1 and later.
 
 Import Ksat data for the current region from a local copy of the SSURGO file geodatabase:
 
-=== Command line
+<!-- markdownlint-disable MD046 -->
+=== "Command line"
 
-```sh
-r.in.ssurgo \
-    ssurgo_path="gSSURGO_NC.zip" \
-    soils="soil_areas" \
-    hydgrp="hydgrp" \
-    ksat_l="ksat_l" \
-    ksat_r="ksat_r" \
-    ksat_h="ksat_h" \
-    mukey="mukey" \
-    hzdept_r=0 \
-    hzdepb_r=100 \
-    desgnmaster="A"
-```
+    ```sh
+    r.in.ssurgo \
+        ssurgo_path="gSSURGO_NC.zip" \
+        soils="soil_areas" \
+        hydgrp="hydgrp" \
+        ksat_l="ksat_l" \
+        ksat_r="ksat_r" \
+        ksat_h="ksat_h" \
+        mukey="mukey" \
+        hzdept_r=0 \
+        hzdepb_r=100 \
+        desgnmaster="A"
+    ```
 
-=== Python (grass.script)
+=== "Python (grass.script)"
 
-```python
-gs.run_command(
-    "r.in.ssurgo",
-    ssurgo_path="gSSURGO_NC.zip",
-    soils="soils",
-    hydgrp="hydgrp",
-    ksat_l="ksat_l",
-    ksat_r="ksat_r",
-    ksat_h="ksat_h",
-    mukey="mukey",
-    hzdept_r=0,
-    hzdepb_r=100,
-    desgnmaster="A",
-)
-```
+    ```python
+    gs.run_command(
+        "r.in.ssurgo",
+        ssurgo_path="gSSURGO_NC.zip",
+        soils="soils",
+        hydgrp="hydgrp",
+        ksat_l="ksat_l",
+        ksat_r="ksat_r",
+        ksat_h="ksat_h",
+        mukey="mukey",
+        hzdept_r=0,
+        hzdepb_r=100,
+        desgnmaster="A",
+    )
+    ```
 
-=== Python (grass.tools)
+=== "Python (grass.tools)"
 
-```python
-tools = Tools()
-tools.r_in_ssurgo(
-    ssurgo_path="../data/gSSURGO_CONUS.zip",
-    soils="soils",
-    hydgrp="hydgrp",
-    ksat_l="ksat_l",
-    ksat_r="ksat_r",
-    ksat_h="ksat_h",
-    mukey="mukey",
-    hzdept_r=0,
-    hzdepb_r=100,
-    desgnmaster="A",
-)
-```
+    ```python
+    tools = Tools()
+    tools.r_in_ssurgo(
+        ssurgo_path="../data/gSSURGO_CONUS.zip",
+        soils="soils",
+        hydgrp="hydgrp",
+        ksat_l="ksat_l",
+        ksat_r="ksat_r",
+        ksat_h="ksat_h",
+        mukey="mukey",
+        hzdept_r=0,
+        hzdepb_r=100,
+        desgnmaster="A",
+    )
+    ```
+<!-- markdownlint-enable MD046 -->
 
 Import soil texture and bulk density for the top 25.4 cm and estimate van
 Genuchten hydraulic parameters with *r.soils.rosetta* (see its manual for the
@@ -253,81 +255,105 @@ r.soils.rosetta sand="sand" silt="silt" clay="clay" bulk_density="bd" \
 
 Force the SQLite/OGR backend (skip DuckDB) for a local import:
 
-```sh
-r.in.ssurgo -s \
-    ssurgo_path="gSSURGO_NC.zip" \
-    soils="soils" \
-    hydgrp="hydgrp" \
-    ksat_r="ksat_r" \
-    hzdept_r=0 \
-    hzdepb_r=100 \
-    desgnmaster="A"
-```
+<!-- markdownlint-disable MD046 -->
+=== "Command line"
 
-```python
-tools.r_in_ssurgo(
-    ssurgo_path="../data/gSSURGO_CONUS.zip",
-    soils="soils",
-    hydgrp="hydgrp",
-    ksat_r="ksat_r",
-    hzdept_r=0,
-    hzdepb_r=100,
-    desgnmaster="A",
-    flags="s",
-)
-```
+    ```sh
+    r.in.ssurgo -s \
+        ssurgo_path="gSSURGO_NC.zip" \
+        soils="soils" \
+        hydgrp="hydgrp" \
+        ksat_r="ksat_r" \
+        hzdept_r=0 \
+        hzdepb_r=100 \
+        desgnmaster="A"
+    ```
 
-=== Command line
+=== "Python (grass.script)"
 
-```sh
-r.in.ssurgo \
-    soils="soils" \
-    hydgrp="hydgrp" \
-    ksat_l="ksat_l" \
-    ksat_r="ksat_r" \
-    ksat_h="ksat_h" \
-    mukey="mukey" \
-    hzdept_r=0 \
-    hzdepb_r=100 \
-    desgnmaster="A"
-```
+    ```python
+    gs.run_command(
+        "r.in.ssurgo",
+        ssurgo_path="gSSURGO_NC.zip",
+        soils="soils",
+        hydgrp="hydgrp",
+        ksat_r="ksat_r",
+        hzdept_r=0,
+        hzdepb_r=100,
+        desgnmaster="A",
+        flags="s",
+    )
+    ```
+
+=== "Python (grass.tools)"
+
+    ```python
+    tools.r_in_ssurgo(
+        ssurgo_path="../data/gSSURGO_CONUS.zip",
+        soils="soils",
+        hydgrp="hydgrp",
+        ksat_r="ksat_r",
+        hzdept_r=0,
+        hzdepb_r=100,
+        desgnmaster="A",
+        flags="s",
+    )
+    ```
+<!-- markdownlint-enable MD046 -->
 
 Import hydrologic soil group (HSG) data for the current region from the Soil
 Data Access (SDA) online API interface:
 
-=== Python (grass.script)
+<!-- markdownlint-disable MD046 -->
+=== "Command line"
 
-```python
-gs.run_command(
-    "r.in.ssurgo",
-    soils="soils",
-    hydgrp="hydgrp",
-    ksat_l="ksat_l",
-    ksat_r="ksat_r",
-    ksat_h="ksat_h",
-    mukey="mukey",
-    hzdept_r=0,
-    hzdepb_r=100,
-    desgnmaster="A",
-)
-```
+    ```sh
+    r.in.ssurgo \
+        soils="soils" \
+        hydgrp="hydgrp" \
+        ksat_l="ksat_l" \
+        ksat_r="ksat_r" \
+        ksat_h="ksat_h" \
+        mukey="mukey" \
+        hzdept_r=0 \
+        hzdepb_r=100 \
+        desgnmaster="A"
+    ```
 
-=== Python (grass.tools)
+=== "Python (grass.script)"
 
-```python
-tools = Tools()
-tools.r_in_ssurgo(
-    soils="soils",
-    hydgrp="hydgrp",
-    ksat_l="ksat_l",
-    ksat_r="ksat_r",
-    ksat_h="ksat_h",
-    mukey="mukey",
-    hzdept_r=0,
-    hzdepb_r=100,
-    desgnmaster="A",
-)
-```
+    ```python
+    gs.run_command(
+        "r.in.ssurgo",
+        soils="soils",
+        hydgrp="hydgrp",
+        ksat_l="ksat_l",
+        ksat_r="ksat_r",
+        ksat_h="ksat_h",
+        mukey="mukey",
+        hzdept_r=0,
+        hzdepb_r=100,
+        desgnmaster="A",
+    )
+    ```
+
+=== "Python (grass.tools)"
+
+    ```python
+    tools = Tools()
+    tools.r_in_ssurgo(
+        soils="soils",
+        hydgrp="hydgrp",
+        ksat_l="ksat_l",
+        ksat_r="ksat_r",
+        ksat_h="ksat_h",
+        mukey="mukey",
+        hzdept_r=0,
+        hzdepb_r=100,
+        desgnmaster="A",
+    )
+    ```
+<!-- markdownlint-enable MD046 -->
 
 ## REFERENCES
 

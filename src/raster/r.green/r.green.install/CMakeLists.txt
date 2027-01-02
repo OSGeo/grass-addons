@@ -1,4 +1,4 @@
-project(r.green.install)
+project(r.green.install LANGUAGES NONE)
 
 include(build_addon)
 

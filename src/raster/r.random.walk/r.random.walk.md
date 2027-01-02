@@ -9,6 +9,18 @@ or the average frequency. The module can run multiple walks in parallel.
 It either samples the same starting location for each walk or generates
 a unique starting position for each walker.
 
+## NOTES
+
+The walks are averaged with
+[r.series](https://grass.osgeo.org/grass-stable/manuals/r.series.html),
+which keeps every walk open in each thread. When **nwalkers** is high,
+*r.random.walk* lowers the number of threads used for averaging to stay
+within the operating system limit of open files. When the walks do not
+fit within the limit even with one thread, they are averaged without
+keeping them open (*r.series* flag **-z**), which is slower. To avoid
+the slowdown, lower **nwalkers** or raise the limit, e.g., with
+`ulimit -n 4096`.
+
 ## EXAMPLE
 
 Using the North Carolina full sample dataset:
@@ -34,6 +46,7 @@ Smoothed random walk (Multiple Starting Locations)
 
 ## SEE ALSO
 
+[r.series](https://grass.osgeo.org/grass-stable/manuals/r.series.html),
 [r.surf.fractal](https://grass.osgeo.org/grass-stable/manuals/r.surf.fractal.html),
 [r.surf.random](https://grass.osgeo.org/grass-stable/manuals/r.surf.random.html)
 

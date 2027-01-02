@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.concave.hull)
+project(v.concave.hull LANGUAGES NONE)
 
 include(build_addon)
 

@@ -59,6 +59,63 @@ programmer's manual.
     generates the modules.xml file required for the g.extension module
   - `grass-addons-index.sh` - called from `cron_grass_XXX_build_binaries.sh`
   - `get_page_description.py` - called from `grass-addons-index.sh`
+- GRASS addons compiled for Windows, used by `g.extension` on Windows:
+  - `fetch_unpack_windows_addons.sh`
+  - `windows_addons_latest.py` - called from `fetch_unpack_windows_addons.sh`
+  - The addons are compiled by GitHub Actions in this repository
+    (`.github/workflows/ci-windows.yml`) for each supported GRASS version and
+    published every night as one checksummed ZIP file per GRASS version on a
+    [pre-release](https://github.com/OSGeo/grass-addons/releases).
+    The name of a ZIP file ends with the platform the addons are compiled
+    for (distribution and CPU architecture, e.g. `osgeo4w-x86_64`).
+    This job takes the newest ZIP file for each platform and GRASS version,
+    verifies its SHA256 checksum, and rsyncs its content into
+    `/var/www/code_and_data/addons/grassX/binaries/<platform>/X.Y.Z/`,
+    where `g.extension` of GRASS 8.5.1 and newer downloads them from. The
+    build logs are in the `logs` subdirectory and the versions used for the
+    build in `build-info.txt`. The list of addons (`modules.xml`, generated
+    by the build on Linux into `addons/grassX/`) is copied next to the
+    addons of each version, which is where `g.extension` reads it from on an
+    alternative addon server. The platforms and GRASS versions come from the
+    names of the published files, so the job needs no change for a new GRASS
+    version or platform. It only needs `python3`, `curl`, `sha256sum`,
+    `unzip`, `rsync`, and `flock`, and no GitHub token. Only pre-releases
+    and files created by the CI (`github-actions[bot]`) are used; a
+    pre-release created by hand is ignored. To roll back a bad build, delete
+    its pre-release and this job deploys the previous one on its next run.
+- GRASS release source code at <https://grass.osgeo.org/grassXY/source/>:
+  - `fetch_release_source.sh`
+  - `grass_release_assets.py` - called from `fetch_release_source.sh`
+  - The release workflow of the [grass](https://github.com/OSGeo/grass)
+    repository attaches the source code tarball with its MD5 and SHA256
+    checksum files and the ChangeLog to the
+    [GitHub release](https://github.com/OSGeo/grass/releases) of each tag.
+    For each published release (`X.Y.Z` or `X.Y.ZRCn`), this job puts into
+    `/var/www/code_and_data/grassXY/source/` the files which the release
+    procedure (`doc/howto_release.md` in the grass repository, "Upload to
+    OSGeo servers") used to upload by hand: `grass-VERSION.tar.gz` with
+    `.tar.gz.md5` and `.tar.gz.sha256`, `grass-VERSION.md5sum`,
+    `ChangeLog_VERSION.gz`, and `AUTHORS`, `COPYING`, `INSTALL.md`,
+    `REQUIREMENTS.md`, and `CONTRIBUTING.md` taken from the tarball. For
+    final releases (not RCs), `grass-X.Y-latest.tar.gz` and
+    `grass-X.Y-latest.md5sum` link to the newest final release of the
+    series. The tarball is verified with both checksum files before anything
+    is written. Files which are already in the directory are never replaced,
+    so the published files do not change and most runs do nothing. Missing
+    files of a partially uploaded release are added, unless its tarball
+    differs from the one in the GitHub release, which is reported as an error.
+    The latest links never move to an older release.
+    Only releases published on or after the cut-off date in
+    `grass_release_assets.py` are considered (8.6.0 and older were uploaded
+    by hand). It only needs `python3`, `curl`, `sha256sum`, `md5sum`, `tar`,
+    and `flock`, and no GitHub token. Only releases and files created by the
+    CI (`github-actions[bot]`) are used.
+  - The release procedure uploads the same files to `download.osgeo.org`
+    (`osgeo7-download`, `/osgeo/download/grass/grassXY/source/`), which has
+    the same layout, so the job can run there with
+    `TARGET_ROOT=/osgeo/download/grass`. Whether a cron job can run on that
+    server, and as which user, is not known yet; until then, these files
+    are still uploaded there by hand.
 - GRASS GIS programmer's manual:
   - within `cron_grass_XXX_build_binaries.sh`
 - compilation addons:
@@ -151,7 +208,7 @@ ln -s /home/root/src /root/src
 ln -s $MAINDIR/cronjobs /root/cronjobs
 
 # repo release branches: get a shallow clone into docker container
-for REPO in releasebranch_7_8 releasebranch_8_4 ; do
+for REPO in releasebranch_7_8 releasebranch_8_6 ; do
  git clone -b $REPO --single-branch --depth=1 \
      https://github.com/OSGeo/grass.git $REPO
 done

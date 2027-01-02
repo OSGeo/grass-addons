@@ -19,10 +19,10 @@ typically used in combination with
 
 The module currently supports the following hyperspectral products:
 
-- **PRISMA** -- PRecursore IperSpettrale della Missione Applicativa
+- **PRISMA** – PRecursore IperSpettrale della Missione Applicativa
   (ASI)
-- **EnMAP** -- Environmental Mapping and Analysis Program (DLR / GFZ)
-- **Tanager** -- Planet Labs hyperspectral mission
+- **EnMAP** – Environmental Mapping and Analysis Program (DLR / GFZ)
+- **Tanager** – Planet Labs hyperspectral mission
 
 During import, the appropriate product library from `i_hyper_lib` is
 automatically loaded (for example, `enmap`, `prisma`, or `tanager`).
@@ -140,94 +140,72 @@ already exists in the current mapset.
 
 ## EXAMPLES
 
-::: code
+```sh
+# EnMAP example for a product in UTM Zone 32N. Use the CRS reported
+# for your own product when creating the GRASS project.
+grass -c EPSG:32632 -e ~/grassdata/hyper_32N
 
-    # EnMAP example for a product in UTM Zone 32N. Use the CRS reported
-    # for your own product when creating the GRASS project.
-    grass -c EPSG:32632 -e ~/grassdata/hyper_32N
+# Initialize and enter the new project (PERMANENT Mapset)
+grass ~/grassdata/hyper_32N/PERMANENT
+```
 
-    # Initialize and enter the new project (PERMANENT Mapset)
-    grass ~/grassdata/hyper_32N/PERMANENT
-:::
+```sh
+# Inspect a PRISMA L2D product's CRS and spatial information before import
+i.hyper.import -p input=/data/PRISMA.he5 product=prisma
 
-::: code
+# PRISMA L2D example
+i.hyper.import input=/data/PRISMA.he5 \
+               product=prisma \
+               output=prisma \
+               composites='rgb,cir,swir_agriculture,swir_geology'
 
-    # Inspect a PRISMA L2D product's CRS and spatial information before import
-    i.hyper.import -p input=/data/PRISMA.he5 product=prisma
+# Console output:
+Importing product: PRISMA
+Loading floating point  data with 4  bytes ...  (1254x1222x234)
+Created 3D raster map with all bands: prisma (234 bands).
+Generated composite raster: prisma_rgb
+Generated composite raster: prisma_cir
+Generated composite raster: prisma_swir_agriculture
+Generated composite raster: prisma_swir_geology
+(Fri Nov  5 13:12:00 2025) Command finished (1 min 23 sec)
+```
 
-    # PRISMA L2D example
-    i.hyper.import input=/data/PRISMA.he5 \
-                   product=prisma \
-                   output=prisma \
-                   composites='rgb,cir,swir_agriculture,swir_geology'
+![PRISMA SWIR-geology composite example](import_example.jpg)  
+*Figure: PRISMA SWIR-geology composite generated with i.hyper.import*  
+*Data source: PRISMA Product © Italian Space Agency (ASI), used under
+ASI License to Use.*
 
-    # Console output:
-    Importing product: PRISMA
-    Loading floating point  data with 4  bytes ...  (1254x1222x234)
-    Created 3D raster map with all bands: prisma (234 bands).
-    Generated composite raster: prisma_rgb
-    Generated composite raster: prisma_cir
-    Generated composite raster: prisma_swir_agriculture
-    Generated composite raster: prisma_swir_geology
-    (Fri Nov  5 13:12:00 2025) Command finished (1 min 23 sec)
-:::
+```sh
+# Import an EnMAP L2A product and create RGB and CIR composites
+i.hyper.import input=/data/EnMAP_data_folder/ \
+               product=enmap \
+               output=enmap \
+               composites='cir,swir_agriculture' \
+               composites_custom='650,1650,2200'
+```
 
-:::::::::: {align="center" style="margin: 10px"}
-::: {align="center" style="margin: 10px"}
-![PRISMA SWIR-geology composite example](import_example.jpg){width="600"
-height="600" border="0"}\
-*Figure: PRISMA SWIR-geology composite generated with i.hyper.import*\
-[*Data source: PRISMA Product © Italian Space Agency (ASI), used under
-ASI License to Use.*]{.small}
-:::
-::::::::::
+![EnMAP SWIR-agriculture composite example](import_example2.jpg)  
+*Figure: EnMAP SWIR-agriculture composite generated with i.hyper.import*  
+*Data source: Copyright © 2012-2025 EnMAP at Earth Observation Center EOC of DLR.*
 
-::: code
+```sh
+# Tanager BASIC radiance example
+i.hyper.import input=/data/Tanager.h5 \
+               product=tanager \
+               output=tanager \
+               composites='rgb'
+```
 
-    # Import an EnMAP L2A product and create RGB and CIR composites
-    i.hyper.import input=/data/EnMAP_data_folder/ \
-                   product=enmap \
-                   output=enmap \
-                   composites='cir,swir_agriculture' \
-                   composites_custom='650,1650,2200'
-:::
+![Tanager-1 RGB composite example](import_example3.jpg)  
+*Figure: Tanager-1 RGB composite generated with i.hyper.import*  
+*Data source: Planet Labs - Open Data, CC-BY-4.0.*
 
-::::::: {align="center" style="margin: 10px"}
-::: {align="center" style="margin: 10px"}
-![EnMAP SWIR-agriculture composite
-example](import_example2.jpg){width="600" height="600" border="0"}\
-*Figure: EnMAP SWIR-agriculture composite generated with
-i.hyper.import*\
-[*Data source: Copyright © 2012-2025 EnMAP at Earth Observation Center
-EOC of DLR.*]{.small}
-:::
-:::::::
-
-::: code
-
-    # Tanager BASIC radiance example
-    i.hyper.import input=/data/Tanager.h5 \
-                   product=tanager \
-                   output=tanager \
-                   composites='rgb'
-:::
-
-:::: {align="center" style="margin: 10px"}
-::: {align="center" style="margin: 10px"}
-![Tanager-1 RGB composite example](import_example3.jpg){width="600"
-height="600" border="0"}\
-*Figure: Tanager-1 RGB composite generated with i.hyper.import*\
-[*Data source: Planet Labs - Open Data, CC-BY-4.0.*]{.small}
-:::
-::::
-
-::: code
-
-    # Restore a native hyperspectral archive into the current mapset
-    i.hyper.import input=/data/hyperspectral_data.ihyper \
-                   product=ihyper \
-                   output=ignored_name
-:::
+```sh
+# Restore a native hyperspectral archive into the current mapset
+i.hyper.import input=/data/hyperspectral_data.ihyper \
+               product=ihyper \
+               output=ignored_name
+```
 
 For native archive restore, the archived map name is restored as-is and
 the `output` option is ignored.
@@ -247,15 +225,15 @@ Imagery,
 
 ## DEPENDENCIES
 
-- **NumPy** -- Core numerical operations and array manipulation.
-- **h5py** -- Interface for reading and writing `.h5` (HDF5)
+- **NumPy** – Core numerical operations and array manipulation.
+- **h5py** – Interface for reading and writing `.h5` (HDF5)
   hyperspectral data products such as PRISMA and Tanager.
-- **pyproj** -- Coordinate reference system and geospatial
+- **pyproj** – Coordinate reference system and geospatial
   transformation library.
-- **Rasterio** -- EnMAP raster and band metadata access.
-- **GDAL command-line tools** -- `gdalwarp` for EnMAP L1B north-up
+- **Rasterio** – EnMAP raster and band metadata access.
+- **GDAL command-line tools** – `gdalwarp` for EnMAP L1B north-up
   preprocessing.
-- **SciPy** -- Optional local geometric-gap filling for Tanager BASIC
+- **SciPy** – Optional local geometric-gap filling for Tanager BASIC
   products.
 
 ## AUTHORS

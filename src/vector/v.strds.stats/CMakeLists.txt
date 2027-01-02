@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.strds.stats)
+project(v.strds.stats LANGUAGES NONE)
 
 include(build_addon)
 

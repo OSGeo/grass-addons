@@ -1,4 +1,4 @@
-project(r.green.hydro.optimal)
+project(r.green.hydro.optimal LANGUAGES NONE)
 
 include(build_addon)
 

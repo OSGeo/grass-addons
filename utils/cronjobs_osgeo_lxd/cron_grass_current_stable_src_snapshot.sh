@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# script to build GRASS GIS new current sources package from the `release_branch_8_5` branch
+# script to build GRASS GIS new current sources package from the `releasebranch_8_6` branch
 # (c) 2002-2026, GPL 2+ Markus Neteler <neteler@osgeo.org>
 #
 # GRASS GIS github, https://github.com/OSGeo/grass
@@ -10,10 +10,15 @@
 # - it updates locally the GRASS source code from github server
 # - packages the source code tarball
 #
-# To be executed on server (neteler@grasslxd:$)
+# To be executed on server (neteler@grasslxd)
 # - install dependencies:
-#   cd $HOME/src/release_branch_8_5/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
+#   cd $HOME/src/releasebranch_8_6/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - run this script
+#
+# Preparations, on server (neteler@grasslxd):
+# - git clone the correct GRASS source code version into $HOME/src/releasebranch_8_6/
+#     cd $HOME/src/
+#     git clone -b releasebranch_8_6 https://github.com/OSGeo/grass.git releasebranch_8_6
 #
 ###################################################################
 # variables for src packaging environment (grass.osgeo.org specific)
@@ -23,7 +28,7 @@ PATH=$MAINDIR/bin:/bin:/usr/bin:/usr/local/bin
 
 # https://github.com/OSGeo/grass/tags
 GMAJOR=8
-GMINOR=5
+GMINOR=6
 BRANCH=releasebranch_${GMAJOR}_${GMINOR}
 GVERSION=$GMAJOR.$GMINOR.git
 DOTVERSION=$GMAJOR.$GMINOR

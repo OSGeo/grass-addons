@@ -1,4 +1,4 @@
-project(i.landsat.qa)
+project(i.landsat.qa LANGUAGES NONE)
 
 include(build_addon)
 

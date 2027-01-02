@@ -3,6 +3,8 @@ name: i.hyper
 description: i.hyper family modules
 ---
 
+# i.hyper family modules
+
 ## DESCRIPTION
 
 The purpose of *i.hyper* is to provide a complete toolset for
@@ -56,10 +58,9 @@ Additional GRASS addon:
 After dependencies are installed, the toolset can be added to GRASS
 using:
 
-::: code
-
-    g.extension extension=i.hyper
-:::
+```sh
+g.extension extension=i.hyper
+```
 
 ## SEE ALSO
 

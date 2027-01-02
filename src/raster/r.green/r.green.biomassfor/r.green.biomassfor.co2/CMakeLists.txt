@@ -1,4 +1,4 @@
-project(r.green.biomassfor.co2)
+project(r.green.biomassfor.co2 LANGUAGES NONE)
 
 include(build_addon)
 

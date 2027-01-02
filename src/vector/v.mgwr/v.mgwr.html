@@ -1,0 +1,134 @@
+<h2>DESCRIPTION</h2>
+
+<p><em>v.mgwr</em> calibrates a Multiscale Geographically Weighted Regression
+(MGWR) or a standard Geographically Weighted Regression (GWR) model from the
+attribute table of a vector map and appends the local results to a new output
+vector map.</p>
+
+<p>The input vector map is copied to the <b>output</b> map. Local fitted values
+(<b>mgwr_yhat</b>), residuals (<b>mgwr_resid</b>) and local coefficients are
+written to the attribute table of the output map. The input map itself is
+never modified.</p>
+
+<h2>NOTES</h2>
+
+<p>The module requires the <a href="https://pypi.org/project/mgwr/">mgwr</a>
+and <a href="https://pypi.org/project/pandas/">pandas</a> Python packages
+(the <em>mgwr</em> package also brings <em>spglm</em> and <em>libpysal</em>).
+Install them in the Python environment used by GRASS GIS:</p>
+
+<div class="code"><pre>
+python -m pip install mgwr pandas
+</pre></div>
+
+<p>An intercept is always added to the model, so the results include a
+coefficient for the intercept (shown as <tt>X0</tt> in the text summary) in
+addition to the coefficients of the independent variables. The adaptive
+bisquare bandwidth is expressed as a number of nearest neighbours. Because the
+bandwidth search starts at <tt>40 + 2 * (predictors + 1)</tt> neighbours, at
+least that many features are required; the module stops with an error when
+there are fewer.</p>
+
+<p>MGWR estimates one bandwidth per covariate, while GWR estimates a single
+bandwidth for all covariates. The bandwidth search is done by the
+<em>mgwr</em> package with an adaptive bisquare kernel, using AICc as the
+selection criterion.</p>
+
+<p>Coordinates are taken from the <b>x_column</b> and <b>y_column</b>
+attribute columns when both are given. Otherwise the coordinates of the feature
+centroids are read from <em>v.to.db -p</em>, which does not modify the
+attribute table. Features without a single centroid (for example multi-part
+polygons) are reported as missing. In a latitude-longitude project, spherical
+distances are used.</p>
+
+<p>With the <b>-z</b> flag both the predictors and the dependent variable are
+standardized internally. Fitted values and residuals are converted back to the
+original units of the dependent variable before they are written to the
+attribute table. The coefficients and their standard errors and t-values refer
+to the standardized variables, and the text summary (including RSS, AIC and
+AICc) is also reported in standardized units. Without <b>-z</b> all results are
+in the original units.</p>
+
+<p>With the <b>format=json</b> option the text summary is replaced by a JSON
+object with the model diagnostics (bandwidths, RSS, AIC, AICc, BIC, R-squared
+and sigma), which can be parsed by scripts.</p>
+
+<p>The number of processing units used by the bandwidth search and the model
+fit is controlled by the <b>nprocs</b> option. A value of 0 uses all available
+cores; negative values leave that many cores free.</p>
+
+<h2>EXAMPLES</h2>
+
+<p>MGWR of the percentage of bachelor's degrees in the Georgia dataset, using
+the projected X and Y coordinates stored in the attribute table:</p>
+
+<div class="code"><pre>
+v.mgwr -z input=georgia_gwr_data@PERMANENT \
+    dependent_column=PctBach \
+    independent_columns=PctFB,PctBlack,PctRural \
+    x_column=X y_column=Y output=georgia_mgwr
+</pre></div>
+
+<p>The Georgia data are not part of the GRASS GIS sample datasets. They are
+distributed with the <em>libpysal</em> examples as
+<tt>libpysal.examples.load_example("Georgia")</tt> and can be imported with
+<em>v.in.ogr</em>.</p>
+
+<p>The output map contains the original attributes plus local fitted values,
+residuals and coefficients:</p>
+
+<div class="code"><pre>
+v.db.select map=georgia_mgwr \
+    columns=PctBach,mgwr_yhat,mgwr_resid,coef_PctFB,coef_t_PctFB
+</pre></div>
+
+<p>Standard GWR instead of MGWR:</p>
+
+<div class="code"><pre>
+v.mgwr -z input=georgia_gwr_data@PERMANENT \
+    dependent_column=PctBach \
+    independent_columns=PctFB,PctBlack,PctRural \
+    x_column=X y_column=Y output=georgia_gwr model=gwr
+</pre></div>
+
+<p>Print the diagnostics as JSON:</p>
+
+<div class="code"><pre>
+v.mgwr format=json input=georgia_gwr_data@PERMANENT \
+    dependent_column=PctBach \
+    independent_columns=PctFB,PctBlack,PctRural \
+    x_column=X y_column=Y output=georgia_mgwr
+</pre></div>
+
+<h2>REQUIREMENTS</h2>
+
+<ul>
+  <li><a href="https://pypi.org/project/mgwr/">mgwr</a> &gt;= 2.2</li>
+  <li><a href="https://pypi.org/project/pandas/">pandas</a></li>
+  <li><em>numpy</em>, <em>spglm</em>, <em>libpysal</em></li>
+</ul>
+
+<h2>REFERENCES</h2>
+
+<p>Fotheringham, A. S., Yu, H., Li, Z., and Oshan, T. (2017). Multiscale
+geographically weighted regression (MGWR). <em>Annals of the American
+Association of Geographers</em>, 107(6), 1247-1265.
+<a href="https://doi.org/10.1080/24694452.2017.1352480">doi:10.1080/24694452.2017.1352480</a></p>
+
+<p>Oshan, T. M., Li, Z., Kang, W., Wolf, L. J., and Fotheringham, A. S.
+(2019). mgwr: A Python implementation of multiscale geographically weighted
+regression for investigating process spatial heterogeneity and scale.
+<em>Journal of Open Source Software</em>, 4(40), 1399.
+<a href="https://doi.org/10.21105/joss.01399">doi:10.21105/joss.01399</a></p>
+
+<h2>SEE ALSO</h2>
+
+<em>
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.to.db.html">v.to.db</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/v.db.addcolumn.html">v.db.addcolumn</a>,
+<a href="https://grass.osgeo.org/grass-stable/manuals/db.execute.html">db.execute</a>
+</em>
+
+<h2>AUTHOR</h2>
+
+<p>Yuhang Zhang</p>

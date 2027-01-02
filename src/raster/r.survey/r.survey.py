@@ -112,7 +112,7 @@
 # %option
 # % key: viewangle_threshold
 # % description: cut the output layers at a given threshold value
-# % gisprompt: 90-180
+# % options: 90-180
 # % type: double
 # % required: yes
 # %answer: 90

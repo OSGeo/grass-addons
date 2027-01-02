@@ -6,6 +6,17 @@ the frequency the walker visited each cell or the average frequency. The module 
 parallel. It either samples the same starting location for each walk or generates a unique starting position
 for each walker.
 
+<h2>NOTES</h2>
+The walks are averaged with
+<a href="https://grass.osgeo.org/grass-stable/manuals/r.series.html">r.series</a>,
+which keeps every walk open in each thread. When <b>nwalkers</b> is high,
+<em>r.random.walk</em> lowers the number of threads used for averaging to stay
+within the operating system limit of open files. When the walks do not fit
+within the limit even with one thread, they are averaged without keeping them
+open (<em>r.series</em> flag <b>-z</b>), which is slower. To avoid the
+slowdown, lower <b>nwalkers</b> or raise the limit, e.g., with
+<code>ulimit -n 4096</code>.
+
 <h2>EXAMPLE</h2>
 Using the North Carolina full sample dataset:
 
@@ -33,6 +44,7 @@ r.random.walk -as output=random_walk_smooth directions=8 steps=100000 memory=180
 </center>
 
 <h2>SEE ALSO</h2>
+<a href="https://grass.osgeo.org/grass-stable/manuals/r.series.html">r.series</a>,
 <a href="https://grass.osgeo.org/grass-stable/manuals/r.surf.fractal.html">r.surf.fractal</a>,
 <a href="https://grass.osgeo.org/grass-stable/manuals/r.surf.random.html">r.surf.random</a>
 

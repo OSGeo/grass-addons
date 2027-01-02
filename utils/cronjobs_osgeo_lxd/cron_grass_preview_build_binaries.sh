@@ -16,14 +16,16 @@
 # - copies over generated manual pages to grass-devel/manuals/
 # - injects in versioned manual the "canonical" to point to "devel" manual (as seen in the Python manual pages)
 
-# Preparations, on server (neteler@grasslxd:$):
-# - git clone the correct GRASS source code version into $HOME/src/
+# Preparations, on server (neteler@grasslxd):
+# - git clone the correct GRASS source code version into $HOME/src/main/
+#     cd $HOME/src/
+#     git clone -b main https://github.com/OSGeo/grass.git main
 # - install dependencies:
 #     cd $HOME/src/main/ && git pull && sudo apt install $(cat .github/workflows/apt.txt)
 # - run this script
 # - one time only: cross-link code into web space on grasslxd server:
 #     cd /var/www/html/
-#     ln -s /var/www/code_and_data/grass86 .
+#     ln -s /var/www/code_and_data/grass87 .
 #     ln -s /var/www/code_and_data/grass-devel .
 #
 #################################
@@ -34,7 +36,7 @@ PATH=$MAINDIR/bin:/bin:/usr/bin:/usr/local/bin
 
 # https://github.com/OSGeo/grass/tags
 GMAJOR=8
-GMINOR=6
+GMINOR=7
 GPATCH="0dev"
 BRANCH=main
 DOTVERSION=$GMAJOR.$GMINOR
@@ -278,7 +280,7 @@ rm -rf $TARGETHTMLDIRDEVEL
 rsync -a $TARGETHTMLDIR/ $TARGETHTMLDIRDEVEL/
 
 ############################################
-# SEO: inject canonical link into versioned manual pages (e.g, grass86/)
+# SEO: inject canonical link into versioned manual pages (e.g, grass87/)
 # - cd back into folder of versioned HTML manual pages
 # - run sed to replace an existing HTML header string in the upper part of the HTML file
 #   with itself + canonical link of devel version
@@ -315,7 +317,7 @@ rm -rf lib/html/ lib/latex/
 echo "Finished GRASS $VERSION $ARCH compilation."
 echo "Written to: $TARGETDIR"
 echo "Copied HTML ${GVERSION} manual to https://grass.osgeo.org/grass${VERSION}/manuals/ (with canonical in metadata)"
-echo "Updated canonical metadata in manua pages"
+echo "Updated canonical metadata in manual pages"
 ## echo "Copied HTML ${GVERSION} progman to https://grass.osgeo.org/programming${GVERSION}"
 echo "Copied HTML devel manual (with canonical in metadata) to https://grass.osgeo.org/grass-devel/manuals/"
 

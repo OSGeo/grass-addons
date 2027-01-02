@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(v.mapcalc)
+project(v.mapcalc LANGUAGES NONE)
 
 include(build_addon)
 
