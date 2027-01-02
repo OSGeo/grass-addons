@@ -80,8 +80,9 @@
 # %  answer: 1
 # %  required: no
 # %end
-# %option G_OPT_R_INPUT
+# %option
 # %  key: window
+# %  type: double
 # %  label: Averaging distance [map units]
 # %  required: no
 # %end
@@ -104,6 +105,9 @@
 # %  type: string
 # %  label: output file for data on smoothed grid
 # %  required: no
+# %end
+# %rules
+# % requires: outfile_smoothed,window
 # %end
 
 ##################
@@ -177,11 +181,12 @@ def main():
 
     options, flags = gs.parser()
 
-    # lazy import py modules
-    lazy_import_matplotlib()
+    # Matplotlib needs a display, so load it only for plots.
+    if options["plots"]:
+        lazy_import_matplotlib()
 
     # Parsing
-    window = float(options["window"])
+    window = float(options["window"]) if options["window"] else None
     accum_mult = float(options["accum_mult"])
     if options["units"] == "m2":
         accum_label = "Drainage area [m$^2$]"
@@ -197,7 +202,7 @@ def main():
 
     # Attributes of streams
     colNames = np.array(vector_db_select(options["streams"])["columns"])
-    colValues = np.array(vector_db_select(options["streams"])["values"].values())
+    colValues = np.array(list(vector_db_select(options["streams"])["values"].values()))
     tostream = colValues[:, colNames == "tostream"].astype(int).squeeze()
     cats = colValues[:, colNames == "cat"].astype(int).squeeze()  # = "fromstream"
 
@@ -211,7 +216,7 @@ def main():
         # Get network
         gs.message("Network")
         while selected_cats[-1] != 0:
-            selected_cats.append(int(tostream[cats == selected_cats[-1]]))
+            selected_cats.append(tostream[cats == selected_cats[-1]].item())
         x.append(selected_cats[-1])
         selected_cats = selected_cats[:-1]  # remove 0 at end
 
@@ -228,7 +233,9 @@ def main():
                     gs.core.percent(_i, len(selected_cats), 100.0 / len(selected_cats))
                     _i += 1
         gs.core.percent(1, 1, 1)
-        coords = np.vstack(np.array(coords))
+        data.close()
+        # Segments can have a different number of points.
+        coords = np.vstack(coords)
 
         _dx = np.diff(coords[:, 0])
         _dy = np.diff(coords[:, 1])
@@ -239,8 +246,7 @@ def main():
         # terminalCATS = list(options['cat'])
         # while terminalCATS:
         #
-        print("Upstream direction not yet active!")
-        return
+        gs.fatal(_("Upstream direction is not implemented yet."))
         """
         # Add new lists for each successive upstream river
         river_is_upstream =
@@ -351,7 +357,8 @@ def main():
         plt.xlabel("Distance downstream [km]", fontsize=16)
         plt.ylabel(accum_label, fontsize=20)
         plt.tight_layout()
-    plt.show()
+    if options["plots"]:
+        plt.show()
 
     # Saving data
     if options["outfile_original"] != "":
