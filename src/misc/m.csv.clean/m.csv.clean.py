@@ -136,8 +136,7 @@ def reformat_date(detect_dates, date_format, date):
     """
     for detect_date in detect_dates:
         try:
-            date = datetime.strptime(column, detect_date)
-            column = date.strftime(date_format)
+            return datetime.strptime(date, detect_date).strftime(date_format)
         except ValueError:
             # We assume the value is not a date, so we don't touch it.
             pass
@@ -162,8 +161,7 @@ def main():
         gs.fatal(
             _(
                 "Prefix (now <{prefix}>) must start with an ASCII letter (a-z or A-Z in English alphabeth)"
-            ),
-            prefix=prefix,
+            ).format(prefix=prefix)
         )
 
     with open(in_filename, "r", newline="") as infile, open(
@@ -193,7 +191,7 @@ def main():
                         elif num_unnamed_columns < len(missing_names):
                             column = missing_names[num_unnamed_columns]
                         else:
-                            column = f"{missing_names[-1]}_{name_duplicated}"
+                            column = f"{missing_names[-1]}_{duplicated_number}"
                             duplicated_number += 1
                         num_unnamed_columns += 1
                     column = minimize_whitespace(column)
