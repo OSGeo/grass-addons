@@ -16,7 +16,6 @@ from __future__ import (
 
 import os
 import sys
-import unittest
 
 from numpy.testing import assert_almost_equal
 
@@ -28,10 +27,6 @@ import gpot as gpot
 from grass.gunittest.case import TestCase
 from grass.gunittest.gmodules import call_module
 from grass.gunittest.main import test
-
-# ==================================================================
-# Start testing the library
-from grass.pygrass.raster import RasterRow
 
 # ==================================================================
 # Define value and results to be tested as scalar and as raster
@@ -91,21 +86,6 @@ NUM_PIPES = 4
 GROUT_CONDUCTIVITY = 2.0
 
 
-def assert_raster_no_difference(reference, actual, precision):
-    with RasterRow(reference) as ref, RasterRow(actual) as act:
-        for i_row, (r_row, a_row) in enumerate(zip(ref, act)):
-            diff = abs(r_row - a_row) > precision
-            if diff.any():
-                cols = diff.nonzero()
-                msg = (
-                    "The two rows are different!\nrow:{i_row}, "
-                    "cols={cols}\nref: {ref}\nact:{act}"
-                )
-                raise AssertionError(
-                    msg.format(i_row=i_row, cols=cols, ref=r_row[cols], act=a_row[cols])
-                )
-
-
 class TestBHEresistence(TestCase):
     def test_resistence(self):
         """Test function that return the thermal resistence of a BHE"""
@@ -134,7 +114,7 @@ class TestGPot(TestCase):
 
 
 class TestRasterGPot(TestCase):
-    precision = 1e-7
+    precision = 1e-9
     base = "gpottest_"
     # gunittest copies testsuite/data/ to the test's own working directory
     # as data/, so the path is relative to that, not to testsuite/.
@@ -206,9 +186,6 @@ class TestRasterGPot(TestCase):
         # TODO: clean
         cls.del_temp_region()
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_norm_time_hs(self):
         """Test time normalization function applied to raster for heating season"""
         # heating season
@@ -222,15 +199,12 @@ class TestRasterGPot(TestCase):
             overwrite=True,
         )
         # check against reference data
-        assert_raster_no_difference(
+        self.assertRastersNoDifference(
             actual=self.norm_time_hs_comp,
             reference=self.norm_time_hs_ref,
             precision=self.precision,
         )
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_norm_time_lt(self):
         """Test time normalization function applied to raster for lifetime"""
         # lifetime
@@ -244,19 +218,12 @@ class TestRasterGPot(TestCase):
             overwrite=True,
         )
         # check against reference data
-        assert_raster_no_difference(
+        self.assertRastersNoDifference(
             actual=self.norm_time_lt_comp,
             reference=self.norm_time_lt_ref,
             precision=self.precision,
         )
 
-    #        self.assertRastersNoDifference(actual=norm_time_hs_comp,
-    #                                       reference=norm_time_hs_ref,
-    #                                       precision=self.precision)
-
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_norm_thermal_alteration(self):
         """Test normarl thermal alteration"""
         # out, tc, uc, us, execute=True, **kwargs)
@@ -268,13 +235,10 @@ class TestRasterGPot(TestCase):
             execute=True,
             overwrite=True,
         )
-        assert_raster_no_difference(
+        self.assertRastersNoDifference(
             actual=self.gmax_comp, reference=self.gmax_ref, precision=self.precision
         )
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_power(self):
         """Test power function"""
         gpot.r_power(
@@ -289,19 +253,16 @@ class TestRasterGPot(TestCase):
             execute=True,
             overwrite=True,
         )
-        assert_raster_no_difference(
+        self.assertRastersNoDifference(
             actual=self.power_comp, reference=self.power_ref, precision=self.precision
         )
 
-    # assert_raster_no_difference does row arithmetic on RasterRow,
-    # whose __array_wrap__ is incompatible with numpy 2.x.
-    @unittest.expectedFailure
     def test_energy(self):
         """Test energy function"""
         gpot.r_energy(
             out=self.energy_comp, power=self.power_ref, execute=True, overwrite=True
         )
-        assert_raster_no_difference(
+        self.assertRastersNoDifference(
             actual=self.energy_comp, reference=self.energy_ref, precision=self.precision
         )
 

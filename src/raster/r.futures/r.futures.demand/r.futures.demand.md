@@ -33,7 +33,7 @@ developed/undeveloped raster used in
 for simulation. There is an easy way to create such list using Python:
 
 ```python
-','.join([str(i) for i in range(2015, 2031)])
+",".join([str(i) for i in range(2015, 2031)])
 ```
 
 or Bash:
