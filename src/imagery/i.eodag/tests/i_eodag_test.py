@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 SCRIPT = Path(__file__).parents[1] / "i.eodag.py"
+A_TXT_CONTENT = b"A" * 1000
 
 
 @pytest.fixture(scope="module")
@@ -24,7 +25,7 @@ def eodag_module():
 def good_zip(tmp_path):
     path = tmp_path / "good.zip"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as archive:
-        archive.writestr("a.txt", "A" * 1000)
+        archive.writestr("a.txt", A_TXT_CONTENT)
         archive.writestr("b.txt", "B" * 1000)
     return path
 
@@ -44,7 +45,8 @@ def test_truncated_zip(eodag_module, good_zip, full):
 
 def test_crc_error_only_found_by_full_check(eodag_module, good_zip):
     data = bytearray(good_zip.read_bytes())
-    data[data.index(b"A") + 10] = ord("X")
+    # A single b"A" can also occur in the ZIP timestamp.
+    data[data.index(A_TXT_CONTENT)] = ord("X")
     good_zip.write_bytes(data)
     assert eodag_module.check_zip_integrity(good_zip) is None
     assert "a.txt" in eodag_module.check_zip_integrity(good_zip, full=True)
